@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 /// Paleta oficial de cores do aplicativo Avisa Mais (A+ IFPI).
 abstract final class AppColors {
   // Cores principais baseadas na identidade visual
-  static const Color primaryYellow = Color(0xFFD4A300);
+  static const Color primaryYellow = Color(0xFFECC013);
   static const Color primaryYellowDark = Color(0xFFB88600);
   static const Color primaryYellowLight = Color(0xFFF4C430);
   static const Color accentGold = Color(0xFFE5A700);

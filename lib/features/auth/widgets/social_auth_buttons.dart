@@ -2,13 +2,11 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 
 class SocialAuthButtons extends StatelessWidget {
-  final VoidCallback? onAppleTap;
   final VoidCallback? onGoogleTap;
   final VoidCallback? onFacebookTap;
 
   const SocialAuthButtons({
     super.key,
-    this.onAppleTap,
     this.onGoogleTap,
     this.onFacebookTap,
   });
@@ -32,17 +30,6 @@ class SocialAuthButtons extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         _buildSocialCircle(
-          icon: const Icon(Icons.apple, color: Colors.black, size: 28),
-          onTap: () {
-            if (onAppleTap != null) {
-              onAppleTap!();
-            } else {
-              _showComingSoon(context, 'Apple');
-            }
-          },
-        ),
-        const SizedBox(width: 20),
-        _buildSocialCircle(
           customWidget: _buildGoogleIcon(),
           onTap: () {
             if (onGoogleTap != null) {
@@ -52,7 +39,7 @@ class SocialAuthButtons extends StatelessWidget {
             }
           },
         ),
-        const SizedBox(width: 20),
+        const SizedBox(width: 24),
         _buildSocialCircle(
           icon: const Icon(Icons.facebook, color: Color(0xFF1877F2), size: 28),
           onTap: () {
