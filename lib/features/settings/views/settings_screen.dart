@@ -14,11 +14,7 @@ class SettingsScreen extends StatefulWidget {
   final bool isEmbedded;
   final VoidCallback? onBackToHome;
 
-  const SettingsScreen({
-    super.key,
-    this.isEmbedded = false,
-    this.onBackToHome,
-  });
+  const SettingsScreen({super.key, this.isEmbedded = false, this.onBackToHome});
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -39,10 +35,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       onConfirm: () async {
         await _authViewModel.logout();
         if (!mounted) return;
-        Navigator.of(context).pushNamedAndRemoveUntil(
-          AppRoutes.login,
-          (route) => false,
-        );
+        Navigator.of(context)
+            .pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
       },
     );
   }
@@ -50,8 +44,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor:
-          widget.isEmbedded ? Colors.transparent : AppColors.backgroundLight,
+      backgroundColor: widget.isEmbedded
+          ? Colors.transparent
+          : AppColors.backgroundLight,
       appBar: widget.isEmbedded ? null : const AppHeaderBar(),
       body: Stack(
         children: [
@@ -151,8 +146,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             SettingsSwitchItem(
                               icon: Icons.notifications_active_outlined,
                               title: 'Novas ocorrências no campus',
-                              subtitle:
-                                  'Avisar quando houver novos relatos no seu campus',
+                              subtitle: 'Avisar quando houver novos relatos no seu campus',
                               value: _notifyNewIssues,
                               onChanged: (val) =>
                                   setState(() => _notifyNewIssues = val),
@@ -161,8 +155,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             SettingsSwitchItem(
                               icon: Icons.check_circle_outline_rounded,
                               title: 'Atualizações de status',
-                              subtitle:
-                                  'Notificar quando uma demanda for resolvida ou atualizada',
+                              subtitle: 'Notificar quando uma demanda for resolvida ou atualizada',
                               value: _notifyStatusChange,
                               onChanged: (val) =>
                                   setState(() => _notifyStatusChange = val),
@@ -171,8 +164,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             SettingsSwitchItem(
                               icon: Icons.comment_outlined,
                               title: 'Comentários e respostas',
-                              subtitle:
-                                  'Alertas de novas mensagens em suas ocorrências',
+                              subtitle: 'Alertas de novas mensagens em suas ocorrências',
                               value: _notifyComments,
                               onChanged: (val) =>
                                   setState(() => _notifyComments = val),
@@ -199,8 +191,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             SettingsSwitchItem(
                               icon: Icons.volume_up_outlined,
                               title: 'Sons e vibrações',
-                              subtitle:
-                                  'Feedback háptico ao votar ou relatar',
+                              subtitle: 'Feedback háptico ao votar ou relatar',
                               value: _soundAndVibration,
                               onChanged: (val) =>
                                   setState(() => _soundAndVibration = val),
@@ -236,18 +227,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             padding: const EdgeInsets.symmetric(vertical: 14),
                           ),
                         ),
-                        const SizedBox(height: 16),
-                        const Center(
-                          child: Text(
-                            'Instituto Federal de Educação, Ciência e Tecnologia do Piauí',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: AppColors.textLight,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
                       ],
                     ),
                   ),
@@ -262,16 +241,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               bottom: 0,
               child: AppBottomNavBar(
                 currentTab: AppNavTab.settings,
-                onHomeTap: () => Navigator.of(context).pushNamedAndRemoveUntil(
-                  AppRoutes.home,
-                  (route) => false,
-                ),
-                onHistoryTap: () => Navigator.of(context)
-                    .pushReplacementNamed(AppRoutes.history),
+                onHomeTap: () => Navigator.of(context)
+                    .pushNamedAndRemoveUntil(AppRoutes.home, (route) => false),
+                onHistoryTap: () =>
+                    Navigator.of(context)
+                        .pushReplacementNamed(AppRoutes.history),
                 onPlusTap: () =>
                     Navigator.of(context).pushNamed(AppRoutes.createIssue),
-                onProfileTap: () => Navigator.of(context)
-                    .pushReplacementNamed(AppRoutes.profile),
+                onProfileTap: () =>
+                    Navigator.of(context)
+                        .pushReplacementNamed(AppRoutes.profile),
                 onSettingsTap: () {},
               ),
             ),
