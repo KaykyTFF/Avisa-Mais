@@ -23,7 +23,7 @@ class AuthScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const primaryYellow = Color(0xFFECC013);
+    const primaryYellow = AppColors.primaryYellow;
     final topPadding = MediaQuery.of(context).padding.top;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(

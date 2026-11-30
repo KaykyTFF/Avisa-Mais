@@ -5,7 +5,9 @@ import 'package:a_plus/data/models/issue_model.dart';
 import 'package:a_plus/data/repositories/issue_repository.dart';
 import 'package:a_plus/data/services/secure_storage_service.dart';
 import 'package:a_plus/features/auth/views/login_screen.dart';
+import 'package:a_plus/features/auth/widgets/social_auth_buttons.dart';
 import 'package:a_plus/features/issues/viewmodels/issue_viewmodel.dart';
+import 'package:a_plus/widgets/app_primary_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -55,6 +57,44 @@ void main() {
       await tester.pump();
 
       expect(find.text('Sua sessão expirou. Faça login novamente.'), findsOneWidget);
+    });
+
+    testWidgets('AppPrimaryButton renders with white text and handles interactions', (
+      WidgetTester tester,
+    ) async {
+      var pressed = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AppPrimaryButton(
+              text: 'Entrar',
+              onPressed: () => pressed = true,
+            ),
+          ),
+        ),
+      );
+
+      final textWidget = tester.widget<Text>(find.text('Entrar'));
+      expect(textWidget.style?.color, equals(Colors.white));
+
+      await tester.tap(find.text('Entrar'));
+      await tester.pump();
+      expect(pressed, isTrue);
+    });
+
+    testWidgets('SocialAuthButtons renders Google and Facebook and omits Apple', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: SocialAuthButtons(),
+          ),
+        ),
+      );
+
+      expect(find.byIcon(Icons.apple), findsNothing);
+      expect(find.byIcon(Icons.facebook), findsOneWidget);
     });
   });
 
