@@ -337,13 +337,22 @@ Considera-se **linha efetiva** toda linha que, após `trim()`, **não** esteja v
 | **4. Testes de Integração** | `integration_test/` *(Pendente — ainda não implementado)* | Fluxos integrados rodando em dispositivo/emulador ou exercitando repositórios HTTP reais com o cliente de rede quando a integração com a API existir |
 | **5. Testes Ponta a Ponta (E2E)** | *(Pendente — ainda não implementado)* | Validação completa de ponta a ponta com o aplicativo conectado a uma instância real da `avisa-mais-api` em ambiente de teste/staging |
 
-> **Referência histórica da última execução conhecida (`2026-11-24`):** `flutter analyze --fatal-infos --fatal-warnings` (0 issues), `flutter test test/architecture/` (`13/13`), `flutter test` (`48/48`) e `.\scripts\check.ps1` (exit code `0`). Estes resultados refletem apenas a última verificação executada nessa data e **não** representam garantia permanente; qualquer mudança exige nova execução completa.
+> **Referência histórica da última execução conhecida (`2026-11-24`):** `flutter analyze --fatal-infos --fatal-warnings` (0 issues), `flutter test test/architecture/` (`13/13`), `flutter test` (`48/48`) e `.\scripts\check.ps1` (exit code `0`). Estes resultados refletem apenas a última verificação executada nessa data e **não** representam garantia permanente.
+
+### Política de Verificação Proporcional ao Escopo (Velocidade + Qualidade)
+Para não travar a velocidade de desenvolvimento em alterações pequenas, a verificação segue **dois níveis**:
+
+1. **Verificação Rápida (mudanças pequenas e localizadas — ajustes visuais, textos, cores, espaçamentos, pequenas refatorações de widget ou documentação):**
+   - Não é obrigatório rodar toda a suíte de testes nem criar novos testes para ajustes puramente visuais/triviais.
+   - Execute apenas `flutter analyze --fatal-infos --fatal-warnings` (ou `.\scripts\check.ps1 -Fast`) e, **somente se alterar lógica/comportamento**, rode o teste específico relacionado (`flutter test <caminho_do_teste>`).
+2. **Verificação Completa (mudanças de maior impacto — nova feature/tela, ViewModels, Repositories, Models, Rotas, `lib/core/`, segurança, `pubspec.yaml` ou antes de abrir PR / merge em `main`):**
+   - Execute `.\scripts\check.ps1` (que roda análise estática estrita + toda a suíte `flutter test`, incluindo `test/architecture/`).
 
 ### Regra de Ouro para Bugs (Anti-Regressão)
-Ao corrigir qualquer bug visual, de estado, roteamento ou serialização:
-1. Primeiro escreva um teste unitário ou de widget que **reproduz o bug e falha**.
+Ao corrigir bugs de lógica, estado, roteamento ou serialização:
+1. Escreva (ou atualize) um teste focado que **reproduz o bug** quando a correção envolver comportamento testável (ajustes puramente visuais/CSS-like não exigem novo teste).
 2. Aplique a correção mínima e limpa.
-3. Execute o portão de qualidade completo para garantir que nada regrediu.
+3. Rode o teste específico durante o desenvolvimento e o portão completo (`.\scripts\check.ps1`) antes de abrir PR.
 
 ---
 
@@ -354,8 +363,8 @@ Ao corrigir qualquer bug visual, de estado, roteamento ou serialização:
 3. Crie ou evolua o `ViewModel` em `lib/features/<feature>/viewmodels/` estendendo `SafeChangeNotifier`, com injeção explícita no construtor e `ViewState<T>`, registrando na composição em `lib/core/di/app_dependencies.dart`.
 4. Registre novas rotas em `lib/routes/app_routes.dart` e `lib/routes/app_router.dart` com argumentos tipados e validação.
 5. Construa a UI em `lib/features/<feature>/views/` e `lib/features/<feature>/widgets/` (subpasta `widgets/<tela>/` para componentes exclusivos de uma tela e `widgets/` para componentes compartilhados da feature), respeitando desde a criação os limites universais (**<= 300 linhas** para UI, **<= 250 linhas** para lógica), tokens de `lib/core/theme/`, responsividade e acessibilidade (`Semantics`). Só promova um componente para `lib/widgets/` quando houver reuso real entre funcionalidades independentes.
-6. Escreva testes unitários com repositórios simulados (`test/unit/`) e testes de widget/rotas.
-7. Execute o portão completo de qualidade antes de commitar.
+6. Escreva testes unitários com repositórios simulados (`test/unit/`) para nova lógica/ViewModels/models e testes de rotas/widgets para novos fluxos críticos.
+7. Execute a verificação correspondente ao escopo (rápida durante a iteração e `.\scripts\check.ps1` ao concluir a feature ou abrir PR).
 
 ---
 
@@ -364,8 +373,14 @@ Ao corrigir qualquer bug visual, de estado, roteamento ou serialização:
 - Toda alteração deve preservar integralmente todos os guardrails arquiteturais ativos em `test/architecture/guardrails_test.dart` (limites universais de linhas, isolamento entre features, proibição de pastas antigas, DI explícita, segurança e logs).
 - Commits seguem **Conventional Commits** (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`).
 - Alterações em `pubspec.yaml` devem ser tecnicamente justificadas.
-- **Obrigatório antes de finalizar qualquer tarefa ou abrir PR:**
+- **Durante o desenvolvimento (mudanças pequenas/visuais/pontuais):**
+  ```powershell
+  flutter analyze --fatal-infos --fatal-warnings
+  # opcional (análise + guardrails rápidos):
+  .\scripts\check.ps1 -Fast
+  ```
+- **Obrigatório ao concluir novas features, alterações críticas (`core/`, `data/`, `routes/`, `viewmodels/`) ou antes de abrir PR / merge em `main`:**
   ```powershell
   .\scripts\check.ps1
   ```
-  (Executa: `flutter analyze --fatal-infos --fatal-warnings`, `flutter test test/architecture/` e `flutter test`.)
+  (Executa: `flutter analyze --fatal-infos --fatal-warnings` e `flutter test`, que já inclui `test/architecture/` em uma única passagem.)
