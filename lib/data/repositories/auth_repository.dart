@@ -1,6 +1,8 @@
 import '../../core/errors/app_exception.dart';
 import '../models/auth_tokens_model.dart';
+import '../models/campus_model.dart';
 import '../models/user_model.dart';
+import '../services/profile_photo_service.dart';
 import '../services/secure_storage_service.dart';
 
 /// Contrato do repositório de autenticação e perfil do usuário.
@@ -8,25 +10,68 @@ abstract interface class AuthRepository {
   UserModel? get currentUser;
   bool get isLoggedIn;
 
+  Future<UserModel> register({
+    required String name,
+    required String email,
+    required String password,
+    String? matricula,
+    String? campusId,
+  });
+
+  Future<UserModel> verifyEmailOtp({
+    required String email,
+    required String code,
+  });
+
+  Future<String> resendEmailOtp(String email);
   Future<UserModel> login(String email, String password);
   Future<void> logout();
+  Future<void> clearLocalSession();
   Future<UserModel?> restoreSession();
+  Future<UserModel> fetchCurrentUser();
   Future<void> handleSessionExpired();
-  void updateProfile({String? name, String? campus, String? avatarUrl});
+
+  Future<UserModel> updateProfile({
+    String? name,
+    String? matricula,
+    String? campus,
+    String? campusId,
+    String? avatarUrl,
+  });
+
+  Future<UserModel?> pickProfilePhoto({required bool fromCamera});
+  Future<UserModel> removeProfilePhoto();
+
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  });
+
+  Future<String> requestPasswordReset(String email);
+
+  Future<String> confirmPasswordReset({
+    required String email,
+    required String code,
+    required String newPassword,
+  });
+
+  Future<List<CampusModel>> fetchCampuses();
 }
 
-/// Implementação local de [AuthRepository] integrada ao [SecureStorageService]
-/// até a conexão HTTP definitiva com a `avisa-mais-api`.
+/// Implementação local em memória de [AuthRepository] para testes offline/isolados.
 class InMemoryAuthRepository implements AuthRepository {
   final SecureStorageService _storage;
+  final ProfilePhotoService _photoService;
 
   UserModel? _currentUser;
   bool _isLoggedIn;
 
   InMemoryAuthRepository({
     required SecureStorageService secureStorage,
+    ProfilePhotoService? photoService,
     bool startAuthenticated = true,
   })  : _storage = secureStorage,
+        _photoService = photoService ?? InMemoryProfilePhotoService(),
         _isLoggedIn = startAuthenticated,
         _currentUser = startAuthenticated ? _defaultUser : null;
 
@@ -38,11 +83,52 @@ class InMemoryAuthRepository implements AuthRepository {
     campus: 'Campus Teresina Central',
   );
 
+  static const List<CampusModel> _defaultCampuses = [
+    CampusModel(id: 'c1', name: 'Campus Teresina Central', code: 'CATCE'),
+    CampusModel(id: 'c2', name: 'Campus Teresina Zona Sul', code: 'CATZS'),
+    CampusModel(id: 'c3', name: 'Campus Parnaíba', code: 'CAPAR'),
+    CampusModel(id: 'c4', name: 'Campus Picos', code: 'CAPIC'),
+  ];
+
   @override
   UserModel? get currentUser => _currentUser;
 
   @override
   bool get isLoggedIn => _isLoggedIn;
+
+  @override
+  Future<UserModel> register({
+    required String name,
+    required String email,
+    required String password,
+    String? matricula,
+    String? campusId,
+  }) async {
+    final matchedCampus = _defaultCampuses
+        .where((c) => c.id == campusId)
+        .map((c) => c.name)
+        .firstOrNull;
+    return UserModel(
+      id: 'usr_local_${DateTime.now().millisecondsSinceEpoch}',
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
+      matricula: (matricula ?? '').trim(),
+      campus: matchedCampus ?? '',
+      campusId: campusId,
+      emailVerified: false,
+    );
+  }
+
+  @override
+  Future<UserModel> verifyEmailOtp({
+    required String email,
+    required String code,
+  }) =>
+      login(email, 'verified-otp-session');
+
+  @override
+  Future<String> resendEmailOtp(String email) async =>
+      'Novo código enviado para $email.';
 
   @override
   Future<UserModel> login(String email, String password) async {
@@ -61,7 +147,10 @@ class InMemoryAuthRepository implements AuthRepository {
       );
       await _storage.saveTokens(tokens);
 
-      _currentUser = _defaultUser.copyWith(email: normalizedEmail);
+      _currentUser = (_currentUser ?? _defaultUser).copyWith(
+        email: normalizedEmail,
+        emailVerified: true,
+      );
       _isLoggedIn = true;
       return _currentUser!;
     } catch (error) {
@@ -81,6 +170,9 @@ class InMemoryAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> clearLocalSession() => logout();
+
+  @override
   Future<UserModel?> restoreSession() async {
     try {
       final tokens = await _storage.readTokens();
@@ -89,20 +181,25 @@ class InMemoryAuthRepository implements AuthRepository {
         _currentUser = null;
         return null;
       }
-
       if (tokens.isExpired) {
         await _storage.clearTokens();
         _isLoggedIn = false;
         _currentUser = null;
         throw AppException.sessionExpired();
       }
-
       _currentUser ??= _defaultUser;
       _isLoggedIn = true;
       return _currentUser;
     } catch (error) {
       throw AppException.fromError(error);
     }
+  }
+
+  @override
+  Future<UserModel> fetchCurrentUser() async {
+    final user = _currentUser;
+    if (!_isLoggedIn || user == null) throw AppException.unauthorized();
+    return user;
   }
 
   @override
@@ -116,12 +213,71 @@ class InMemoryAuthRepository implements AuthRepository {
   }
 
   @override
-  void updateProfile({String? name, String? campus, String? avatarUrl}) {
-    if (_currentUser == null) return;
-    _currentUser = _currentUser!.copyWith(
+  Future<UserModel> updateProfile({
+    String? name,
+    String? matricula,
+    String? campus,
+    String? campusId,
+    String? avatarUrl,
+  }) async {
+    final user = _currentUser;
+    if (user == null) throw AppException.unauthorized();
+    _currentUser = user.copyWith(
       name: name,
+      matricula: matricula,
       campus: campus,
+      campusId: campusId,
       avatarUrl: avatarUrl,
     );
+    return _currentUser!;
   }
+
+  @override
+  Future<UserModel?> pickProfilePhoto({required bool fromCamera}) async {
+    final user = _currentUser;
+    if (user == null) throw AppException.unauthorized();
+    final picked = await _photoService.pickPhotoDataUri(
+      fromCamera ? PhotoPickSource.camera : PhotoPickSource.gallery,
+    );
+    if (picked == null) return null;
+    await _photoService.saveLocalAvatar(user.id, picked);
+    _currentUser = user.copyWith(avatarUrl: picked);
+    return _currentUser;
+  }
+
+  @override
+  Future<UserModel> removeProfilePhoto() async {
+    final user = _currentUser;
+    if (user == null) throw AppException.unauthorized();
+    await _photoService.clearLocalAvatar(user.id);
+    _currentUser = user.copyWith(clearAvatar: true);
+    return _currentUser!;
+  }
+
+  @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    if (currentPassword == newPassword) {
+      throw AppException.validation(
+        details: const ['A nova senha deve ser diferente da senha atual.'],
+      );
+    }
+  }
+
+  @override
+  Future<String> requestPasswordReset(String email) async =>
+      'Código de recuperação enviado.';
+
+  @override
+  Future<String> confirmPasswordReset({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async =>
+      'Senha redefinida com sucesso.';
+
+  @override
+  Future<List<CampusModel>> fetchCampuses() async => _defaultCampuses;
 }
