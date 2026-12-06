@@ -2,11 +2,13 @@ import 'package:a_plus/core/di/app_dependencies.dart';
 import 'package:a_plus/core/errors/app_exception.dart';
 import 'package:a_plus/core/errors/error_feedback.dart';
 import 'package:a_plus/data/models/issue_model.dart';
+import 'package:a_plus/data/repositories/auth_repository.dart';
 import 'package:a_plus/data/repositories/issue_repository.dart';
 import 'package:a_plus/data/services/secure_storage_service.dart';
 import 'package:a_plus/features/auth/views/login_screen.dart';
 import 'package:a_plus/features/auth/widgets/social_auth_buttons.dart';
 import 'package:a_plus/features/issues/viewmodels/issue_viewmodel.dart';
+import 'package:a_plus/features/profile/views/profile_screen.dart';
 import 'package:a_plus/widgets/app_primary_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -95,6 +97,42 @@ void main() {
 
       expect(find.byIcon(Icons.apple), findsNothing);
       expect(find.byIcon(Icons.facebook), findsOneWidget);
+    });
+
+    testWidgets('ProfileScreen syncs reactively with logged-in user and profile edits', (
+      WidgetTester tester,
+    ) async {
+      final storage = InMemorySecureStorageService();
+      final authRepo = InMemoryAuthRepository(
+        secureStorage: storage,
+        startAuthenticated: false,
+      );
+      final deps = AppDependencies.create(
+        secureStorage: storage,
+        authRepository: authRepo,
+      );
+      AppDependencies.initialize(deps);
+
+      await deps.authViewModel.login('josimar@ifpi.edu.br', 'StrongPass#2026');
+      await deps.authViewModel.updateProfile(
+        name: 'Josimar Filho',
+        matricula: '20261111',
+        campus: 'Campus Teresina Central',
+      );
+
+      await tester.pumpWidget(
+        const MaterialApp(home: ProfileScreen(isEmbedded: true)),
+      );
+
+      expect(find.text('Josimar Filho'), findsOneWidget);
+      expect(find.text('josimar@ifpi.edu.br'), findsOneWidget);
+      expect(find.text('Campus Teresina Central'), findsOneWidget);
+      expect(find.text('Matrícula: 20261111'), findsOneWidget);
+
+      await deps.authViewModel.updateProfile(name: 'Josimar Backend');
+      await tester.pump();
+
+      expect(find.text('Josimar Backend'), findsOneWidget);
     });
   });
 

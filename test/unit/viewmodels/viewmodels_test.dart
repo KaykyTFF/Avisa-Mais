@@ -4,6 +4,7 @@ import 'package:a_plus/core/di/app_dependencies.dart';
 import 'package:a_plus/core/errors/app_exception.dart';
 import 'package:a_plus/core/state/view_state.dart';
 import 'package:a_plus/data/models/auth_tokens_model.dart';
+import 'package:a_plus/data/models/campus_model.dart';
 import 'package:a_plus/data/models/comment_model.dart';
 import 'package:a_plus/data/models/issue_model.dart';
 import 'package:a_plus/data/models/user_model.dart';
@@ -26,6 +27,50 @@ class _FakeAuthRepository implements AuthRepository {
 
   @override
   bool get isLoggedIn => _loggedIn;
+
+  @override
+  Future<UserModel> register({
+    required String name,
+    required String email,
+    required String password,
+    String? matricula,
+    String? campusId,
+  }) async {
+    if (errorToThrow != null) throw errorToThrow!;
+    return UserModel(
+      id: 'u_reg',
+      name: name,
+      email: email,
+      matricula: matricula ?? '',
+      campus: '',
+      campusId: campusId,
+      emailVerified: false,
+    );
+  }
+
+  @override
+  Future<UserModel> verifyEmailOtp({
+    required String email,
+    required String code,
+  }) async {
+    if (errorToThrow != null) throw errorToThrow!;
+    _user = UserModel(
+      id: 'u_verified',
+      name: 'Usuário Verificado',
+      email: email,
+      matricula: '20261111',
+      campus: 'Campus Teresina Central',
+      emailVerified: true,
+    );
+    _loggedIn = true;
+    return _user!;
+  }
+
+  @override
+  Future<String> resendEmailOtp(String email) async {
+    if (errorToThrow != null) throw errorToThrow!;
+    return 'Enviado';
+  }
 
   @override
   Future<UserModel> login(String email, String password) async {
@@ -58,9 +103,22 @@ class _FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> clearLocalSession() async {
+    _loggedIn = false;
+    _user = null;
+  }
+
+  @override
   Future<UserModel?> restoreSession() async {
     if (errorToThrow != null) throw errorToThrow!;
     return _user;
+  }
+
+  @override
+  Future<UserModel> fetchCurrentUser() async {
+    if (errorToThrow != null) throw errorToThrow!;
+    if (_user == null) throw AppException.unauthorized();
+    return _user!;
   }
 
   @override
@@ -70,9 +128,71 @@ class _FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  void updateProfile({String? name, String? campus, String? avatarUrl}) {
-    if (_user == null) return;
-    _user = _user!.copyWith(name: name, campus: campus, avatarUrl: avatarUrl);
+  Future<UserModel> updateProfile({
+    String? name,
+    String? matricula,
+    String? campus,
+    String? campusId,
+    String? avatarUrl,
+  }) async {
+    if (errorToThrow != null) throw errorToThrow!;
+    if (_user == null) throw AppException.unauthorized();
+    _user = _user!.copyWith(
+      name: name,
+      matricula: matricula,
+      campus: campus,
+      campusId: campusId,
+      avatarUrl: avatarUrl,
+    );
+    return _user!;
+  }
+
+  @override
+  Future<UserModel?> pickProfilePhoto({required bool fromCamera}) async {
+    if (errorToThrow != null) throw errorToThrow!;
+    if (_user == null) throw AppException.unauthorized();
+    _user = _user!.copyWith(avatarUrl: 'data:image/png;base64,iVBORw0KGgo=');
+    return _user;
+  }
+
+  @override
+  Future<UserModel> removeProfilePhoto() async {
+    if (errorToThrow != null) throw errorToThrow!;
+    if (_user == null) throw AppException.unauthorized();
+    _user = _user!.copyWith(clearAvatar: true);
+    return _user!;
+  }
+
+  @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    if (errorToThrow != null) throw errorToThrow!;
+  }
+
+  @override
+  Future<String> requestPasswordReset(String email) async {
+    if (errorToThrow != null) throw errorToThrow!;
+    return 'OK';
+  }
+
+  @override
+  Future<String> confirmPasswordReset({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    if (errorToThrow != null) throw errorToThrow!;
+    return 'OK';
+  }
+
+  @override
+  Future<List<CampusModel>> fetchCampuses() async {
+    if (errorToThrow != null) throw errorToThrow!;
+    return const [
+      CampusModel(id: 'c1', name: 'Campus Teresina Central', code: 'CATCE'),
+    ];
   }
 }
 
