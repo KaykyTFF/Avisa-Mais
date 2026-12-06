@@ -16,6 +16,8 @@ abstract final class ErrorMessageMapper {
       'REQUEST_TIMEOUT' =>
         'A operação demorou mais que o esperado. Tente novamente em instantes.',
       'SESSION_EXPIRED' => 'Sua sessão expirou. Faça login novamente.',
+      'EMAIL_NOT_VERIFIED' =>
+        'Confirme o código enviado ao seu e-mail antes de entrar.',
       'INVALID_CREDENTIALS' => 'E-mail ou senha inválidos.',
       'UNAUTHORIZED' => 'Autenticação necessária. Faça login para continuar.',
       'FORBIDDEN' || 'INSUFFICIENT_PERMISSIONS' =>

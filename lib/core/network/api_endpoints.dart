@@ -21,6 +21,7 @@ abstract final class ApiEndpoints {
 
   // Users
   static const String currentUser = '$apiPrefix/users/me';
+  static const String currentUserPassword = '$apiPrefix/users/me/password';
 
   // Campuses & Sectors
   static const String campuses = '$apiPrefix/campuses';

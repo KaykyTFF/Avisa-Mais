@@ -5,7 +5,7 @@ enum AppEnvironment { development, staging, production }
 ///
 /// Os valores são fornecidos em tempo de build/execução via `--dart-define`:
 /// ```bash
-/// flutter run --dart-define=APP_ENV=development --dart-define=API_BASE_URL=http://10.0.2.2:3000
+/// flutter run --dart-define=APP_ENV=development --dart-define=API_BASE_URL=http://10.0.2.2:8000
 /// flutter run --dart-define=APP_ENV=staging --dart-define=API_BASE_URL=https://staging-api.avisamais.ifpi.edu.br
 /// flutter run --dart-define=APP_ENV=production --dart-define=API_BASE_URL=https://api.avisamais.ifpi.edu.br
 /// ```
@@ -17,7 +17,7 @@ abstract final class AppEnv {
 
   static const String apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://localhost:3000',
+    defaultValue: 'http://localhost:8000',
   );
 
   static const int requestTimeoutSeconds = int.fromEnvironment(

@@ -23,6 +23,7 @@ class AppException implements Exception {
   bool get isTimeout => code == 'REQUEST_TIMEOUT';
   bool get isUnauthorized => statusCode == 401;
   bool get isSessionExpired => code == 'SESSION_EXPIRED';
+  bool get isEmailNotVerified => code == 'EMAIL_NOT_VERIFIED';
   bool get isForbidden => statusCode == 403;
   bool get isNotFound => statusCode == 404;
   bool get isConflict => statusCode == 409;

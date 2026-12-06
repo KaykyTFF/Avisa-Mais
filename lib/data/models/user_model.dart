@@ -4,7 +4,10 @@ class UserModel {
   final String email;
   final String matricula;
   final String campus;
+  final String? campusId;
+  final String role;
   final String? avatarUrl;
+  final bool emailVerified;
 
   const UserModel({
     required this.id,
@@ -12,7 +15,10 @@ class UserModel {
     required this.email,
     required this.matricula,
     required this.campus,
+    this.campusId,
+    this.role = 'STUDENT',
     this.avatarUrl,
+    this.emailVerified = true,
   });
 
   UserModel copyWith({
@@ -21,7 +27,11 @@ class UserModel {
     String? email,
     String? matricula,
     String? campus,
+    String? campusId,
+    String? role,
     String? avatarUrl,
+    bool clearAvatar = false,
+    bool? emailVerified,
   }) {
     return UserModel(
       id: id ?? this.id,
@@ -29,7 +39,10 @@ class UserModel {
       email: email ?? this.email,
       matricula: matricula ?? this.matricula,
       campus: campus ?? this.campus,
-      avatarUrl: avatarUrl ?? this.avatarUrl,
+      campusId: campusId ?? this.campusId,
+      role: role ?? this.role,
+      avatarUrl: clearAvatar ? null : (avatarUrl ?? this.avatarUrl),
+      emailVerified: emailVerified ?? this.emailVerified,
     );
   }
 
@@ -48,7 +61,12 @@ class UserModel {
           email: email,
           matricula: matricula,
           campus: campus,
+          campusId: json['campusId'] as String?,
+          role: json['role'] is String ? json['role'] as String : 'STUDENT',
           avatarUrl: json['avatarUrl'] as String?,
+          emailVerified: json['emailVerified'] is bool
+              ? json['emailVerified'] as bool
+              : true,
         ),
       _ => throw const FormatException('Invalid User JSON format.'),
     };
@@ -61,7 +79,10 @@ class UserModel {
       'email': email,
       'matricula': matricula,
       'campus': campus,
+      if (campusId != null) 'campusId': campusId,
+      'role': role,
       if (avatarUrl != null) 'avatarUrl': avatarUrl,
+      'emailVerified': emailVerified,
     };
   }
 }
