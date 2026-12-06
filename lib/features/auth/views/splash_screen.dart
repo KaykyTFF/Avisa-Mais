@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/di/app_dependencies.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../routes/app_routes.dart';
 import '../../../widgets/app_logo.dart';
 import 'login_screen.dart';
 
@@ -39,19 +41,35 @@ class _SplashScreenState extends State<SplashScreen>
     );
 
     _controller.forward();
+    _bootstrapSession();
+  }
 
-    Future<void>.delayed(const Duration(milliseconds: 2200), () {
-      if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        PageRouteBuilder<void>(
-          transitionDuration: const Duration(milliseconds: 600),
-          pageBuilder: (_, _, _) => const LoginScreen(),
-          transitionsBuilder: (_, animation, _, child) {
-            return FadeTransition(opacity: animation, child: child);
-          },
-        ),
+  Future<void> _bootstrapSession() async {
+    final authViewModel = AppDependencies.instance.authViewModel;
+    await Future.wait<void>([
+      Future<void>.delayed(const Duration(milliseconds: 2200)),
+      authViewModel.restoreSession(),
+    ]);
+    if (!mounted) return;
+
+    final restoredUser = authViewModel.currentUser;
+    if (authViewModel.isLoggedIn && restoredUser != null) {
+      Navigator.of(context).pushReplacementNamed(
+        AppRoutes.home,
+        arguments: restoredUser.name,
       );
-    });
+      return;
+    }
+
+    Navigator.of(context).pushReplacement(
+      PageRouteBuilder<void>(
+        transitionDuration: const Duration(milliseconds: 600),
+        pageBuilder: (_, _, _) => const LoginScreen(),
+        transitionsBuilder: (_, animation, _, child) {
+          return FadeTransition(opacity: animation, child: child);
+        },
+      ),
+    );
   }
 
   @override
