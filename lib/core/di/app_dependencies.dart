@@ -1,5 +1,7 @@
 import '../../data/repositories/auth_repository.dart';
+import '../../data/repositories/http_auth_repository.dart';
 import '../../data/repositories/issue_repository.dart';
+import '../../data/services/api_client_service.dart';
 import '../../data/services/secure_storage_service.dart';
 import '../../features/auth/viewmodels/auth_viewmodel.dart';
 import '../../features/issues/viewmodels/issue_viewmodel.dart';
@@ -10,6 +12,7 @@ import '../../features/issues/viewmodels/issue_viewmodel.dart';
 /// ViewModels sem introduzir frameworks de DI desnecessários.
 class AppDependencies {
   final SecureStorageService secureStorage;
+  final ApiClientService apiClient;
   final AuthRepository authRepository;
   final IssueRepository issueRepository;
   final AuthViewModel authViewModel;
@@ -17,6 +20,7 @@ class AppDependencies {
 
   AppDependencies._({
     required this.secureStorage,
+    required this.apiClient,
     required this.authRepository,
     required this.issueRepository,
     required this.authViewModel,
@@ -26,16 +30,23 @@ class AppDependencies {
   /// Cria um grafo isolado de dependências (ideal para bootstrap e testes).
   factory AppDependencies.create({
     SecureStorageService? secureStorage,
+    ApiClientService? apiClient,
     AuthRepository? authRepository,
     IssueRepository? issueRepository,
   }) {
     final resolvedStorage = secureStorage ?? FlutterSecureStorageService();
+    final resolvedApiClient =
+        apiClient ?? HttpApiClientService(secureStorage: resolvedStorage);
     final resolvedAuthRepo = authRepository ??
-        InMemoryAuthRepository(secureStorage: resolvedStorage);
+        HttpAuthRepository(
+          apiClient: resolvedApiClient,
+          secureStorage: resolvedStorage,
+        );
     final resolvedIssueRepo = issueRepository ?? InMemoryIssueRepository();
 
     return AppDependencies._(
       secureStorage: resolvedStorage,
+      apiClient: resolvedApiClient,
       authRepository: resolvedAuthRepo,
       issueRepository: resolvedIssueRepo,
       authViewModel: AuthViewModel(repository: resolvedAuthRepo),
@@ -59,6 +70,7 @@ class AppDependencies {
   static void resetForTesting() {
     _instance?.authViewModel.dispose();
     _instance?.issueViewModel.dispose();
+    _instance?.apiClient.dispose();
     _instance = null;
   }
 }
