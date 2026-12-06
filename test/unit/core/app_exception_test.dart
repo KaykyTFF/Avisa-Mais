@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('AppException & ErrorMessageMapper (ApiErrorResponse contract)', () {
-    test('parses validation error payload returned by avisa-mais-api', () {
+    test('parses validation error payload returned by avisa-mais-api in Portuguese', () {
       final error = AppException.fromApiJson({
         'statusCode': 400,
         'code': 'VALIDATION_ERROR',
@@ -17,8 +17,63 @@ void main() {
       expect(error.statusCode, equals(400));
       expect(error.code, equals('VALIDATION_ERROR'));
       expect(error.isValidationError, isTrue);
-      expect(error.userMessage, equals('email must be an email'));
+      expect(error.userMessage, equals('Informe um endereço de e-mail válido.'));
       expect(error.requestId, equals('req-001'));
+    });
+
+    test('translates raw Pydantic field errors and never leaks body.payload paths', () {
+      final shortEmail = AppException.fromApiJson({
+        'statusCode': 400,
+        'code': 'VALIDATION_ERROR',
+        'message': 'Request validation failed.',
+        'details': ['body.payload.email: String should have at least 5 characters'],
+      });
+      expect(shortEmail.userMessage, equals('Informe um endereço de e-mail válido.'));
+      expect(shortEmail.userMessage, isNot(contains('body.payload')));
+
+      final shortPassword = AppException.fromApiJson({
+        'statusCode': 400,
+        'code': 'VALIDATION_ERROR',
+        'message': 'Request validation failed.',
+        'details': ['body.payload.password: String should have at least 8 characters'],
+      });
+      expect(
+        shortPassword.userMessage,
+        equals('A senha deve ter pelo menos 8 caracteres.'),
+      );
+
+      final unknownRaw = AppException.fromApiJson({
+        'statusCode': 400,
+        'code': 'VALIDATION_ERROR',
+        'message': 'Request validation failed.',
+        'details': ['body.payload.foo: unexpected pydantic internal error'],
+      });
+      expect(
+        unknownRaw.userMessage,
+        equals('Verifique os dados informados e tente novamente.'),
+      );
+      expect(unknownRaw.userMessage, isNot(contains('body.payload')));
+
+      final djangoPtBrPassword = AppException.fromApiJson({
+        'statusCode': 400,
+        'code': 'VALIDATION_ERROR',
+        'message': 'Password does not meet security requirements.',
+        'details': ['password: Esta senha é inteiramente numérica.'],
+      });
+      expect(
+        djangoPtBrPassword.userMessage,
+        equals('Esta senha é inteiramente numérica.'),
+      );
+
+      final emailConflict = AppException.fromApiJson({
+        'statusCode': 409,
+        'code': 'RESOURCE_CONFLICT',
+        'message': 'An account with this email already exists.',
+      });
+      expect(
+        emailConflict.userMessage,
+        equals('Já existe uma conta cadastrada com este e-mail.'),
+      );
     });
 
     test('maps connection, timeout, auth, session expired, not found, and server errors', () {

@@ -1,13 +1,55 @@
 import 'app_exception.dart';
+import 'validation_error_translator.dart';
 
-/// Converte [AppException] em mensagens amigáveis para exibição na interface.
+/// Converte [AppException] em títulos e mensagens amigáveis em português.
 ///
-/// Garante que stack traces, erros técnicos internos ou informações sensíveis
-/// nunca sejam expostos diretamente ao usuário final.
+/// Garante que stack traces, caminhos internos (`body.payload.*`), erros de
+/// validação em inglês ou informações sensíveis nunca sejam expostos na UI.
 abstract final class ErrorMessageMapper {
+  static String toTitle(AppException exception) {
+    if (exception.isNetworkError || exception.isTimeout) {
+      return 'Sem conexão';
+    }
+    if (exception.isSessionExpired) {
+      return 'Sessão expirada';
+    }
+    if (exception.isEmailNotVerified) {
+      return 'Confirme seu e-mail';
+    }
+    if (exception.code == 'INVALID_CREDENTIALS') {
+      return 'Dados incorretos';
+    }
+    if (exception.isValidationError || exception.code == 'BAD_REQUEST') {
+      return 'Verifique os dados';
+    }
+    if (exception.isConflict) {
+      return 'Cadastro já existente';
+    }
+    if (exception.isRateLimited) {
+      return 'Aguarde um instante';
+    }
+    if (exception.isServerError) {
+      return 'Erro no servidor';
+    }
+    return 'Não foi possível continuar';
+  }
+
   static String toUserMessage(AppException exception) {
-    if (exception.isValidationError && exception.details.isNotEmpty) {
-      return exception.details.first;
+    if (exception.isValidationError) {
+      if (exception.details.isNotEmpty) {
+        final translated =
+            ValidationErrorTranslator.translateDetail(exception.details.first);
+        if (translated != null) return translated;
+      }
+      final fromMessage =
+          ValidationErrorTranslator.translateDomainMessage(exception.message);
+      return fromMessage ?? 'Verifique os dados informados e tente novamente.';
+    }
+
+    if (exception.isConflict) {
+      final fromMessage =
+          ValidationErrorTranslator.translateDomainMessage(exception.message);
+      if (fromMessage != null) return fromMessage;
     }
 
     return switch (exception.code) {
@@ -19,6 +61,10 @@ abstract final class ErrorMessageMapper {
       'EMAIL_NOT_VERIFIED' =>
         'Confirme o código enviado ao seu e-mail antes de entrar.',
       'INVALID_CREDENTIALS' => 'E-mail ou senha inválidos.',
+      'INVALID_OTP' || 'OTP_INVALID' || 'OTP_EXPIRED' =>
+        'Código inválido ou expirado. Solicite um novo código.',
+      'WEAK_PASSWORD' =>
+        'Escolha uma senha mais forte com pelo menos 8 caracteres, letras e números.',
       'UNAUTHORIZED' => 'Autenticação necessária. Faça login para continuar.',
       'FORBIDDEN' || 'INSUFFICIENT_PERMISSIONS' =>
         'Você não tem permissão para realizar esta ação.',
@@ -34,7 +80,8 @@ abstract final class ErrorMessageMapper {
         'Verifique os dados informados e tente novamente.',
       'DEPENDENCY_UNAVAILABLE' || 'SERVICE_UNAVAILABLE' =>
         'O serviço está temporariamente indisponível. Tente novamente em breve.',
-      _ => _fallbackByStatusCode(exception.statusCode),
+      _ => ValidationErrorTranslator.translateDomainMessage(exception.message) ??
+          _fallbackByStatusCode(exception.statusCode),
     };
   }
 

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../../../core/di/app_dependencies.dart';
@@ -23,27 +21,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
-  final _matriculaController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   final _authViewModel = AppDependencies.instance.authViewModel;
 
-  String? _selectedCampusId;
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
   bool _agreeToTerms = true;
 
   @override
-  void initState() {
-    super.initState();
-    unawaited(_authViewModel.loadCampuses());
-  }
-
-  @override
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
-    _matriculaController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
@@ -51,11 +40,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   Future<void> _handleRegister() async {
     if (!_agreeToTerms) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Você precisa concordar com os Termos e Condições.'),
-          backgroundColor: Colors.redAccent,
-        ),
+      ErrorFeedback.showMessage(
+        context,
+        title: 'Termos e Condições',
+        message: 'Você precisa concordar com os Termos e Condições para continuar.',
       );
       return;
     }
@@ -67,8 +55,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
       name: _nameController.text.trim(),
       email: email,
       password: _passwordController.text,
-      matricula: _matriculaController.text.trim(),
-      campusId: _selectedCampusId,
     );
     if (!mounted) return;
 
@@ -119,13 +105,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
               RegisterFormFields(
                 nameController: _nameController,
                 emailController: _emailController,
-                matriculaController: _matriculaController,
                 passwordController: _passwordController,
                 confirmPasswordController: _confirmPasswordController,
-                campuses: _authViewModel.campuses,
-                selectedCampusId: _selectedCampusId,
-                onCampusChanged: (val) =>
-                    setState(() => _selectedCampusId = val),
                 obscurePassword: _obscurePassword,
                 obscureConfirmPassword: _obscureConfirmPassword,
                 onTogglePassword: () =>

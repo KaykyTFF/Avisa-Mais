@@ -1,18 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
-import '../../../../data/models/campus_model.dart';
 import '../../../../widgets/app_text_field.dart';
 
 class RegisterFormFields extends StatelessWidget {
   final TextEditingController nameController;
   final TextEditingController emailController;
-  final TextEditingController matriculaController;
   final TextEditingController passwordController;
   final TextEditingController confirmPasswordController;
-  final List<CampusModel> campuses;
-  final String? selectedCampusId;
-  final ValueChanged<String?> onCampusChanged;
   final bool obscurePassword;
   final bool obscureConfirmPassword;
   final VoidCallback onTogglePassword;
@@ -22,12 +16,8 @@ class RegisterFormFields extends StatelessWidget {
     super.key,
     required this.nameController,
     required this.emailController,
-    required this.matriculaController,
     required this.passwordController,
     required this.confirmPasswordController,
-    required this.campuses,
-    required this.selectedCampusId,
-    required this.onCampusChanged,
     required this.obscurePassword,
     required this.obscureConfirmPassword,
     required this.onTogglePassword,
@@ -66,54 +56,6 @@ class RegisterFormFields extends StatelessWidget {
             return null;
           },
         ),
-        const SizedBox(height: 16),
-        AppTextField(
-          label: 'Matrícula (opcional)',
-          controller: matriculaController,
-          hintText: 'Ex.: 20261010001',
-        ),
-        if (campuses.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          const Text(
-            'Campus (opcional)',
-            style: TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF374151),
-            ),
-          ),
-          const SizedBox(height: 8),
-          DropdownButtonFormField<String>(
-            initialValue: selectedCampusId,
-            isExpanded: true,
-            decoration: InputDecoration(
-              hintText: 'Selecione seu campus',
-              filled: true,
-              fillColor: AppColors.inputBackground,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 14,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide.none,
-              ),
-            ),
-            items: campuses
-                .map(
-                  (campus) => DropdownMenuItem<String>(
-                    value: campus.id,
-                    child: Text(
-                      campus.name,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 14),
-                    ),
-                  ),
-                )
-                .toList(growable: false),
-            onChanged: onCampusChanged,
-          ),
-        ],
         const SizedBox(height: 16),
         AppTextField(
           label: 'Senha',
