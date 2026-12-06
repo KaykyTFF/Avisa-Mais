@@ -1,31 +1,76 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../data/models/campus_model.dart';
+import '../../../../data/models/sector_model.dart';
 
-const List<String> kDefaultCampusSectors = [
-  'Sala de Aula 10 / Setor Informática',
-  'Sala de Aula 13 / Setor Administrativo',
-  'Sala de Aula 20 / Setor Agropecuária',
-  'Laboratório 01 / Setor Informática',
-  'Laboratório 03 / Setor Eletrotécnica',
-  'Biblioteca Central',
-  'Auditório Principal',
-  'Refeitório / Cantina',
-  'Quadra Poliesportiva',
-  'Bloco dos Professores',
-];
+class IssueCampusSectorPicker extends StatelessWidget {
+  final List<CampusModel> campuses;
+  final List<SectorModel> sectors;
+  final String? selectedCampusId;
+  final SectorModel? selectedSector;
+  final bool isLoading;
+  final ValueChanged<CampusModel> onCampusSelected;
+  final ValueChanged<SectorModel> onSectorSelected;
+  final VoidCallback onRetry;
 
-class IssueSectorPicker extends StatelessWidget {
-  final String? selectedSector;
-  final ValueChanged<String> onSelected;
-
-  const IssueSectorPicker({
+  const IssueCampusSectorPicker({
     super.key,
+    required this.campuses,
+    required this.sectors,
+    required this.selectedCampusId,
     required this.selectedSector,
-    required this.onSelected,
+    required this.isLoading,
+    required this.onCampusSelected,
+    required this.onSectorSelected,
+    required this.onRetry,
   });
 
-  void _openPicker(BuildContext context) {
+  CampusModel? get _selectedCampus {
+    for (final campus in campuses) {
+      if (campus.id == selectedCampusId) return campus;
+    }
+    return null;
+  }
+
+  void _openCampusModal(BuildContext context) {
+    if (campuses.isEmpty) {
+      onRetry();
+      return;
+    }
+    _showPickerSheet<CampusModel>(
+      context: context,
+      title: 'Selecione o Campus',
+      items: campuses,
+      labelBuilder: (item) => item.name,
+      isSelected: (item) => item.id == selectedCampusId,
+      onSelect: onCampusSelected,
+    );
+  }
+
+  void _openSectorModal(BuildContext context) {
+    if (sectors.isEmpty) {
+      onRetry();
+      return;
+    }
+    _showPickerSheet<SectorModel>(
+      context: context,
+      title: 'Selecione o Setor',
+      items: sectors,
+      labelBuilder: (item) => item.name,
+      isSelected: (item) => item.id == selectedSector?.id,
+      onSelect: onSectorSelected,
+    );
+  }
+
+  void _showPickerSheet<T>({
+    required BuildContext context,
+    required String title,
+    required List<T> items,
+    required String Function(T) labelBuilder,
+    required bool Function(T) isSelected,
+    required ValueChanged<T> onSelect,
+  }) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -50,9 +95,9 @@ class IssueSectorPicker extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
-              'Selecione o Setor e Sala',
-              style: TextStyle(
+            Text(
+              title,
+              style: const TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
                 color: AppColors.textDark,
@@ -61,31 +106,31 @@ class IssueSectorPicker extends StatelessWidget {
             const SizedBox(height: 14),
             Expanded(
               child: ListView.separated(
-                itemCount: kDefaultCampusSectors.length,
+                itemCount: items.length,
                 separatorBuilder: (_, _) => Divider(
                   height: 1,
                   color: Colors.grey.shade200,
                 ),
                 itemBuilder: (_, index) {
-                  final sector = kDefaultCampusSectors[index];
-                  final isSelected = selectedSector == sector;
+                  final item = items[index];
+                  final selected = isSelected(item);
                   return ListTile(
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 4,
                     ),
                     title: Text(
-                      sector,
+                      labelBuilder(item),
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight:
-                            isSelected ? FontWeight.w700 : FontWeight.w500,
-                        color: isSelected
+                            selected ? FontWeight.w700 : FontWeight.w500,
+                        color: selected
                             ? AppColors.primaryYellowDark
                             : AppColors.textDark,
                       ),
                     ),
-                    trailing: isSelected
+                    trailing: selected
                         ? const Icon(
                             Icons.check_circle,
                             color: AppColors.primaryYellow,
@@ -96,7 +141,7 @@ class IssueSectorPicker extends StatelessWidget {
                             color: Colors.grey,
                           ),
                     onTap: () {
-                      onSelected(sector);
+                      onSelect(item);
                       Navigator.of(ctx).pop();
                     },
                   );
@@ -111,8 +156,53 @@ class IssueSectorPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final campusName = _selectedCampus?.name;
+    final sectorName = selectedSector?.name;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _PickerButton(
+          icon: Icons.account_balance_outlined,
+          label: campusName ??
+              (isLoading ? 'Carregando campi...' : 'Selecione o campus'),
+          hasValue: campusName != null,
+          isLoading: isLoading && campuses.isEmpty,
+          onTap: () => _openCampusModal(context),
+        ),
+        const SizedBox(height: 12),
+        _PickerButton(
+          icon: Icons.location_on_outlined,
+          label: sectorName ??
+              (isLoading ? 'Carregando setores...' : 'Selecione o setor'),
+          hasValue: sectorName != null,
+          isLoading: isLoading && sectors.isEmpty,
+          onTap: () => _openSectorModal(context),
+        ),
+      ],
+    );
+  }
+}
+
+class _PickerButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool hasValue;
+  final bool isLoading;
+  final VoidCallback onTap;
+
+  const _PickerButton({
+    required this.icon,
+    required this.label,
+    required this.hasValue,
+    required this.isLoading,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return InkWell(
-      onTap: () => _openPicker(context),
+      onTap: isLoading ? null : onTap,
       borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -120,39 +210,39 @@ class IssueSectorPicker extends StatelessWidget {
           color: AppColors.inputBackground,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: selectedSector != null
-                ? AppColors.primaryYellow
-                : Colors.transparent,
+            color: hasValue ? AppColors.primaryYellow : Colors.transparent,
             width: 1.2,
           ),
         ),
         child: Row(
           children: [
-            const Icon(
-              Icons.location_on_outlined,
-              size: 20,
-              color: AppColors.textMuted,
-            ),
+            Icon(icon, size: 20, color: AppColors.textMuted),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                selectedSector ?? 'Selecione o setor e sala',
+                label,
                 style: TextStyle(
                   fontSize: 14,
-                  color: selectedSector != null
-                      ? AppColors.textDark
-                      : AppColors.textLight,
-                  fontWeight: selectedSector != null
-                      ? FontWeight.w600
-                      : FontWeight.normal,
+                  color: hasValue ? AppColors.textDark : AppColors.textLight,
+                  fontWeight: hasValue ? FontWeight.w600 : FontWeight.normal,
                 ),
               ),
             ),
-            const Icon(
-              Icons.arrow_forward_ios_rounded,
-              color: AppColors.primaryYellow,
-              size: 18,
-            ),
+            if (isLoading)
+              const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: AppColors.primaryYellow,
+                ),
+              )
+            else
+              const Icon(
+                Icons.arrow_forward_ios_rounded,
+                color: AppColors.primaryYellow,
+                size: 18,
+              ),
           ],
         ),
       ),

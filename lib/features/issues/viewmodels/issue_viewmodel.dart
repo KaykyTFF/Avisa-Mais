@@ -1,8 +1,10 @@
 import '../../../core/errors/app_exception.dart';
 import '../../../core/state/safe_change_notifier.dart';
 import '../../../core/state/view_state.dart';
+import '../../../data/models/campus_model.dart';
 import '../../../data/models/comment_model.dart';
 import '../../../data/models/issue_model.dart';
+import '../../../data/models/sector_model.dart';
 import '../../../data/repositories/issue_repository.dart';
 
 /// ViewModel de ocorrências com injeção explícita de [IssueRepository]
@@ -11,6 +13,14 @@ class IssueViewModel extends SafeChangeNotifier {
   final IssueRepository _repository;
   String _searchQuery = '';
   ViewState<List<IssueModel>> _state;
+
+  List<CampusModel> _campuses = const [];
+  List<SectorModel> _sectors = const [];
+  String? _selectedCampusId;
+  bool _isLoadingCatalog = false;
+  bool _isSubmitting = false;
+  bool _isLoadingDetail = false;
+  AppException? _actionError;
 
   IssueViewModel({required IssueRepository repository})
       : _repository = repository,
@@ -21,9 +31,16 @@ class IssueViewModel extends SafeChangeNotifier {
   ViewState<List<IssueModel>> get state => _state;
   String get searchQuery => _searchQuery;
   bool get isLoading => _state.isLoading;
-  AppException? get error => _state.error;
-  String? get errorMessage => _state.errorMessage;
+  bool get isLoadingCatalog => _isLoadingCatalog;
+  bool get isSubmitting => _isSubmitting;
+  bool get isLoadingDetail => _isLoadingDetail;
+  AppException? get error => _actionError ?? _state.error;
+  String? get errorMessage => error?.userMessage;
   int get totalCount => _repository.totalCount;
+
+  List<CampusModel> get campuses => _campuses;
+  List<SectorModel> get sectors => _sectors;
+  String? get selectedCampusId => _selectedCampusId;
 
   List<IssueModel> get issues => _repository.getIssues(query: _searchQuery);
 
@@ -41,6 +58,117 @@ class IssueViewModel extends SafeChangeNotifier {
   void addIssue(IssueModel issue) {
     _repository.addIssue(issue);
     _emit(ViewState<List<IssueModel>>.success(issues));
+  }
+
+  Future<void> loadCampusesAndSectors({String? preferredCampusId}) async {
+    if (_isLoadingCatalog) return;
+    _isLoadingCatalog = true;
+    _actionError = null;
+    safeNotifyListeners();
+
+    try {
+      final fetchedCampuses = await _repository.fetchCampuses();
+      _campuses = fetchedCampuses;
+
+      String? targetCampusId = preferredCampusId ?? _selectedCampusId;
+      final hasTarget = targetCampusId != null &&
+          fetchedCampuses.any((campus) => campus.id == targetCampusId);
+      if (!hasTarget) {
+        targetCampusId =
+            fetchedCampuses.isNotEmpty ? fetchedCampuses.first.id : null;
+      }
+      _selectedCampusId = targetCampusId;
+
+      _sectors = targetCampusId != null
+          ? await _repository.fetchSectors(targetCampusId)
+          : const [];
+    } catch (error) {
+      _actionError = AppException.fromError(error);
+    } finally {
+      _isLoadingCatalog = false;
+      safeNotifyListeners();
+    }
+  }
+
+  Future<void> loadSectorsForCampus(String campusId) async {
+    if (campusId.trim().isEmpty) return;
+    _selectedCampusId = campusId;
+    _isLoadingCatalog = true;
+    _actionError = null;
+    safeNotifyListeners();
+
+    try {
+      _sectors = await _repository.fetchSectors(campusId);
+    } catch (error) {
+      _actionError = AppException.fromError(error);
+    } finally {
+      _isLoadingCatalog = false;
+      safeNotifyListeners();
+    }
+  }
+
+  Future<String?> pickIssuePhoto({required bool fromCamera}) async {
+    _actionError = null;
+    try {
+      return await _repository.pickIssuePhoto(fromCamera: fromCamera);
+    } catch (error) {
+      _actionError = AppException.fromError(error);
+      safeNotifyListeners();
+      return null;
+    }
+  }
+
+  Future<IssueModel?> createIssue({
+    required String title,
+    required String campusId,
+    required String sectorId,
+    String? locationLabel,
+    String? description,
+    String? imageUrl,
+  }) async {
+    if (_isSubmitting) return null;
+    _isSubmitting = true;
+    _actionError = null;
+    safeNotifyListeners();
+
+    try {
+      final created = await _repository.createIssue(
+        title: title,
+        campusId: campusId,
+        sectorId: sectorId,
+        locationLabel: locationLabel,
+        description: description,
+        imageUrl: imageUrl,
+      );
+      _isSubmitting = false;
+      _emit(ViewState<List<IssueModel>>.success(issues));
+      return created;
+    } catch (error) {
+      _isSubmitting = false;
+      final appError = AppException.fromError(error);
+      _actionError = appError;
+      _emit(ViewState<List<IssueModel>>.error(appError, data: issues));
+      return null;
+    }
+  }
+
+  Future<IssueModel?> loadIssueDetail(String issueId) async {
+    if (_isLoadingDetail) return getIssue(issueId);
+    _isLoadingDetail = true;
+    _actionError = null;
+    safeNotifyListeners();
+
+    try {
+      final detail = await _repository.fetchIssueById(issueId);
+      _isLoadingDetail = false;
+      _emit(ViewState<List<IssueModel>>.success(issues));
+      return detail;
+    } catch (error) {
+      _isLoadingDetail = false;
+      _actionError = AppException.fromError(error);
+      safeNotifyListeners();
+      return getIssue(issueId);
+    }
   }
 
   void toggleUpvote(String id) {
@@ -76,6 +204,7 @@ class IssueViewModel extends SafeChangeNotifier {
   Future<void> refresh() async {
     if (_state.isLoading) return;
 
+    _actionError = null;
     _emit(ViewState<List<IssueModel>>.loading(data: issues));
     try {
       final fetched = await _repository.fetchIssues(query: _searchQuery);
@@ -87,7 +216,11 @@ class IssueViewModel extends SafeChangeNotifier {
   }
 
   void clearError() {
-    if (!_state.hasError) return;
+    _actionError = null;
+    if (!_state.hasError) {
+      safeNotifyListeners();
+      return;
+    }
     _emit(ViewState<List<IssueModel>>.initial(data: issues));
   }
 

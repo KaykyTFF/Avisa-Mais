@@ -33,6 +33,26 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
   final ScrollController _scrollController = ScrollController();
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _issueViewModel.loadIssueDetail(widget.issueId);
+    });
+  }
+
+  @override
+  void didUpdateWidget(IssueDetailScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.issueId != widget.issueId) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _issueViewModel.loadIssueDetail(widget.issueId);
+      });
+    }
+  }
+
+  @override
   void dispose() {
     _commentController.dispose();
     _scrollController.dispose();
@@ -145,6 +165,14 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                               const SizedBox(width: 48),
                             ],
                           ),
+                          if (_issueViewModel.isLoadingDetail)
+                            const Padding(
+                              padding: EdgeInsets.only(top: 8),
+                              child: LinearProgressIndicator(
+                                color: AppColors.primaryYellow,
+                                minHeight: 2.5,
+                              ),
+                            ),
                           const SizedBox(height: 14),
                           IssueDetailPhoto(issue: issue),
                           const SizedBox(height: 18),

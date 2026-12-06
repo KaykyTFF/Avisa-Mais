@@ -4,6 +4,7 @@ import 'package:a_plus/core/di/app_dependencies.dart';
 import 'package:a_plus/core/errors/app_exception.dart';
 import 'package:a_plus/core/state/view_state.dart';
 import 'package:a_plus/data/models/auth_tokens_model.dart';
+import 'package:a_plus/data/models/campus_model.dart';
 import 'package:a_plus/data/models/comment_model.dart';
 import 'package:a_plus/data/models/issue_model.dart';
 import 'package:a_plus/data/models/user_model.dart';
@@ -26,6 +27,35 @@ class _FakeAuthRepository implements AuthRepository {
 
   @override
   bool get isLoggedIn => _loggedIn;
+
+  @override
+  Future<UserModel> register({
+    required String name,
+    required String email,
+    required String password,
+    String? matricula,
+    String? campusId,
+  }) async {
+    return UserModel(
+      id: 'u_reg',
+      name: name,
+      email: email,
+      matricula: matricula ?? '',
+      campus: '',
+      campusId: campusId,
+      emailVerified: false,
+    );
+  }
+
+  @override
+  Future<UserModel> verifyEmailOtp({
+    required String email,
+    required String code,
+  }) =>
+      login(email, code);
+
+  @override
+  Future<String> resendEmailOtp(String email) async => 'OTP reenviado.';
 
   @override
   Future<UserModel> login(String email, String password) async {
@@ -58,9 +88,18 @@ class _FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> clearLocalSession() => logout();
+
+  @override
   Future<UserModel?> restoreSession() async {
     if (errorToThrow != null) throw errorToThrow!;
     return _user;
+  }
+
+  @override
+  Future<UserModel> fetchCurrentUser() async {
+    if (_user == null) throw AppException.unauthorized();
+    return _user!;
   }
 
   @override
@@ -70,10 +109,53 @@ class _FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  void updateProfile({String? name, String? campus, String? avatarUrl}) {
-    if (_user == null) return;
-    _user = _user!.copyWith(name: name, campus: campus, avatarUrl: avatarUrl);
+  Future<UserModel> updateProfile({
+    String? name,
+    String? matricula,
+    String? campus,
+    String? campusId,
+    String? avatarUrl,
+  }) async {
+    if (_user == null) throw AppException.unauthorized();
+    _user = _user!.copyWith(
+      name: name,
+      matricula: matricula,
+      campus: campus,
+      campusId: campusId,
+      avatarUrl: avatarUrl,
+    );
+    return _user!;
   }
+
+  @override
+  Future<UserModel?> pickProfilePhoto({required bool fromCamera}) async => _user;
+
+  @override
+  Future<UserModel> removeProfilePhoto() async {
+    if (_user == null) throw AppException.unauthorized();
+    _user = _user!.copyWith(clearAvatar: true);
+    return _user!;
+  }
+
+  @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {}
+
+  @override
+  Future<String> requestPasswordReset(String email) async => 'Enviado.';
+
+  @override
+  Future<String> confirmPasswordReset({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async =>
+      'Redefinida.';
+
+  @override
+  Future<List<CampusModel>> fetchCampuses() async => const [];
 }
 
 class _FakeIssueRepository extends InMemoryIssueRepository {
@@ -96,58 +178,65 @@ class _FakeIssueRepository extends InMemoryIssueRepository {
 
 void main() {
   group('AuthViewModel (Explicit DI & ViewState)', () {
-    test('transitions Initial -> Loading -> Success on login and prevents duplicate calls', () async {
-      final fakeRepo = _FakeAuthRepository();
-      final completer = Completer<UserModel>();
-      fakeRepo.pendingLogin = completer;
+    test(
+      'transitions Initial -> Loading -> Success on login and prevents duplicate calls',
+      () async {
+        final fakeRepo = _FakeAuthRepository();
+        final completer = Completer<UserModel>();
+        fakeRepo.pendingLogin = completer;
 
-      final viewModel = AuthViewModel(repository: fakeRepo);
-      final statuses = <ViewStatus>[];
-      viewModel.addListener(() => statuses.add(viewModel.state.status));
+        final viewModel = AuthViewModel(repository: fakeRepo);
+        final statuses = <ViewStatus>[];
+        viewModel.addListener(() => statuses.add(viewModel.state.status));
 
-      expect(viewModel.state.isInitial, isTrue);
+        expect(viewModel.state.isInitial, isTrue);
 
-      final firstCall = viewModel.login('aluno@ifpi.edu.br', '123456');
-      final duplicateCall = viewModel.login('aluno@ifpi.edu.br', '123456');
+        final firstCall = viewModel.login('aluno@ifpi.edu.br', '123456');
+        final duplicateCall = viewModel.login('aluno@ifpi.edu.br', '123456');
 
-      expect(viewModel.isLoading, isTrue);
-      expect(await duplicateCall, isFalse);
-      expect(fakeRepo.loginCallCount, equals(1));
+        expect(viewModel.isLoading, isTrue);
+        expect(await duplicateCall, isFalse);
+        expect(fakeRepo.loginCallCount, equals(1));
 
-      completer.complete(
-        const UserModel(
-          id: 'u1',
-          name: 'Aluno IFPI',
-          email: 'aluno@ifpi.edu.br',
-          matricula: '2026001',
-          campus: 'Campus Central',
-        ),
-      );
+        completer.complete(
+          const UserModel(
+            id: 'u1',
+            name: 'Aluno IFPI',
+            email: 'aluno@ifpi.edu.br',
+            matricula: '2026001',
+            campus: 'Campus Central',
+          ),
+        );
 
-      expect(await firstCall, isTrue);
-      expect(viewModel.state.isSuccess, isTrue);
-      expect(viewModel.isLoading, isFalse);
-      expect(viewModel.isLoggedIn, isTrue);
-      expect(statuses, equals([ViewStatus.loading, ViewStatus.success]));
-      viewModel.dispose();
-    });
+        expect(await firstCall, isTrue);
+        expect(viewModel.state.isSuccess, isTrue);
+        expect(viewModel.isLoading, isFalse);
+        expect(viewModel.isLoggedIn, isTrue);
+        expect(statuses, equals([ViewStatus.loading, ViewStatus.success]));
+        viewModel.dispose();
+      },
+    );
 
-    test('transitions to Error without getting stuck in Loading on failures', () async {
-      final fakeRepo = _FakeAuthRepository()..errorToThrow = AppException.network();
-      final viewModel = AuthViewModel(repository: fakeRepo);
+    test(
+      'transitions to Error without getting stuck in Loading on failures',
+      () async {
+        final fakeRepo = _FakeAuthRepository()
+          ..errorToThrow = AppException.network();
+        final viewModel = AuthViewModel(repository: fakeRepo);
 
-      final ok = await viewModel.login('aluno@ifpi.edu.br', '123456');
+        final ok = await viewModel.login('aluno@ifpi.edu.br', '123456');
 
-      expect(ok, isFalse);
-      expect(viewModel.isLoading, isFalse);
-      expect(viewModel.state.hasError, isTrue);
-      expect(viewModel.error?.isNetworkError, isTrue);
-      expect(viewModel.errorMessage, contains('Sem conexão'));
+        expect(ok, isFalse);
+        expect(viewModel.isLoading, isFalse);
+        expect(viewModel.state.hasError, isTrue);
+        expect(viewModel.error?.isNetworkError, isTrue);
+        expect(viewModel.errorMessage, contains('Sem conexão'));
 
-      viewModel.clearError();
-      expect(viewModel.state.hasError, isFalse);
-      viewModel.dispose();
-    });
+        viewModel.clearError();
+        expect(viewModel.state.hasError, isFalse);
+        viewModel.dispose();
+      },
+    );
 
     test('clears secure tokens on logout and expired session restore', () async {
       final storage = InMemorySecureStorageService();
@@ -208,28 +297,31 @@ void main() {
   });
 
   group('IssueViewModel (Explicit DI & ViewState)', () {
-    test('transitions Initial -> Loading -> Success and blocks duplicate refresh()', () async {
-      final fakeRepo = _FakeIssueRepository();
-      final completer = Completer<List<IssueModel>>();
-      fakeRepo.pendingFetch = completer;
+    test(
+      'transitions Initial -> Loading -> Success and blocks duplicate refresh()',
+      () async {
+        final fakeRepo = _FakeIssueRepository();
+        final completer = Completer<List<IssueModel>>();
+        fakeRepo.pendingFetch = completer;
 
-      final viewModel = IssueViewModel(repository: fakeRepo);
-      expect(viewModel.state.isInitial, isTrue);
+        final viewModel = IssueViewModel(repository: fakeRepo);
+        expect(viewModel.state.isInitial, isTrue);
 
-      final firstRefresh = viewModel.refresh();
-      final duplicateRefresh = viewModel.refresh();
+        final firstRefresh = viewModel.refresh();
+        final duplicateRefresh = viewModel.refresh();
 
-      expect(viewModel.isLoading, isTrue);
-      await duplicateRefresh;
-      expect(fakeRepo.fetchCallCount, equals(1));
+        expect(viewModel.isLoading, isTrue);
+        await duplicateRefresh;
+        expect(fakeRepo.fetchCallCount, equals(1));
 
-      completer.complete(fakeRepo.getIssues());
-      await firstRefresh;
+        completer.complete(fakeRepo.getIssues());
+        await firstRefresh;
 
-      expect(viewModel.state.isSuccess, isTrue);
-      expect(viewModel.isLoading, isFalse);
-      viewModel.dispose();
-    });
+        expect(viewModel.state.isSuccess, isTrue);
+        expect(viewModel.isLoading, isFalse);
+        viewModel.dispose();
+      },
+    );
 
     test('handles fetch errors cleanly and exposes safe errorMessage', () async {
       final fakeRepo = _FakeIssueRepository()
@@ -245,44 +337,77 @@ void main() {
       viewModel.dispose();
     });
 
-    test('toggles upvote/downvote mutually exclusively and ignores blank comments', () {
-      final repo = InMemoryIssueRepository(seedDefaults: false);
-      final viewModel = IssueViewModel(repository: repo);
-      const testId = 'vote_toggle_1';
+    test(
+      'loads campuses/sectors, creates issue, and loads issue detail',
+      () async {
+        final repo = InMemoryIssueRepository(seedDefaults: false);
+        final viewModel = IssueViewModel(repository: repo);
 
-      viewModel.addIssue(
-        const IssueModel(
-          id: testId,
-          title: 'Ventilador parado',
-          location: 'Sala 02',
-          status: 'Pendente',
-          upvotes: 0,
-          downvotes: 0,
-        ),
-      );
+        await viewModel.loadCampusesAndSectors();
+        expect(viewModel.campuses, isNotEmpty);
+        expect(viewModel.sectors, isNotEmpty);
 
-      viewModel.toggleUpvote(testId);
-      var item = viewModel.getIssue(testId)!;
-      expect(item.upvotes, equals(1));
-      expect(item.userUpvoted, isTrue);
+        final campus = viewModel.campuses.first;
+        final sector = viewModel.sectors.first;
+        final created = await viewModel.createIssue(
+          title: 'Projetor sem sinal',
+          campusId: campus.id,
+          sectorId: sector.id,
+          locationLabel: '${sector.name} - ${campus.name}',
+          description: 'Cabo HDMI danificado.',
+        );
 
-      viewModel.toggleDownvote(testId);
-      item = viewModel.getIssue(testId)!;
-      expect(item.upvotes, equals(0));
-      expect(item.downvotes, equals(1));
-      expect(item.userUpvoted, isFalse);
-      expect(item.userDownvoted, isTrue);
+        expect(created, isNotNull);
+        expect(viewModel.totalCount, equals(1));
 
-      viewModel.addComment(testId, '   ');
-      expect(viewModel.getComments(testId), isEmpty);
+        final detail = await viewModel.loadIssueDetail(created!.id);
+        expect(detail?.id, equals(created.id));
+        expect(detail?.title, equals('Projetor sem sinal'));
+        viewModel.dispose();
+      },
+    );
 
-      viewModel.addComment(testId, '  Comentário válido  ');
-      final comments = viewModel.getComments(testId);
-      expect(comments, hasLength(1));
-      expect(comments.first, isA<CommentModel>());
-      expect(comments.first.content, equals('Comentário válido'));
-      viewModel.dispose();
-    });
+    test(
+      'toggles upvote/downvote mutually exclusively and ignores blank comments',
+      () {
+        final repo = InMemoryIssueRepository(seedDefaults: false);
+        final viewModel = IssueViewModel(repository: repo);
+        const testId = 'vote_toggle_1';
+
+        viewModel.addIssue(
+          const IssueModel(
+            id: testId,
+            title: 'Ventilador parado',
+            location: 'Sala 02',
+            status: 'Pendente',
+            upvotes: 0,
+            downvotes: 0,
+          ),
+        );
+
+        viewModel.toggleUpvote(testId);
+        var item = viewModel.getIssue(testId)!;
+        expect(item.upvotes, equals(1));
+        expect(item.userUpvoted, isTrue);
+
+        viewModel.toggleDownvote(testId);
+        item = viewModel.getIssue(testId)!;
+        expect(item.upvotes, equals(0));
+        expect(item.downvotes, equals(1));
+        expect(item.userUpvoted, isFalse);
+        expect(item.userDownvoted, isTrue);
+
+        viewModel.addComment(testId, '   ');
+        expect(viewModel.getComments(testId), isEmpty);
+
+        viewModel.addComment(testId, '  Comentário válido  ');
+        final comments = viewModel.getComments(testId);
+        expect(comments, hasLength(1));
+        expect(comments.first, isA<CommentModel>());
+        expect(comments.first.content, equals('Comentário válido'));
+        viewModel.dispose();
+      },
+    );
   });
 
   group('AppDependencies (Composition Root)', () {

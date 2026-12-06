@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/issue_model.dart';
+import 'issue_image_view.dart';
 
 class IssueCard extends StatelessWidget {
   final IssueModel issue;
@@ -52,25 +54,16 @@ class IssueCard extends StatelessWidget {
                     color: const Color(0xFFE5E7EB),
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: issue.imageUrl != null && issue.imageUrl!.isNotEmpty
-                      ? Image.network(
-                          issue.imageUrl!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Center(
-                            child: Icon(
-                              Icons.image_outlined,
-                              size: 32,
-                              color: Colors.grey.shade400,
-                            ),
-                          ),
-                        )
-                      : Center(
-                          child: Icon(
-                            Icons.image_outlined,
-                            size: 32,
-                            color: Colors.grey.shade400,
-                          ),
-                        ),
+                  child: IssueImageView(
+                    imageUrl: issue.imageUrl,
+                    fallback: Center(
+                      child: Icon(
+                        Icons.image_outlined,
+                        size: 32,
+                        color: Colors.grey.shade400,
+                      ),
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 14),

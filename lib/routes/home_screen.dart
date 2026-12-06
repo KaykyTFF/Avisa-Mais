@@ -39,6 +39,10 @@ class _HomeScreenState extends State<HomeScreen> {
     _searchController.addListener(() {
       _viewModel.search(_searchController.text);
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _viewModel.refresh();
+    });
   }
 
   @override
@@ -122,6 +126,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   CreateIssueScreen(
                     isEmbedded: true,
                     onBackToHome: () => _selectTab(AppNavTab.home),
+                    onIssueCreated: (_) => _selectTab(AppNavTab.home),
+                    onOpenIssue: (id) => setState(() => _selectedIssueId = id),
                   ),
                   ProfileScreen(
                     initialName: resolvedProfileName,

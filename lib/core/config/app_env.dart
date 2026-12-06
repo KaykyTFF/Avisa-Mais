@@ -25,6 +25,11 @@ abstract final class AppEnv {
     defaultValue: 15,
   );
 
+  static const bool useRemoteApi = bool.fromEnvironment(
+    'USE_REMOTE_API',
+    defaultValue: true,
+  );
+
   static AppEnvironment get environment => parseEnvironment(appEnv);
   static bool get isDevelopment => environment == AppEnvironment.development;
   static bool get isStaging => environment == AppEnvironment.staging;

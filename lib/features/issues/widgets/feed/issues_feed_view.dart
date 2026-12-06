@@ -24,88 +24,122 @@ class IssuesFeedView extends StatelessWidget {
       listenable: viewModel,
       builder: (context, _) {
         final issues = viewModel.issues;
-        return CustomScrollView(
-          physics: const BouncingScrollPhysics(),
-          slivers: [
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Olá, $userName!',
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.textDark,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Bem-vindo de volta ao Avisa + IFPI.',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: AppColors.textMuted,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    _FeedSearchBar(
-                      controller: searchController,
-                      onSearch: () => viewModel.search(searchController.text),
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-                ),
-              ),
+        return RefreshIndicator(
+          color: AppColors.primaryYellow,
+          onRefresh: viewModel.refresh,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
             ),
-            if (issues.isEmpty)
+            slivers: [
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 60),
-                  child: Center(
-                    child: Column(
-                      children: [
-                        Icon(
-                          Icons.search_off_rounded,
-                          size: 56,
-                          color: Colors.grey.shade400,
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Olá, $userName!',
+                        style: const TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.textDark,
+                          letterSpacing: -0.3,
                         ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'Nenhuma ocorrência encontrada',
-                          style: TextStyle(
-                            color: Colors.grey.shade600,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Bem-vindo de volta ao Avisa + IFPI.',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AppColors.textMuted,
+                          fontWeight: FontWeight.w500,
                         ),
-                      ],
-                    ),
-                  ),
-                ),
-              )
-            else
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
-                sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) {
-                      final issue = issues[index];
-                      return IssueCard(
-                        issue: issue,
-                        onTap: () => onOpenIssue(issue.id),
-                        onUpvote: () => viewModel.toggleUpvote(issue.id),
-                        onDownvote: () => viewModel.toggleDownvote(issue.id),
-                      );
-                    },
-                    childCount: issues.length,
+                      ),
+                      const SizedBox(height: 18),
+                      _FeedSearchBar(
+                        controller: searchController,
+                        onSearch: () => viewModel.search(searchController.text),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
                   ),
                 ),
               ),
-          ],
+              if (viewModel.isLoading && issues.isEmpty)
+                const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 64),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.primaryYellow,
+                      ),
+                    ),
+                  ),
+                )
+              else if (issues.isEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 56,
+                      horizontal: 24,
+                    ),
+                    child: Center(
+                      child: Column(
+                        children: [
+                          Icon(
+                            viewModel.state.hasError
+                                ? Icons.cloud_off_rounded
+                                : Icons.search_off_rounded,
+                            size: 56,
+                            color: Colors.grey.shade400,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            viewModel.state.hasError
+                                ? (viewModel.errorMessage ??
+                                    'Não foi possível carregar as ocorrências')
+                                : 'Nenhuma ocorrência encontrada',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Colors.grey.shade600,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          if (viewModel.state.hasError) ...[
+                            const SizedBox(height: 14),
+                            TextButton.icon(
+                              onPressed: viewModel.refresh,
+                              icon: const Icon(Icons.refresh_rounded),
+                              label: const Text('Tentar novamente'),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                )
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        final issue = issues[index];
+                        return IssueCard(
+                          issue: issue,
+                          onTap: () => onOpenIssue(issue.id),
+                          onUpvote: () => viewModel.toggleUpvote(issue.id),
+                          onDownvote: () => viewModel.toggleDownvote(issue.id),
+                        );
+                      },
+                      childCount: issues.length,
+                    ),
+                  ),
+                ),
+            ],
+          ),
         );
       },
     );

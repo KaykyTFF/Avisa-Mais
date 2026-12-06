@@ -1,0 +1,144 @@
+import 'package:a_plus/core/network/api_endpoints.dart';
+import 'package:a_plus/data/repositories/http_issue_repository.dart';
+import 'package:a_plus/data/services/api_client_service.dart';
+import 'package:a_plus/data/services/issue_photo_service.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class _FakeApiClient implements ApiClientService {
+  final Map<String, Map<String, dynamic>> getResponses = {};
+  Map<String, dynamic>? lastPostBody;
+  String? lastPostPath;
+  bool? lastPostAuth;
+  Map<String, dynamic> postResponse = const {};
+
+  @override
+  Future<Map<String, dynamic>> getJson(
+    String path, {
+    Map<String, String>? queryParameters,
+    bool authenticated = false,
+  }) async {
+    return getResponses[path] ?? const {'data': <dynamic>[]};
+  }
+
+  @override
+  Future<Map<String, dynamic>> postJson(
+    String path, {
+    Map<String, dynamic>? body,
+    bool authenticated = false,
+  }) async {
+    lastPostPath = path;
+    lastPostBody = body;
+    lastPostAuth = authenticated;
+    return postResponse;
+  }
+
+  @override
+  Future<Map<String, dynamic>> patchJson(
+    String path, {
+    Map<String, dynamic>? body,
+    bool authenticated = true,
+  }) async =>
+      const {};
+
+  @override
+  Future<void> deleteVoid(String path, {bool authenticated = true}) async {}
+
+  @override
+  void dispose() {}
+}
+
+void main() {
+  group('HttpIssueRepository', () {
+    test(
+      'creates issue via API, caches local data URI photo, and hydrates detail',
+      () async {
+        final api = _FakeApiClient();
+        final photoService = InMemoryIssuePhotoService(
+          nextPickedDataUri: 'data:image/png;base64,iVBORw0KGgo=',
+        );
+        final repo = HttpIssueRepository(
+          apiClient: api,
+          photoService: photoService,
+        );
+
+        const apiIssueJson = <String, dynamic>{
+          'id': 'issue-uuid-1',
+          'title': 'Ventilador quebrado',
+          'description': 'Não liga na sala 05.',
+          'location': 'Setor Informática - Campus Teresina Central',
+          'campusId': 'campus-1',
+          'campusName': 'Campus Teresina Central',
+          'sectorId': 'sector-1',
+          'sectorName': 'Setor Informática',
+          'authorId': 'user-1',
+          'authorName': 'Maria Silva',
+          'status': 'PENDING',
+          'statusLabel': 'Pendente',
+          'upvotes': 0,
+          'downvotes': 0,
+          'userUpvoted': false,
+          'userDownvoted': false,
+          'imageUrl': null,
+          'createdAt': '2026-12-06T03:00:00Z',
+          'updatedAt': '2026-12-06T03:00:00Z',
+        };
+        api.postResponse = apiIssueJson;
+        api.getResponses[ApiEndpoints.issueById('issue-uuid-1')] = apiIssueJson;
+        api.getResponses[ApiEndpoints.issues] = const {
+          'data': [apiIssueJson],
+          'meta': {'page': 1, 'limit': 50, 'total': 1, 'totalPages': 1},
+        };
+
+        final pickedPhoto = await repo.pickIssuePhoto(fromCamera: false);
+        expect(pickedPhoto, startsWith('data:image/png;base64,'));
+
+        final created = await repo.createIssue(
+          title: 'Ventilador quebrado',
+          campusId: 'campus-1',
+          sectorId: 'sector-1',
+          description: 'Não liga na sala 05.',
+          imageUrl: pickedPhoto,
+        );
+
+        expect(api.lastPostPath, equals(ApiEndpoints.issues));
+        expect(api.lastPostAuth, isTrue);
+        expect(api.lastPostBody?.containsKey('imageUrl'), isFalse);
+        expect(created.id, equals('issue-uuid-1'));
+        expect(created.status, equals('Pendente'));
+        expect(created.imageUrl, equals(pickedPhoto));
+
+        final detail = await repo.fetchIssueById('issue-uuid-1');
+        expect(detail, isNotNull);
+        expect(detail!.imageUrl, equals(pickedPhoto));
+        expect(detail.authorName, equals('Maria Silva'));
+
+        final feed = await repo.fetchIssues();
+        expect(feed, hasLength(1));
+        expect(feed.first.imageUrl, equals(pickedPhoto));
+      },
+    );
+
+    test('fetches campuses and sectors from API', () async {
+      final api = _FakeApiClient();
+      api.getResponses[ApiEndpoints.campuses] = const {
+        'data': [
+          {'id': 'c1', 'name': 'Campus Teresina Central', 'code': 'CATCE'},
+        ],
+      };
+      api.getResponses[ApiEndpoints.campusSectors('c1')] = const {
+        'data': [
+          {'id': 's1', 'campusId': 'c1', 'name': 'Setor Informática'},
+        ],
+      };
+
+      final repo = HttpIssueRepository(apiClient: api);
+      final campuses = await repo.fetchCampuses();
+      final sectors = await repo.fetchSectors('c1');
+
+      expect(campuses, hasLength(1));
+      expect(campuses.first.code, equals('CATCE'));
+      expect(sectors, hasLength(1));
+      expect(sectors.first.name, equals('Setor Informática'));
+    });
+  });
+}

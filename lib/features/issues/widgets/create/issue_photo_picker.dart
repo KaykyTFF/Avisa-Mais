@@ -1,16 +1,23 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../issue_image_view.dart';
 
 class IssuePhotoPicker extends StatelessWidget {
-  final bool hasImage;
-  final ValueChanged<bool> onChanged;
+  final String? imageUrl;
+  final VoidCallback onPickCamera;
+  final VoidCallback onPickGallery;
+  final VoidCallback onRemove;
 
   const IssuePhotoPicker({
     super.key,
-    required this.hasImage,
-    required this.onChanged,
+    required this.imageUrl,
+    required this.onPickCamera,
+    required this.onPickGallery,
+    required this.onRemove,
   });
+
+  bool get _hasImage => imageUrl != null && imageUrl!.trim().isNotEmpty;
 
   void _openPickerModal(BuildContext context) {
     showModalBottomSheet<void>(
@@ -48,7 +55,7 @@ class IssuePhotoPicker extends StatelessWidget {
                 ),
                 onTap: () {
                   Navigator.of(ctx).pop();
-                  onChanged(true);
+                  onPickCamera();
                 },
               ),
               ListTile(
@@ -65,10 +72,10 @@ class IssuePhotoPicker extends StatelessWidget {
                 ),
                 onTap: () {
                   Navigator.of(ctx).pop();
-                  onChanged(true);
+                  onPickGallery();
                 },
               ),
-              if (hasImage)
+              if (_hasImage)
                 ListTile(
                   leading: const CircleAvatar(
                     backgroundColor: Color(0xFFFEE2E2),
@@ -83,7 +90,7 @@ class IssuePhotoPicker extends StatelessWidget {
                   ),
                   onTap: () {
                     Navigator.of(ctx).pop();
-                    onChanged(false);
+                    onRemove();
                   },
                 ),
             ],
@@ -98,80 +105,89 @@ class IssuePhotoPicker extends StatelessWidget {
     return GestureDetector(
       onTap: () => _openPickerModal(context),
       child: Container(
-        height: 170,
+        height: 175,
         decoration: BoxDecoration(
-          color: hasImage ? const Color(0xFFFEF9C3) : const Color(0xFFEFEFEF),
+          color: _hasImage ? const Color(0xFFFEF9C3) : const Color(0xFFEFEFEF),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: hasImage ? AppColors.primaryYellow : Colors.grey.shade300,
-            width: hasImage ? 2 : 1.2,
+            color: _hasImage ? AppColors.primaryYellow : Colors.grey.shade300,
+            width: _hasImage ? 2 : 1.2,
           ),
         ),
-        child: Center(
-          child: hasImage
-              ? Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 58,
-                      height: 58,
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryYellow.withValues(alpha: 0.2),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.check_circle_rounded,
-                        color: AppColors.primaryYellowDark,
-                        size: 36,
-                      ),
+        child: _hasImage ? _buildImagePreview() : _buildEmptyPlaceholder(),
+      ),
+    );
+  }
+
+  Widget _buildImagePreview() {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(18),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          IssueImageView(
+            imageUrl: imageUrl,
+            fallback: _buildEmptyPlaceholder(),
+          ),
+          Positioned(
+            right: 10,
+            bottom: 10,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.65),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.edit_rounded, size: 14, color: Colors.white),
+                  SizedBox(width: 6),
+                  Text(
+                    'Alterar foto',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
                     ),
-                    const SizedBox(height: 10),
-                    const Text(
-                      'Foto anexada com sucesso!',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primaryYellowDark,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Toque para alterar ou remover',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
-                  ],
-                )
-              : Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 64,
-                      height: 64,
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade400,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.add_rounded,
-                        color: Colors.white,
-                        size: 42,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Adicionar foto',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.grey.shade700,
-                      ),
-                    ),
-                  ],
-                ),
-        ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyPlaceholder() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: Colors.grey.shade400,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.add_a_photo_rounded,
+              color: Colors.white,
+              size: 34,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Adicionar foto',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: Colors.grey.shade700,
+            ),
+          ),
+        ],
       ),
     );
   }

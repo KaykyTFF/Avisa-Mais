@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/issue_model.dart';
+import '../issue_image_view.dart';
 
 class IssueDetailPhoto extends StatelessWidget {
   final IssueModel issue;
@@ -10,7 +11,7 @@ class IssueDetailPhoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isResolved = issue.status.toLowerCase() == 'resolvido';
+    final isResolved = issue.status.toLowerCase().startsWith('resolv');
 
     return Container(
       height: 210,
@@ -35,41 +36,9 @@ class IssueDetailPhoto extends StatelessWidget {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(20),
-            child: Container(
-              color: const Color(0xFFF3F4F6),
-              child: Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      issue.title.toLowerCase().contains('datashow')
-                          ? Icons.videocam_rounded
-                          : (issue.title
-                                  .toLowerCase()
-                                  .contains('ar condicionado')
-                              ? Icons.ac_unit_rounded
-                              : Icons.image_outlined),
-                      size: 68,
-                      color: Colors.grey.shade400,
-                    ),
-                    const SizedBox(height: 8),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Text(
-                        issue.title,
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.grey.shade600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            child: IssueImageView(
+              imageUrl: issue.imageUrl,
+              fallback: _buildFallbackPlaceholder(),
             ),
           ),
           Positioned(
@@ -105,6 +74,43 @@ class IssueDetailPhoto extends StatelessWidget {
       ),
     );
   }
+
+  Widget _buildFallbackPlaceholder() {
+    return Container(
+      color: const Color(0xFFF3F4F6),
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              issue.title.toLowerCase().contains('datashow')
+                  ? Icons.videocam_rounded
+                  : (issue.title.toLowerCase().contains('ar condicionado')
+                      ? Icons.ac_unit_rounded
+                      : Icons.image_outlined),
+              size: 68,
+              color: Colors.grey.shade400,
+            ),
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                issue.title,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.grey.shade600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class IssueDetailInfoCard extends StatelessWidget {
@@ -133,7 +139,7 @@ class IssueDetailInfoCard extends StatelessWidget {
               letterSpacing: -0.2,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           Row(
             children: [
               const Icon(
@@ -154,6 +160,30 @@ class IssueDetailInfoCard extends StatelessWidget {
               ),
             ],
           ),
+          if (issue.authorName != null &&
+              issue.authorName!.trim().isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                const Icon(
+                  Icons.person_outline_rounded,
+                  size: 16,
+                  color: AppColors.textMuted,
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    'Reportado por ${issue.authorName}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 12),
           Container(height: 1, color: Colors.grey.shade300),
           const SizedBox(height: 12),

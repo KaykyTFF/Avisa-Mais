@@ -22,8 +22,14 @@ abstract final class ErrorMessageMapper {
       'UNAUTHORIZED' => 'Autenticação necessária. Faça login para continuar.',
       'FORBIDDEN' || 'INSUFFICIENT_PERMISSIONS' =>
         'Você não tem permissão para realizar esta ação.',
-      'RESOURCE_NOT_FOUND' || 'NOT_FOUND' =>
+      'RESOURCE_NOT_FOUND' ||
+      'NOT_FOUND' ||
+      'ISSUE_NOT_FOUND' ||
+      'CAMPUS_NOT_FOUND' ||
+      'SECTOR_NOT_FOUND' =>
         'O conteúdo solicitado não foi encontrado.',
+      'MEDIA_PICK_ERROR' =>
+        'Não foi possível selecionar a imagem. Verifique as permissões e tente novamente.',
       'RESOURCE_CONFLICT' || 'CONFLICT' =>
         'Já existe um registro com os dados informados.',
       'TOO_MANY_REQUESTS' =>
