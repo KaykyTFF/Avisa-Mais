@@ -1,25 +1,34 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../data/models/campus_model.dart';
 
 const List<String> kDefaultCampiList = [
-  'IFPI - Campus Teresina Central',
-  'IFPI - Campus Teresina Zona Sul',
-  'IFPI - Campus Parnaíba',
-  'IFPI - Campus Picos',
-  'IFPI - Campus Floriano',
-  'IFPI - Campus Piripiri',
-  'IFPI - Campus Campo Maior',
-  'IFPI - Campus Angical',
-  'IFPI - Campus Corrente',
-  'IFPI - Campus São Raimundo Nonato',
+  'Campus Teresina Central',
+  'Campus Teresina Zona Sul',
+  'Campus Parnaíba',
+  'Campus Picos',
+  'Campus Floriano',
+  'Campus Piripiri',
+  'Campus Campo Maior',
+  'Campus Angical',
+  'Campus Corrente',
+  'Campus São Raimundo Nonato',
 ];
 
 void showChangeCampusDialog({
   required BuildContext context,
   required String currentCampus,
-  required ValueChanged<String> onSelected,
+  List<CampusModel> campuses = const [],
+  String? currentCampusId,
+  required void Function(String name, String? campusId) onSelected,
 }) {
+  final options = campuses.isNotEmpty
+      ? campuses
+      : kDefaultCampiList
+          .map((name) => CampusModel(id: '', name: name, code: ''))
+          .toList(growable: false);
+
   showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
@@ -28,12 +37,14 @@ void showChangeCampusDialog({
         children: [
           Icon(Icons.school_rounded, color: AppColors.primaryYellowDark),
           SizedBox(width: 10),
-          Text(
-            'Selecionar Campus',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textDark,
+          Flexible(
+            child: Text(
+              'Selecionar Campus',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textDark,
+              ),
             ),
           ),
         ],
@@ -42,20 +53,23 @@ void showChangeCampusDialog({
         width: double.maxFinite,
         child: ListView.separated(
           shrinkWrap: true,
-          itemCount: kDefaultCampiList.length,
+          itemCount: options.length,
           separatorBuilder: (_, _) => const Divider(height: 1),
           itemBuilder: (_, index) {
-            final campus = kDefaultCampiList[index];
-            final isSelected = campus == currentCampus;
+            final option = options[index];
+            final isSelected = (currentCampusId != null &&
+                    currentCampusId.isNotEmpty &&
+                    option.id == currentCampusId) ||
+                option.name == currentCampus;
             return ListTile(
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 8,
                 vertical: 2,
               ),
               title: Text(
-                campus,
+                option.name,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 13.5,
                   fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
                   color: isSelected
                       ? AppColors.primaryYellowDark
@@ -70,8 +84,11 @@ void showChangeCampusDialog({
                     )
                   : null,
               onTap: () {
-                onSelected(campus);
                 Navigator.of(ctx).pop();
+                onSelected(
+                  option.name,
+                  option.id.isEmpty ? null : option.id,
+                );
               },
             );
           },
@@ -143,9 +160,11 @@ void showLogoutConfirmationDialog({
         children: [
           Icon(Icons.logout_rounded, color: Colors.redAccent),
           SizedBox(width: 8),
-          Text(
-            'Sair do Aplicativo',
-            style: TextStyle(fontWeight: FontWeight.w800),
+          Flexible(
+            child: Text(
+              'Sair do Aplicativo',
+              style: TextStyle(fontWeight: FontWeight.w800),
+            ),
           ),
         ],
       ),

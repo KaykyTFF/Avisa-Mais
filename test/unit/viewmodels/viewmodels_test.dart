@@ -36,6 +36,7 @@ class _FakeAuthRepository implements AuthRepository {
     String? matricula,
     String? campusId,
   }) async {
+    if (errorToThrow != null) throw errorToThrow!;
     return UserModel(
       id: 'u_reg',
       name: name,
@@ -51,11 +52,25 @@ class _FakeAuthRepository implements AuthRepository {
   Future<UserModel> verifyEmailOtp({
     required String email,
     required String code,
-  }) =>
-      login(email, code);
+  }) async {
+    if (errorToThrow != null) throw errorToThrow!;
+    _user = UserModel(
+      id: 'u_verified',
+      name: 'Usuário Verificado',
+      email: email,
+      matricula: '20261111',
+      campus: 'Campus Teresina Central',
+      emailVerified: true,
+    );
+    _loggedIn = true;
+    return _user!;
+  }
 
   @override
-  Future<String> resendEmailOtp(String email) async => 'OTP reenviado.';
+  Future<String> resendEmailOtp(String email) async {
+    if (errorToThrow != null) throw errorToThrow!;
+    return 'Enviado';
+  }
 
   @override
   Future<UserModel> login(String email, String password) async {
@@ -88,7 +103,10 @@ class _FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> clearLocalSession() => logout();
+  Future<void> clearLocalSession() async {
+    _loggedIn = false;
+    _user = null;
+  }
 
   @override
   Future<UserModel?> restoreSession() async {
@@ -98,6 +116,7 @@ class _FakeAuthRepository implements AuthRepository {
 
   @override
   Future<UserModel> fetchCurrentUser() async {
+    if (errorToThrow != null) throw errorToThrow!;
     if (_user == null) throw AppException.unauthorized();
     return _user!;
   }
@@ -116,6 +135,7 @@ class _FakeAuthRepository implements AuthRepository {
     String? campusId,
     String? avatarUrl,
   }) async {
+    if (errorToThrow != null) throw errorToThrow!;
     if (_user == null) throw AppException.unauthorized();
     _user = _user!.copyWith(
       name: name,
@@ -128,10 +148,16 @@ class _FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<UserModel?> pickProfilePhoto({required bool fromCamera}) async => _user;
+  Future<UserModel?> pickProfilePhoto({required bool fromCamera}) async {
+    if (errorToThrow != null) throw errorToThrow!;
+    if (_user == null) throw AppException.unauthorized();
+    _user = _user!.copyWith(avatarUrl: 'data:image/png;base64,iVBORw0KGgo=');
+    return _user;
+  }
 
   @override
   Future<UserModel> removeProfilePhoto() async {
+    if (errorToThrow != null) throw errorToThrow!;
     if (_user == null) throw AppException.unauthorized();
     _user = _user!.copyWith(clearAvatar: true);
     return _user!;
@@ -141,21 +167,33 @@ class _FakeAuthRepository implements AuthRepository {
   Future<void> changePassword({
     required String currentPassword,
     required String newPassword,
-  }) async {}
+  }) async {
+    if (errorToThrow != null) throw errorToThrow!;
+  }
 
   @override
-  Future<String> requestPasswordReset(String email) async => 'Enviado.';
+  Future<String> requestPasswordReset(String email) async {
+    if (errorToThrow != null) throw errorToThrow!;
+    return 'OK';
+  }
 
   @override
   Future<String> confirmPasswordReset({
     required String email,
     required String code,
     required String newPassword,
-  }) async =>
-      'Redefinida.';
+  }) async {
+    if (errorToThrow != null) throw errorToThrow!;
+    return 'OK';
+  }
 
   @override
-  Future<List<CampusModel>> fetchCampuses() async => const [];
+  Future<List<CampusModel>> fetchCampuses() async {
+    if (errorToThrow != null) throw errorToThrow!;
+    return const [
+      CampusModel(id: 'c1', name: 'Campus Teresina Central', code: 'CATCE'),
+    ];
+  }
 }
 
 class _FakeIssueRepository extends InMemoryIssueRepository {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../core/di/app_dependencies.dart';
@@ -31,6 +33,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _selectedIssueId;
   final TextEditingController _searchController = TextEditingController();
   final _viewModel = AppDependencies.instance.issueViewModel;
+  final _authViewModel = AppDependencies.instance.authViewModel;
 
   @override
   void initState() {
@@ -43,6 +46,10 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) return;
       _viewModel.refresh();
     });
+    if (_authViewModel.isLoggedIn) {
+      unawaited(_authViewModel.refreshProfile());
+      unawaited(_authViewModel.loadCampuses());
+    }
   }
 
   @override
@@ -81,10 +88,6 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final canPop = _selectedIssueId == null && _currentTab == AppNavTab.home;
-    final resolvedProfileName =
-        widget.userName == 'Usuário' || widget.userName == 'Convidado'
-            ? 'João Silva'
-            : widget.userName;
 
     return PopScope(
       canPop: canPop,
@@ -99,62 +102,75 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Scaffold(
         backgroundColor: AppColors.backgroundLight,
         appBar: const AppHeaderBar(),
-        body: Stack(
-          children: [
-            if (_selectedIssueId != null)
-              IssueDetailScreen(
-                issueId: _selectedIssueId!,
-                isEmbedded: true,
-                onBack: () => setState(() => _selectedIssueId = null),
-              )
-            else
-              IndexedStack(
-                index: _getTabIndex(_currentTab),
-                children: [
-                  IssuesFeedView(
-                    userName: widget.userName,
-                    viewModel: _viewModel,
-                    searchController: _searchController,
-                    onOpenIssue: (id) => setState(() => _selectedIssueId = id),
-                  ),
-                  HistoryScreen(
+        body: ListenableBuilder(
+          listenable: _authViewModel,
+          builder: (context, _) {
+            final activeName = _authViewModel.currentUser?.name.trim() ?? '';
+            final resolvedUserName =
+                activeName.isNotEmpty ? activeName : widget.userName;
+
+            return Stack(
+              children: [
+                if (_selectedIssueId != null)
+                  IssueDetailScreen(
+                    issueId: _selectedIssueId!,
                     isEmbedded: true,
-                    onBackToHome: () => _selectTab(AppNavTab.home),
-                    onOpenIssue: (id) => setState(() => _selectedIssueId = id),
-                    onOpenCreateIssue: () => _selectTab(AppNavTab.create),
+                    onBack: () => setState(() => _selectedIssueId = null),
+                  )
+                else
+                  IndexedStack(
+                    index: _getTabIndex(_currentTab),
+                    children: [
+                      IssuesFeedView(
+                        userName: resolvedUserName,
+                        viewModel: _viewModel,
+                        searchController: _searchController,
+                        onOpenIssue: (id) =>
+                            setState(() => _selectedIssueId = id),
+                      ),
+                      HistoryScreen(
+                        isEmbedded: true,
+                        onBackToHome: () => _selectTab(AppNavTab.home),
+                        onOpenIssue: (id) =>
+                            setState(() => _selectedIssueId = id),
+                        onOpenCreateIssue: () => _selectTab(AppNavTab.create),
+                      ),
+                      CreateIssueScreen(
+                        isEmbedded: true,
+                        onBackToHome: () => _selectTab(AppNavTab.home),
+                        onIssueCreated: (_) => _selectTab(AppNavTab.home),
+                        onOpenIssue: (id) =>
+                            setState(() => _selectedIssueId = id),
+                      ),
+                      ProfileScreen(
+                        initialName: resolvedUserName,
+                        isEmbedded: true,
+                        onBackToHome: () => _selectTab(AppNavTab.home),
+                      ),
+                      SettingsScreen(
+                        isEmbedded: true,
+                        onBackToHome: () => _selectTab(AppNavTab.home),
+                      ),
+                    ],
                   ),
-                  CreateIssueScreen(
-                    isEmbedded: true,
-                    onBackToHome: () => _selectTab(AppNavTab.home),
-                    onIssueCreated: (_) => _selectTab(AppNavTab.home),
-                    onOpenIssue: (id) => setState(() => _selectedIssueId = id),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: AppBottomNavBar(
+                    currentTab: _selectedIssueId != null
+                        ? AppNavTab.none
+                        : _currentTab,
+                    onHomeTap: () => _selectTab(AppNavTab.home),
+                    onHistoryTap: () => _selectTab(AppNavTab.history),
+                    onPlusTap: () => _selectTab(AppNavTab.create),
+                    onProfileTap: () => _selectTab(AppNavTab.profile),
+                    onSettingsTap: () => _selectTab(AppNavTab.settings),
                   ),
-                  ProfileScreen(
-                    initialName: resolvedProfileName,
-                    isEmbedded: true,
-                    onBackToHome: () => _selectTab(AppNavTab.home),
-                  ),
-                  SettingsScreen(
-                    isEmbedded: true,
-                    onBackToHome: () => _selectTab(AppNavTab.home),
-                  ),
-                ],
-              ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: AppBottomNavBar(
-                currentTab:
-                    _selectedIssueId != null ? AppNavTab.none : _currentTab,
-                onHomeTap: () => _selectTab(AppNavTab.home),
-                onHistoryTap: () => _selectTab(AppNavTab.history),
-                onPlusTap: () => _selectTab(AppNavTab.create),
-                onProfileTap: () => _selectTab(AppNavTab.profile),
-                onSettingsTap: () => _selectTab(AppNavTab.settings),
-              ),
-            ),
-          ],
+                ),
+              ],
+            );
+          },
         ),
       ),
     );

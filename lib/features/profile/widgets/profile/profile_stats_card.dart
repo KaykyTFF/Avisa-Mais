@@ -1,14 +1,70 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 
 class ProfileAvatar extends StatelessWidget {
   final VoidCallback onTap;
+  final String? avatarUrl;
 
-  const ProfileAvatar({super.key, required this.onTap});
+  const ProfileAvatar({
+    super.key,
+    required this.onTap,
+    this.avatarUrl,
+  });
+
+  Uint8List? _decodeDataUri(String raw) {
+    if (!raw.startsWith('data:image/')) return null;
+    final commaIndex = raw.indexOf(',');
+    if (commaIndex <= 0 || commaIndex >= raw.length - 1) return null;
+    try {
+      return base64Decode(raw.substring(commaIndex + 1));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Widget _buildDefaultIcon() {
+    return const Center(
+      child: Icon(
+        Icons.person_rounded,
+        size: 76,
+        color: Color(0xFFE5E7EB),
+      ),
+    );
+  }
+
+  Widget _buildAvatarContent() {
+    final raw = avatarUrl?.trim() ?? '';
+    if (raw.isEmpty) return _buildDefaultIcon();
+
+    final memoryBytes = _decodeDataUri(raw);
+    if (memoryBytes != null) {
+      return Image.memory(
+        memoryBytes,
+        width: 124,
+        height: 124,
+        fit: BoxFit.cover,
+        gaplessPlayback: true,
+        errorBuilder: (_, _, _) => _buildDefaultIcon(),
+      );
+    }
+
+    return Image.network(
+      raw,
+      width: 124,
+      height: 124,
+      fit: BoxFit.cover,
+      errorBuilder: (_, _, _) => _buildDefaultIcon(),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final hasPhoto = avatarUrl != null && avatarUrl!.trim().isNotEmpty;
+
     return GestureDetector(
       onTap: onTap,
       child: Stack(
@@ -32,29 +88,27 @@ class ProfileAvatar extends StatelessWidget {
             child: ClipOval(
               child: Container(
                 color: const Color(0xFF374151),
-                child: const Center(
-                  child: Icon(
-                    Icons.person_rounded,
-                    size: 76,
-                    color: Color(0xFFE5E7EB),
-                  ),
-                ),
+                child: _buildAvatarContent(),
               ),
             ),
           ),
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: AppColors.primaryYellow.withValues(alpha: 0.92),
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 2),
-            ),
-            child: const Center(
-              child: Icon(
-                Icons.edit_rounded,
-                color: Colors.white,
-                size: 20,
+          Positioned(
+            right: 2,
+            bottom: 2,
+            child: Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: AppColors.primaryYellow,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2.2),
+              ),
+              child: Center(
+                child: Icon(
+                  hasPhoto ? Icons.edit_rounded : Icons.add_a_photo_rounded,
+                  color: Colors.white,
+                  size: 19,
+                ),
               ),
             ),
           ),

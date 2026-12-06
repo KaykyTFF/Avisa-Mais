@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/di/app_dependencies.dart';
 import '../../../core/errors/error_feedback.dart';
+import '../../../routes/app_router.dart';
 import '../../../routes/app_routes.dart';
 import '../widgets/auth_scaffold.dart';
 import '../widgets/login/login_form.dart';
@@ -31,31 +34,38 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _handleLogin() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    final userEmail = _emailController.text.trim();
-    final ok = await _authViewModel.login(userEmail, _passwordController.text);
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+
+    final ok = await _authViewModel.login(email, password);
     if (!mounted) return;
 
-    if (!ok) {
-      final error = _authViewModel.error;
-      if (error != null) ErrorFeedback.showSnackBar(context, error);
+    if (ok) {
+      final userName = _authViewModel.currentUser?.name.trim() ?? '';
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        AppRoutes.home,
+        (route) => false,
+        arguments: userName.isEmpty ? 'Usuário' : userName,
+      );
       return;
     }
 
-    final displayName = _authViewModel.currentUser?.name.trim();
-    final fallbackName =
-        userEmail.contains('@') ? userEmail.split('@').first : userEmail;
-    final resolvedName = (displayName != null && displayName.isNotEmpty)
-        ? displayName
-        : (fallbackName.isEmpty ? 'Usuário' : fallbackName);
-
-    Navigator.of(context).pushNamedAndRemoveUntil(
-      AppRoutes.home,
-      (route) => false,
-      arguments: resolvedName,
-    );
+    final error = _authViewModel.error;
+    if (error != null) {
+      ErrorFeedback.showSnackBar(context, error);
+      if (error.isEmailNotVerified) {
+        unawaited(_authViewModel.resendEmailOtp(email));
+        Navigator.of(context).pushNamed(
+          AppRoutes.registerVerify,
+          arguments: RegisterVerifyRouteArgs(email: email),
+        );
+      }
+    }
   }
 
-  void _handleGuestLogin() {
+  Future<void> _handleGuestLogin() async {
+    await _authViewModel.enterAsGuest();
+    if (!mounted) return;
     Navigator.of(context).pushNamedAndRemoveUntil(
       AppRoutes.home,
       (route) => false,
@@ -65,11 +75,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: _authViewModel,
-      builder: (context, _) => AuthScaffold(
-        showBackButton: false,
-        child: LoginForm(
+    return AuthScaffold(
+      showBackButton: false,
+      child: ListenableBuilder(
+        listenable: _authViewModel,
+        builder: (context, _) => LoginForm(
           formKey: _formKey,
           emailController: _emailController,
           passwordController: _passwordController,

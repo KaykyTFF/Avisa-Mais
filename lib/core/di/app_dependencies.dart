@@ -16,7 +16,7 @@ import '../config/app_env.dart';
 /// ViewModels sem introduzir frameworks de DI desnecessários.
 class AppDependencies {
   final SecureStorageService secureStorage;
-  final ApiClientService? apiClient;
+  final ApiClientService apiClient;
   final AuthRepository authRepository;
   final IssueRepository issueRepository;
   final AuthViewModel authViewModel;
@@ -39,15 +39,14 @@ class AppDependencies {
     IssueRepository? issueRepository,
     ProfilePhotoService? profilePhotoService,
     IssuePhotoService? issuePhotoService,
-    bool useRemoteApi = false,
+    bool useRemoteApi = true,
   }) {
     final resolvedStorage = secureStorage ?? FlutterSecureStorageService();
-    final resolvedApiClient = useRemoteApi
-        ? (apiClient ?? HttpApiClientService(secureStorage: resolvedStorage))
-        : apiClient;
+    final resolvedApiClient =
+        apiClient ?? HttpApiClientService(secureStorage: resolvedStorage);
 
     final resolvedAuthRepo = authRepository ??
-        (useRemoteApi && resolvedApiClient != null
+        (useRemoteApi
             ? HttpAuthRepository(
                 apiClient: resolvedApiClient,
                 secureStorage: resolvedStorage,
@@ -59,7 +58,7 @@ class AppDependencies {
               ));
 
     final resolvedIssueRepo = issueRepository ??
-        (useRemoteApi && resolvedApiClient != null
+        (useRemoteApi
             ? HttpIssueRepository(
                 apiClient: resolvedApiClient,
                 photoService: issuePhotoService,
@@ -95,7 +94,7 @@ class AppDependencies {
   static void resetForTesting() {
     _instance?.authViewModel.dispose();
     _instance?.issueViewModel.dispose();
-    _instance?.apiClient?.dispose();
+    _instance?.apiClient.dispose();
     _instance = null;
   }
 }

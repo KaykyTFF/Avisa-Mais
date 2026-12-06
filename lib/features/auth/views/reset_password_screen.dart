@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/di/app_dependencies.dart';
+import '../../../core/errors/error_feedback.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../widgets/app_primary_button.dart';
 import '../../../widgets/app_text_field.dart';
 import '../widgets/auth_scaffold.dart';
-import '../widgets/otp_code_input.dart';
+import '../widgets/reset_password/reset_password_confirm_step.dart';
 
 class ResetPasswordScreen extends StatefulWidget {
   const ResetPasswordScreen({super.key});
@@ -15,61 +17,88 @@ class ResetPasswordScreen extends StatefulWidget {
 
 class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   final _emailController = TextEditingController();
+  final _newPasswordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
   final _emailFormKey = GlobalKey<FormState>();
+  final _resetFormKey = GlobalKey<FormState>();
+  final _authViewModel = AppDependencies.instance.authViewModel;
 
   bool _codeSent = false;
+  bool _obscurePassword = true;
   String _enteredCode = '';
-  bool _isLoading = false;
 
   @override
   void dispose() {
     _emailController.dispose();
+    _newPasswordController.dispose();
+    _confirmPasswordController.dispose();
     super.dispose();
   }
 
   Future<void> _handleSendCode() async {
     if (!(_emailFormKey.currentState?.validate() ?? false)) return;
 
-    setState(() => _isLoading = true);
-    await Future<void>.delayed(const Duration(milliseconds: 600));
+    final ok = await _authViewModel.requestPasswordReset(
+      _emailController.text.trim(),
+    );
     if (!mounted) return;
 
-    setState(() {
-      _isLoading = false;
-      _codeSent = true;
-    });
+    if (!ok) {
+      final error = _authViewModel.error;
+      if (error != null) {
+        ErrorFeedback.showSnackBar(context, error);
+      }
+      return;
+    }
+
+    setState(() => _codeSent = true);
   }
 
-  Future<void> _handleVerifyCode() async {
-    if (_enteredCode.length < 4) {
+  Future<void> _handleConfirmReset() async {
+    if (_enteredCode.length < 6) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Por favor, informe os 4 dígitos do código recebido.'),
+          content: Text('Por favor, informe os 6 dígitos do código recebido.'),
           backgroundColor: Colors.redAccent,
         ),
       );
       return;
     }
+    if (!(_resetFormKey.currentState?.validate() ?? false)) return;
 
-    setState(() => _isLoading = true);
-    await Future<void>.delayed(const Duration(milliseconds: 800));
+    final ok = await _authViewModel.confirmPasswordReset(
+      email: _emailController.text.trim(),
+      code: _enteredCode,
+      newPassword: _newPasswordController.text,
+    );
     if (!mounted) return;
 
-    setState(() => _isLoading = false);
-    showDialog<void>(
+    if (!ok) {
+      final error = _authViewModel.error;
+      if (error != null) {
+        ErrorFeedback.showSnackBar(context, error);
+      }
+      return;
+    }
+
+    await showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Row(
           children: [
-            Icon(Icons.check_circle, color: AppColors.primaryYellowDark, size: 28),
+            Icon(
+              Icons.check_circle,
+              color: AppColors.primaryYellowDark,
+              size: 28,
+            ),
             SizedBox(width: 10),
-            Text('Código Validado!'),
+            Flexible(child: Text('Senha Redefinida!')),
           ],
         ),
         content: const Text(
-          'Código confirmado com sucesso. Um link seguro para redefinição de senha foi enviado para seu e-mail.',
+          'Sua senha foi atualizada com sucesso. Faça login com a nova senha.',
           style: TextStyle(fontSize: 14, height: 1.4),
         ),
         actions: [
@@ -91,7 +120,20 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     );
   }
 
-  void _handleResendCode() {
+  Future<void> _handleResendCode() async {
+    final ok = await _authViewModel.requestPasswordReset(
+      _emailController.text.trim(),
+    );
+    if (!mounted) return;
+
+    if (!ok) {
+      final error = _authViewModel.error;
+      if (error != null) {
+        ErrorFeedback.showSnackBar(context, error);
+      }
+      return;
+    }
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         backgroundColor: AppColors.textDark,
@@ -101,7 +143,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           children: [
             Icon(Icons.mail_outline, color: Colors.white),
             SizedBox(width: 10),
-            Text('Código reenviado com sucesso!'),
+            Expanded(child: Text('Código reenviado para seu e-mail!')),
           ],
         ),
       ),
@@ -119,140 +161,97 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           Navigator.of(context).pop();
         }
       },
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (!_codeSent) ...[
-            const Text(
-              'Recuperar Senha',
-              style: TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.w900,
-                color: Color(0xFF111827),
-                letterSpacing: -0.5,
-              ),
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              'Digite seu e-mail para receber o código de verificação.',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w400,
-                color: Color(0xFF6B7280),
-              ),
-            ),
-            const SizedBox(height: 24),
-            Form(
-              key: _emailFormKey,
-              child: AppTextField(
-                label: 'E-mail',
-                controller: _emailController,
-                keyboardType: TextInputType.emailAddress,
-                hintText: 'Digite seu e-mail',
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Por favor, digite seu e-mail';
-                  }
-                  if (!value.contains('@') || !value.contains('.')) {
-                    return 'Digite um e-mail válido';
-                  }
-                  return null;
-                },
-              ),
-            ),
-            const SizedBox(height: 24),
-            AppPrimaryButton(
-              text: 'Enviar Código',
-              isLoading: _isLoading,
-              onPressed: _handleSendCode,
-            ),
-            const SizedBox(height: 24),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text(
-                  'Lembrou a senha? ',
-                  style: TextStyle(
-                    color: Color(0xFF6B7280),
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w500,
-                  ),
+      child: ListenableBuilder(
+        listenable: _authViewModel,
+        builder: (context, _) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!_codeSent) ...[
+              const Text(
+                'Recuperar Senha',
+                style: TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w900,
+                  color: Color(0xFF111827),
+                  letterSpacing: -0.5,
                 ),
-                GestureDetector(
-                  onTap: () => Navigator.of(context).pop(),
-                  child: const Text(
-                    'Entrar',
-                    style: TextStyle(
-                      color: Color(0xFF8B6B00),
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Digite seu e-mail para receber o código de 6 dígitos.',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w400,
+                  color: Color(0xFF6B7280),
                 ),
-              ],
-            ),
-          ] else ...[
-            const Text(
-              'Verificar Código',
-              style: TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.w900,
-                color: Color(0xFF111827),
-                letterSpacing: -0.5,
               ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Digite o código enviado para ${_emailController.text.trim().isEmpty ? "seu e-mail" : _emailController.text.trim()}.',
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w400,
-                color: Color(0xFF6B7280),
+              const SizedBox(height: 24),
+              Form(
+                key: _emailFormKey,
+                child: AppTextField(
+                  label: 'E-mail',
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  hintText: 'Digite seu e-mail',
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Por favor, digite seu e-mail';
+                    }
+                    if (!value.contains('@') || !value.contains('.')) {
+                      return 'Digite um e-mail válido';
+                    }
+                    return null;
+                  },
+                ),
               ),
-            ),
-            const SizedBox(height: 28),
-            OtpCodeInput(
-              length: 4,
-              onChanged: (code) => _enteredCode = code,
-              onCompleted: (code) => _enteredCode = code,
-            ),
-            const SizedBox(height: 28),
-            Center(
-              child: Column(
+              const SizedBox(height: 24),
+              AppPrimaryButton(
+                text: 'Enviar Código',
+                isLoading: _authViewModel.isLoading,
+                onPressed: _handleSendCode,
+              ),
+              const SizedBox(height: 24),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   const Text(
-                    'Não recebeu o código?',
+                    'Lembrou a senha? ',
                     style: TextStyle(
                       color: Color(0xFF6B7280),
                       fontSize: 13.5,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
-                  const SizedBox(height: 4),
                   GestureDetector(
-                    onTap: _handleResendCode,
+                    onTap: () => Navigator.of(context).pop(),
                     child: const Text(
-                      'Reenviar código',
+                      'Entrar',
                       style: TextStyle(
                         color: Color(0xFF8B6B00),
-                        fontSize: 14,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 28),
-            AppPrimaryButton(
-              text: 'Verificar Código',
-              isLoading: _isLoading,
-              onPressed: _handleVerifyCode,
-            ),
-            const SizedBox(height: 24),
+            ] else
+              ResetPasswordConfirmStep(
+                formKey: _resetFormKey,
+                email: _emailController.text.trim(),
+                newPasswordController: _newPasswordController,
+                confirmPasswordController: _confirmPasswordController,
+                obscurePassword: _obscurePassword,
+                isLoading: _authViewModel.isLoading,
+                onCodeChanged: (code) => _enteredCode = code,
+                onTogglePassword: () =>
+                    setState(() => _obscurePassword = !_obscurePassword),
+                onResendCode: _handleResendCode,
+                onSubmit: _handleConfirmReset,
+              ),
+            const SizedBox(height: 16),
           ],
-          const SizedBox(height: 16),
-        ],
+        ),
       ),
     );
   }
