@@ -15,9 +15,8 @@
 
 - **Arquitetura implementada:** estrutura **Feature-First + MVVM** (`lib/features/`, `lib/core/`, `lib/data/`, `lib/routes/`, `lib/widgets/`), Composition Root (`AppDependencies`), `ViewState<T>`, `SafeChangeNotifier`, `AppException`/`ErrorMessageMapper`/`ErrorFeedback`, `AppLogger`, `AppEnv` e `AppRouter`.
 - **Guardrails implementados e testados:** regras estáticas em `analysis_options.yaml` e verificações arquiteturais em `test/architecture/guardrails_test.dart` (limites universais de 300/250 linhas, isolamento entre features, proibição de `lib/screens/` e `lib/viewmodels/`, DI explícita, armazenamento seguro e logging).
-- **Funcionalidades implementadas (escopo local/UI):** telas e fluxos visuais de autenticação, ocorrências (feed, criação, histórico, detalhes), votação e comentários em memória, perfil e configurações, além do armazenamento seguro local de tokens via `SecureStorageService`.
-- **Funcionalidades parcialmente implementadas:** acessibilidade (`tooltip` em `IconButton`s principais, ainda sem `Semantics`/`ExcludeSemantics`), padronização completa de formulários (`FocusNode`, `textInputAction`, `autofillHints`) e substituição contínua de estilos inline pelos tokens de `lib/core/theme/`.
-- **Integrações externas e recursos pendentes:** cliente HTTP real para a `avisa-mais-api`, repositórios HTTP substituindo `InMemoryAuthRepository` e `InMemoryIssueRepository`, paginação remota, upload real de imagens, notificações push e módulo de denúncias.
+- **Funcionalidades implementadas:** autenticação e sessão HTTP integradas à `avisa-mais-api` (`/api/v1/auth/*` com OTP de 6 dígitos, rotação automática de refresh token em `ApiClientService` e armazenamento seguro via `SecureStorageService`), sincronização reativa de perfil e senha em `/api/v1/users/me` + `/api/v1/campuses`, além das telas e fluxos locais de ocorrências (feed, criação, histórico, detalhes), votação e comentários em memória.
+- **Integrações externas e recursos pendentes:** repositórios HTTP de ocorrências substituindo `InMemoryIssueRepository` (`/api/v1/issues`), paginação remota, upload real de imagens, notificações push e módulo de denúncias.
 
 ---
 
@@ -284,7 +283,7 @@ Considera-se **linha efetiva** toda linha que, após `trim()`, **não** esteja v
 ## 10. Dependências e Configuração de Ambientes
 
 ### Gerenciamento de Dependências (`pubspec.yaml`)
-- **Dependências atuais de runtime:** `flutter`, `cupertino_icons`, `flutter_secure_storage`.
+- **Dependências atuais de runtime:** `flutter`, `cupertino_icons`, `flutter_secure_storage`, `http` (cliente HTTP multiplataforma oficial) e `image_picker` (seleção multiplataforma de foto de perfil).
 - Antes de adicionar qualquer pacote, verifique se o próprio Flutter/Dart ou o projeto já atendem à necessidade.
 - Toda nova dependência exige justificativa técnica clara, avaliação de manutenção ativa, compatibilidade com o SDK (`sdk: ^3.13.2`) e ausência de sobreposição com pacotes existentes.
 - Não atualize dependências sem relação direta com a tarefa; quando atualizar, preserve compatibilidade e documente o motivo no PR/relatório.
@@ -303,8 +302,8 @@ Considera-se **linha efetiva** toda linha que, após `trim()`, **não** esteja v
 
 > As diretrizes abaixo refletem estritamente o estado real do código e o caminho planejado para integração com a `avisa-mais-api`, **sem inventar endpoints ou contratos**.
 
-1. **Autenticação e gerenciamento de sessão** *(Modularizado em `lib/features/auth/` com `AuthViewModel`, `InMemoryAuthRepository`, `SecureStorageService` e `AuthTokensModel`; **integração HTTP com `/api/v1/auth/*` pendente**)*:
-   - Fluxos existentes (simulados localmente na UI): Login, Cadastro, Verificação OTP (4 dígitos) e Recuperação de Senha.
+1. **Autenticação e gerenciamento de sessão** *(Implementado em `lib/features/auth/`, `ApiClientService`, `HttpAuthRepository`, `SecureStorageService` e `AuthTokensModel` integrado a `/api/v1/auth/*`)*:
+   - Fluxos integrados via HTTP: Login (com redirecionamento automático em `403 EMAIL_NOT_VERIFIED`), Cadastro com seleção dinâmica de campus, Verificação OTP (6 dígitos), Reenvio com cooldown, Rotação transparente de Refresh Token e Recuperação de Senha.
    - Armazene tokens exclusivamente via `SecureStorageService`; limpe credenciais imediatamente em `logout()` ou sessão expirada (`401` / `handleSessionExpired()`).
    - Nunca exponha se um e-mail existe ou não em mensagens de erro caso a API retorne mensagem genérica.
 2. **Ocorrências** *(Modularizado em `lib/features/issues/` + shell `lib/routes/home_screen.dart` com `IssuesFeedView`, `CreateIssueScreen`, `HistoryScreen`, `IssueDetailScreen`, `IssueViewModel`, `InMemoryIssueRepository` e `IssueModel`; **integração HTTP com `/api/v1/issues` e paginação pendentes**)*:
@@ -316,11 +315,11 @@ Considera-se **linha efetiva** toda linha que, após `trim()`, **não** esteja v
 4. **Comentários** *(Listagem e criação implementadas em memória em `IssueDetailScreen`, `IssueCommentsSection`, `IssueViewModel` e `CommentModel`; **integração HTTP com `/api/v1/issues/:id/comments` pendente**)*:
    - Ignore comentários em branco e preserve o texto no campo caso o envio falhe.
    - A flag `isOfficial` exibida na UI deve ser tratada como dado somente-leitura vindo do servidor (nunca definida pelo cliente com base em regras locais).
-5. **Perfis de usuários** *(Modularizado em `lib/features/profile/` e `lib/features/settings/` com `UserModel` e `AuthViewModel.updateProfile` em memória; **integração HTTP com `/api/v1/users/me` pendente**)*:
-   - Atualizações de perfil devem refletir no `AuthViewModel` de forma consistente entre telas sem criar cópias divergentes de estado.
+5. **Perfis de usuários** *(Integrado via HTTP em `lib/features/profile/`, `lib/features/settings/`, `UserModel`, `CampusModel` e `HttpAuthRepository` com `GET/PATCH /api/v1/users/me`, `POST /api/v1/users/me/password` e `GET /api/v1/campuses`)*:
+   - Atualizações de perfil refletem reativamente no `AuthViewModel`, `HomeScreen`, `ProfileScreen` e `SettingsScreen` sem cópias divergentes de estado.
 6. **Notificações** *(Apenas toggles locais de preferência na UI de `SettingsScreen`; **sem serviço de push ou backend de notificações implementado**)*:
    - **(Requisito arquitetural futuro):** quando notificações reais forem adicionadas, encapsule permissões/tokens push em um `Service` dedicado em `lib/data/services/` e nunca trate falhas de permissão como erro fatal do app.
-7. **Imagens e uploads** *(UI de seleção simulada em `IssuePhotoPicker` / `ProfileModals` com flag booleana e `imageUrl` opcional nos models; **sem pacote de seleção de mídia nem upload real implementados**)*:
+7. **Imagens e uploads** *(Foto de perfil implementada com `image_picker` + `ProfilePhotoService` em `lib/data/services/profile_photo_service.dart` com validação de magic bytes PNG/JPG/WEBP e limite de 5 MB + suporte a `avatarUrl` remota em `/api/v1/users/me`; upload remoto de fotos de ocorrências ainda pendente)*:
    - **(Requisito arquitetural futuro):** ao implementar upload real, valide tamanho/formato antes do envio, isole o upload em um `Service` dedicado, exiba progresso/erro recuperável sem perder os campos preenchidos e nunca confie apenas na validação do cliente.
 8. **Denúncias (moderação de conteúdo)** *(**Não implementado** no código atual; sem telas, modelos ou endpoints definidos)*:
    - **(Requisito arquitetural futuro):** não invente contratos ou endpoints para denúncias; quando a funcionalidade for especificada na `avisa-mais-api`, siga integralmente o Playbook da Seção 13 (model, endpoint em `ApiEndpoints`, repository, ViewModel, UI modular e testes).
