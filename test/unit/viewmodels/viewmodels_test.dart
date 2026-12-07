@@ -283,6 +283,45 @@ void main() {
       expect(comments.first.content, equals('Comentário válido'));
       viewModel.dispose();
     });
+
+    test('filters issues by status, sector, sort order and clears filters', () {
+      final repo = InMemoryIssueRepository();
+      final viewModel = IssueViewModel(repository: repo);
+
+      expect(viewModel.hasActiveFilters, isFalse);
+      expect(viewModel.activeFilterCount, equals(0));
+      expect(viewModel.availableSectors, contains('Informática'));
+      expect(viewModel.availableSectors, contains('Administrativo'));
+
+      viewModel.setStatusFilter(FeedStatusFilter.resolved);
+      expect(viewModel.hasActiveFilters, isTrue);
+      expect(viewModel.activeFilterCount, equals(1));
+      expect(
+        viewModel.issues.every((i) => i.status.toLowerCase() == 'resolvido'),
+        isTrue,
+      );
+      expect(viewModel.allIssues.length, equals(repo.totalCount));
+
+      viewModel.setSectorFilter('Informática');
+      expect(viewModel.activeFilterCount, equals(2));
+      expect(viewModel.issues, hasLength(1));
+      expect(viewModel.issues.first.id, equals('1'));
+
+      viewModel.setStatusFilter(FeedStatusFilter.all);
+      viewModel.setSectorFilter(null);
+      viewModel.setSortOrder(FeedSortOrder.mostVoted);
+      expect(viewModel.activeFilterCount, equals(1));
+      expect(viewModel.issues.first.score, greaterThanOrEqualTo(viewModel.issues.last.score));
+
+      viewModel.setSortOrder(FeedSortOrder.leastVoted);
+      expect(viewModel.issues.first.score, lessThanOrEqualTo(viewModel.issues.last.score));
+
+      viewModel.clearFilters();
+      expect(viewModel.hasActiveFilters, isFalse);
+      expect(viewModel.activeFilterCount, equals(0));
+      expect(viewModel.issues.length, equals(repo.totalCount));
+      viewModel.dispose();
+    });
   });
 
   group('AppDependencies (Composition Root)', () {

@@ -106,7 +106,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ListenableBuilder(
             listenable: _viewModel,
             builder: (context, _) {
-              final allIssues = _viewModel.issues;
+              final allIssues = _viewModel.allIssues;
               final filtered = _getFilteredIssues(allIssues);
               final totalResolved = allIssues
                   .where((i) => i.status.toLowerCase() == 'resolvido')

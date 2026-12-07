@@ -8,6 +8,7 @@ import 'package:a_plus/data/services/secure_storage_service.dart';
 import 'package:a_plus/features/auth/views/login_screen.dart';
 import 'package:a_plus/features/auth/widgets/social_auth_buttons.dart';
 import 'package:a_plus/features/issues/viewmodels/issue_viewmodel.dart';
+import 'package:a_plus/features/issues/widgets/feed/issues_feed_view.dart';
 import 'package:a_plus/widgets/app_header_bar.dart';
 import 'package:a_plus/widgets/app_primary_button.dart';
 import 'package:flutter/material.dart';
@@ -113,6 +114,60 @@ void main() {
       final image = tester.widget<Image>(find.byType(Image));
       expect(image.color, equals(AppColors.primaryYellow));
       expect(image.colorBlendMode, equals(BlendMode.srcIn));
+    });
+
+    testWidgets('IssuesFeedView opens filter dropdown and filters issues', (
+      WidgetTester tester,
+    ) async {
+      final repo = InMemoryIssueRepository();
+      final viewModel = IssueViewModel(repository: repo);
+      final searchController = TextEditingController();
+      addTearDown(() {
+        searchController.dispose();
+        viewModel.dispose();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: IssuesFeedView(
+              userName: 'Teste',
+              viewModel: viewModel,
+              searchController: searchController,
+              onOpenIssue: (_) {},
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Datashow quebrado'), findsOneWidget);
+      expect(find.text('Ar condicionado danificado'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('feed_filter_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Filtros'), findsOneWidget);
+      expect(find.text('Em andamento'), findsNothing);
+      expect(find.byKey(const Key('feed_sector_dropdown')), findsOneWidget);
+      expect(find.byKey(const Key('feed_sort_dropdown')), findsOneWidget);
+
+      await tester.tap(find.text('Resolvido').first);
+      await tester.pumpAndSettle();
+
+      expect(viewModel.statusFilter, equals(FeedStatusFilter.resolved));
+      expect(find.text('Datashow quebrado'), findsOneWidget);
+      expect(find.text('Ar condicionado danificado'), findsNothing);
+
+      await tester.tap(find.text('Limpar'));
+      await tester.pumpAndSettle();
+
+      expect(viewModel.hasActiveFilters, isFalse);
+      expect(viewModel.issues.length, equals(repo.totalCount));
+
+      await tester.tap(find.byKey(const Key('feed_filter_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ar condicionado danificado'), findsOneWidget);
     });
   });
 
