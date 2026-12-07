@@ -1,12 +1,14 @@
 import 'package:a_plus/core/di/app_dependencies.dart';
 import 'package:a_plus/core/errors/app_exception.dart';
 import 'package:a_plus/core/errors/error_feedback.dart';
+import 'package:a_plus/core/theme/app_colors.dart';
 import 'package:a_plus/data/models/issue_model.dart';
 import 'package:a_plus/data/repositories/issue_repository.dart';
 import 'package:a_plus/data/services/secure_storage_service.dart';
 import 'package:a_plus/features/auth/views/login_screen.dart';
 import 'package:a_plus/features/auth/widgets/social_auth_buttons.dart';
 import 'package:a_plus/features/issues/viewmodels/issue_viewmodel.dart';
+import 'package:a_plus/widgets/app_header_bar.dart';
 import 'package:a_plus/widgets/app_primary_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -95,6 +97,22 @@ void main() {
 
       expect(find.byIcon(Icons.apple), findsNothing);
       expect(find.byIcon(Icons.facebook), findsOneWidget);
+    });
+
+    testWidgets('AppHeaderBar renders logo tinted with login primary yellow', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            appBar: AppHeaderBar(),
+          ),
+        ),
+      );
+
+      final image = tester.widget<Image>(find.byType(Image));
+      expect(image.color, equals(AppColors.primaryYellow));
+      expect(image.colorBlendMode, equals(BlendMode.srcIn));
     });
   });
 

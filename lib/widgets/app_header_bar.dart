@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
+
 import '../core/theme/app_colors.dart';
 import 'app_logo.dart';
 
 class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
   final double logoSize;
+  final Color logoColor;
 
   const AppHeaderBar({
     super.key,
     this.logoSize = 48,
+    this.logoColor = AppColors.primaryYellow,
   });
 
   @override
@@ -27,7 +30,10 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
         child: Center(
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
-            child: AppLogo(size: logoSize),
+            child: AppLogo(
+              size: logoSize,
+              color: logoColor,
+            ),
           ),
         ),
       ),
