@@ -25,12 +25,22 @@ abstract final class AppColors {
   static const Color inputBorderFocus = Color(0xFFD4A300);
 
   // Status de ocorrências
-  static const Color statusResolved = Color(0xFF059669);
+  static const Color statusResolved = Color(0xFF1F9D63);
   static const Color statusResolvedBg = Color(0xFFD1FAE5);
   static const Color statusPending = Color(0xFFD97706);
   static const Color statusPendingBg = Color(0xFFFEF3C7);
   static const Color statusInProgress = Color(0xFF2563EB);
   static const Color statusInProgressBg = Color(0xFFDBEAFE);
+
+  // Votação harmônica (tons suaves de verde e vermelho)
+  static const Color voteUpBg = Color(0xFFEAF5EE);
+  static const Color voteUpBgActive = Color(0xFFD6ECD9);
+  static const Color voteUpBorder = Color(0xFFC7E2CF);
+  static const Color voteUpFg = Color(0xFF347B53);
+  static const Color voteDownBg = Color(0xFFFAEEEE);
+  static const Color voteDownBgActive = Color(0xFFF5DADA);
+  static const Color voteDownBorder = Color(0xFFEBD0D0);
+  static const Color voteDownFg = Color(0xFFB35353);
 
   // Feedback semântico
   static const Color error = Color(0xFFDC2626);

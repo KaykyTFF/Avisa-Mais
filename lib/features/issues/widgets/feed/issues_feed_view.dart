@@ -6,12 +6,15 @@ import '../../viewmodels/issue_viewmodel.dart';
 import '../issue_card.dart';
 import 'feed_active_filters_bar.dart';
 import 'feed_filter_dropdown.dart';
+import 'feed_hero_header.dart';
+import 'feed_quick_filters.dart';
 
 class IssuesFeedView extends StatefulWidget {
   final String userName;
   final IssueViewModel viewModel;
   final TextEditingController searchController;
   final ValueChanged<String> onOpenIssue;
+  final VoidCallback? onViewAll;
 
   const IssuesFeedView({
     super.key,
@@ -19,6 +22,7 @@ class IssuesFeedView extends StatefulWidget {
     required this.viewModel,
     required this.searchController,
     required this.onOpenIssue,
+    this.onViewAll,
   });
 
   @override
@@ -38,6 +42,22 @@ class _IssuesFeedViewState extends State<IssuesFeedView> {
     widget.viewModel.clearFilters();
   }
 
+  void _handleNotificationsTap() {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: const Text('Você não possui novas notificações no momento.'),
+        backgroundColor: AppColors.textDark,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final viewModel = widget.viewModel;
@@ -48,43 +68,30 @@ class _IssuesFeedViewState extends State<IssuesFeedView> {
         final issues = viewModel.issues;
         final hasAnyFilterOrSearch =
             viewModel.hasActiveFilters || viewModel.searchQuery.trim().isNotEmpty;
+        final hasExtraCollapsedFilters = !_isFilterOpen &&
+            (viewModel.sectorFilter != null ||
+                viewModel.sortOrder != FeedSortOrder.recent);
 
         return CustomScrollView(
           physics: const BouncingScrollPhysics(),
           slivers: [
             SliverToBoxAdapter(
+              child: FeedHeroHeader(
+                userName: widget.userName,
+                searchController: widget.searchController,
+                isFilterOpen: _isFilterOpen,
+                activeFilterCount: viewModel.activeFilterCount,
+                onToggleFilters: _toggleFilters,
+                onSearch: () => viewModel.search(widget.searchController.text),
+                onNotificationsTap: _handleNotificationsTap,
+              ),
+            ),
+            SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Olá, ${widget.userName}!',
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.textDark,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Bem-vindo de volta ao Avisa + IFPI.',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: AppColors.textMuted,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    _FeedSearchBar(
-                      controller: widget.searchController,
-                      isFilterOpen: _isFilterOpen,
-                      activeFilterCount: viewModel.activeFilterCount,
-                      onToggleFilters: _toggleFilters,
-                      onSearch: () =>
-                          viewModel.search(widget.searchController.text),
-                    ),
                     FeedFilterDropdown(
                       isExpanded: _isFilterOpen,
                       selectedStatus: viewModel.statusFilter,
@@ -97,21 +104,28 @@ class _IssuesFeedViewState extends State<IssuesFeedView> {
                       onSortChanged: viewModel.setSortOrder,
                       onClearFilters: viewModel.clearFilters,
                     ),
-                    if (!_isFilterOpen && viewModel.hasActiveFilters)
+                    if (hasExtraCollapsedFilters)
                       Padding(
                         padding: const EdgeInsets.only(top: AppSpacing.sm),
                         child: FeedActiveFiltersBar(
-                          selectedStatus: viewModel.statusFilter,
+                          selectedStatus: FeedStatusFilter.all,
                           selectedSector: viewModel.sectorFilter,
                           selectedSort: viewModel.sortOrder,
-                          onClearStatus: () =>
-                              viewModel.setStatusFilter(FeedStatusFilter.all),
+                          onClearStatus: () {},
                           onClearSector: () => viewModel.setSectorFilter(null),
                           onClearSort: () =>
                               viewModel.setSortOrder(FeedSortOrder.recent),
                         ),
                       ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
+                    FeedQuickFilters(
+                      selectedStatus: viewModel.statusFilter,
+                      totalCount: viewModel.totalCount,
+                      pendingCount: viewModel.pendingCount,
+                      resolvedCount: viewModel.resolvedCount,
+                      onStatusChanged: viewModel.setStatusFilter,
+                      onViewAll: widget.onViewAll,
+                    ),
                   ],
                 ),
               ),
@@ -120,7 +134,7 @@ class _IssuesFeedViewState extends State<IssuesFeedView> {
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    vertical: 60,
+                    vertical: 48,
                     horizontal: 20,
                   ),
                   child: Center(
@@ -128,7 +142,7 @@ class _IssuesFeedViewState extends State<IssuesFeedView> {
                       children: [
                         Icon(
                           Icons.search_off_rounded,
-                          size: 56,
+                          size: 54,
                           color: Colors.grey.shade400,
                         ),
                         const SizedBox(height: 12),
@@ -181,121 +195,6 @@ class _IssuesFeedViewState extends State<IssuesFeedView> {
           ],
         );
       },
-    );
-  }
-}
-
-class _FeedSearchBar extends StatelessWidget {
-  final TextEditingController controller;
-  final bool isFilterOpen;
-  final int activeFilterCount;
-  final VoidCallback onToggleFilters;
-  final VoidCallback onSearch;
-
-  const _FeedSearchBar({
-    required this.controller,
-    required this.isFilterOpen,
-    required this.activeFilterCount,
-    required this.onToggleFilters,
-    required this.onSearch,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final highlightFilter = isFilterOpen || activeFilterCount > 0;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
-        border: Border.all(
-          color: isFilterOpen ? AppColors.primaryYellow : Colors.grey.shade200,
-          width: isFilterOpen ? 1.4 : 1,
-        ),
-      ),
-      child: Row(
-        children: [
-          const SizedBox(width: 18),
-          Expanded(
-            child: TextField(
-              controller: controller,
-              style: const TextStyle(fontSize: 14, color: AppColors.textDark),
-              decoration: const InputDecoration(
-                hintText: 'Buscar por setor ou problema...',
-                hintStyle: TextStyle(
-                  color: AppColors.textLight,
-                  fontSize: 13,
-                ),
-                border: InputBorder.none,
-                isDense: true,
-                contentPadding: EdgeInsets.symmetric(vertical: 14),
-              ),
-            ),
-          ),
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              IconButton(
-                key: const Key('feed_filter_button'),
-                tooltip: isFilterOpen ? 'Fechar filtros' : 'Abrir filtros',
-                icon: Icon(
-                  Icons.tune_rounded,
-                  color: highlightFilter
-                      ? AppColors.primaryYellowDark
-                      : AppColors.primaryYellow,
-                  size: 22,
-                ),
-                splashRadius: 20,
-                onPressed: onToggleFilters,
-              ),
-              if (activeFilterCount > 0)
-                Positioned(
-                  right: 6,
-                  top: 6,
-                  child: IgnorePointer(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 1,
-                      ),
-                      decoration: const BoxDecoration(
-                        color: AppColors.primaryYellow,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Text(
-                        '$activeFilterCount',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          Container(height: 22, width: 1, color: Colors.grey.shade300),
-          IconButton(
-            tooltip: 'Pesquisar',
-            icon: const Icon(
-              Icons.search_rounded,
-              color: AppColors.primaryYellow,
-              size: 26,
-            ),
-            splashRadius: 20,
-            onPressed: onSearch,
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
     );
   }
 }

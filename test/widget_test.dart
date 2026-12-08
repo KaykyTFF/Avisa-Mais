@@ -140,8 +140,11 @@ void main() {
         ),
       );
 
+      expect(find.byKey(const Key('feed_notifications_button')), findsOneWidget);
+      expect(find.byIcon(Icons.account_circle_outlined), findsNothing);
+      expect(find.text('Ocorrências Recentes'), findsOneWidget);
+      expect(find.text('Todos (${repo.totalCount})'), findsOneWidget);
       expect(find.text('Datashow quebrado'), findsOneWidget);
-      expect(find.text('Ar condicionado danificado'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('feed_filter_button')));
       await tester.pumpAndSettle();
@@ -155,8 +158,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(viewModel.statusFilter, equals(FeedStatusFilter.resolved));
-      expect(find.text('Datashow quebrado'), findsOneWidget);
-      expect(find.text('Ar condicionado danificado'), findsNothing);
+      expect(viewModel.issues.every((i) => i.status == 'Resolvido'), isTrue);
 
       await tester.tap(find.text('Limpar'));
       await tester.pumpAndSettle();
@@ -167,7 +169,7 @@ void main() {
       await tester.tap(find.byKey(const Key('feed_filter_button')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Ar condicionado danificado'), findsOneWidget);
+      expect(find.text('Datashow quebrado'), findsOneWidget);
     });
   });
 

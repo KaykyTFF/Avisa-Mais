@@ -67,6 +67,12 @@ class IssueViewModel extends SafeChangeNotifier {
   /// Lista completa sem filtros do feed (usada em visões com filtros próprios).
   List<IssueModel> get allIssues => _repository.getIssues();
 
+  int get pendingCount =>
+      allIssues.where((i) => _matchesStatus(i, FeedStatusFilter.pending)).length;
+
+  int get resolvedCount =>
+      allIssues.where((i) => _matchesStatus(i, FeedStatusFilter.resolved)).length;
+
   /// Setores disponíveis extraídos das ocorrências cadastradas.
   List<String> get availableSectors {
     final sectors = <String>{};

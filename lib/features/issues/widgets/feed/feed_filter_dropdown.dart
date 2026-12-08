@@ -65,7 +65,7 @@ class FeedFilterDropdown extends StatelessWidget {
           children: [
             _buildHeader(),
             const SizedBox(height: AppSpacing.sm),
-            const _SectionLabel('Status'),
+            _sectionLabel('Status'),
             const SizedBox(height: AppSpacing.xs),
             Row(
               children: [
@@ -82,7 +82,7 @@ class FeedFilterDropdown extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.md),
-            const _SectionLabel('Setor'),
+            _sectionLabel('Setor'),
             const SizedBox(height: AppSpacing.xs),
             _StyledDropdown<String?>(
               key: const Key('feed_sector_dropdown'),
@@ -107,7 +107,7 @@ class FeedFilterDropdown extends StatelessWidget {
               onChanged: onSectorChanged,
             ),
             const SizedBox(height: AppSpacing.md),
-            const _SectionLabel('Ordenar por'),
+            _sectionLabel('Ordenar por'),
             const SizedBox(height: AppSpacing.xs),
             _StyledDropdown<FeedSortOrder>(
               key: const Key('feed_sort_dropdown'),
@@ -158,10 +158,7 @@ class FeedFilterDropdown extends StatelessWidget {
             style: TextButton.styleFrom(
               foregroundColor: AppColors.primaryYellowDark,
               visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.xs,
-                vertical: AppSpacing.xxs,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: AppSpacing.xxs),
             ),
             icon: const Icon(Icons.refresh_rounded, size: 16),
             label: const Text(
@@ -172,23 +169,15 @@ class FeedFilterDropdown extends StatelessWidget {
       ],
     );
   }
-}
 
-class _SectionLabel extends StatelessWidget {
-  final String text;
-  const _SectionLabel(this.text);
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: const TextStyle(
-        fontSize: 12.5,
-        fontWeight: FontWeight.w700,
-        color: AppColors.textMuted,
-      ),
-    );
-  }
+  Widget _sectionLabel(String text) => Text(
+        text,
+        style: const TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w700,
+          color: AppColors.textMuted,
+        ),
+      );
 }
 
 class _StatusFilterChip extends StatelessWidget {

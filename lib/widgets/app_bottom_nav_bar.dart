@@ -137,16 +137,16 @@ class AppBottomNavBar extends StatelessWidget {
                 width: 62,
                 height: 62,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.primaryYellow,
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: AppColors.primaryYellow,
-                    width: 3.5,
+                    color: Colors.white.withValues(alpha: 0.65),
+                    width: 3,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.15),
-                      blurRadius: 10,
+                      color: Colors.black.withValues(alpha: 0.16),
+                      blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),
                   ],
@@ -154,8 +154,8 @@ class AppBottomNavBar extends StatelessWidget {
                 child: const Center(
                   child: Icon(
                     Icons.add_rounded,
-                    color: AppColors.primaryYellow,
-                    size: 38,
+                    color: Colors.white,
+                    size: 36,
                   ),
                 ),
               ),

@@ -82,6 +82,9 @@ class _HomeScreenState extends State<HomeScreen> {
             ? 'João Silva'
             : widget.userName;
 
+    final showDefaultHeader =
+        _selectedIssueId != null || _currentTab != AppNavTab.home;
+
     return PopScope(
       canPop: canPop,
       onPopInvokedWithResult: (didPop, _) {
@@ -94,7 +97,7 @@ class _HomeScreenState extends State<HomeScreen> {
       },
       child: Scaffold(
         backgroundColor: AppColors.backgroundLight,
-        appBar: const AppHeaderBar(),
+        appBar: showDefaultHeader ? const AppHeaderBar() : null,
         body: Stack(
           children: [
             if (_selectedIssueId != null)
@@ -112,6 +115,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     viewModel: _viewModel,
                     searchController: _searchController,
                     onOpenIssue: (id) => setState(() => _selectedIssueId = id),
+                    onViewAll: () => _selectTab(AppNavTab.history),
                   ),
                   HistoryScreen(
                     isEmbedded: true,
