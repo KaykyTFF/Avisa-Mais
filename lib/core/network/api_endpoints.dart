@@ -30,7 +30,10 @@ abstract final class ApiEndpoints {
 
   // Issues, Votes & Comments
   static const String issues = '$apiPrefix/issues';
+  static const String issuesHistory = '$apiPrefix/issues/history';
   static String issueById(String issueId) => '$apiPrefix/issues/$issueId';
+  static String issueHistory(String issueId) =>
+      '$apiPrefix/issues/$issueId/history';
   static String issueStatus(String issueId) =>
       '$apiPrefix/issues/$issueId/status';
   static String issueVotes(String issueId) =>

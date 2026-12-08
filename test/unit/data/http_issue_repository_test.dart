@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 class _FakeApiClient implements ApiClientService {
   final Map<String, Map<String, dynamic>> getResponses = {};
+  Map<String, String>? lastGetQuery;
+  bool? lastGetAuth;
   Map<String, dynamic>? lastPostBody;
   String? lastPostPath;
   bool? lastPostAuth;
@@ -17,6 +19,8 @@ class _FakeApiClient implements ApiClientService {
     Map<String, String>? queryParameters,
     bool authenticated = false,
   }) async {
+    lastGetQuery = queryParameters;
+    lastGetAuth = authenticated;
     return getResponses[path] ?? const {'data': <dynamic>[]};
   }
 
@@ -139,6 +143,79 @@ void main() {
       expect(campuses.first.code, equals('CATCE'));
       expect(sectors, hasLength(1));
       expect(sectors.first.name, equals('Setor Informática'));
+    });
+
+    test('fetches issues history metrics and issue status timeline', () async {
+      final api = _FakeApiClient();
+      api.getResponses[ApiEndpoints.issuesHistory] = const {
+        'metrics': {
+          'total': 3,
+          'resolved': 1,
+          'inProgress': 1,
+          'pending': 1,
+          'totalUpvotes': 14,
+        },
+        'data': [
+          {
+            'id': 'issue-uuid-2',
+            'title': 'Projetor sem imagem',
+            'description': 'Sala 10 sem vídeo.',
+            'location': 'Setor Informática - Campus Teresina Central',
+            'status': 'IN_PROGRESS',
+            'statusLabel': 'Em andamento',
+            'upvotes': 9,
+            'downvotes': 1,
+            'createdAt': '2026-12-08T12:00:00Z',
+          },
+        ],
+        'meta': {'page': 1, 'limit': 50, 'total': 1, 'totalPages': 1},
+      };
+      api.getResponses[ApiEndpoints.issueHistory('issue-uuid-2')] = const {
+        'issueId': 'issue-uuid-2',
+        'entries': [
+          {
+            'id': 'hist-1',
+            'fromStatus': null,
+            'fromStatusLabel': null,
+            'toStatus': 'PENDING',
+            'toStatusLabel': 'Pendente',
+            'changedById': 'u1',
+            'changedByName': 'Maria Silva',
+            'note': 'Ocorrência criada.',
+            'createdAt': '2026-12-08T12:00:00Z',
+          },
+          {
+            'id': 'hist-2',
+            'fromStatus': 'PENDING',
+            'fromStatusLabel': 'Pendente',
+            'toStatus': 'IN_PROGRESS',
+            'toStatusLabel': 'Em andamento',
+            'changedById': 'staff-1',
+            'changedByName': 'Suporte TI',
+            'note': 'Equipe a caminho.',
+            'createdAt': '2026-12-08T13:00:00Z',
+          },
+        ],
+      };
+
+      final repo = HttpIssueRepository(apiClient: api);
+      final history = await repo.fetchIssuesHistory(
+        mineOnly: true,
+        status: 'IN_PROGRESS',
+        sort: 'most_voted',
+      );
+      expect(api.lastGetAuth, isTrue);
+      expect(api.lastGetQuery?['mine'], equals('true'));
+      expect(api.lastGetQuery?['status'], equals('IN_PROGRESS'));
+      expect(api.lastGetQuery?['sort'], equals('most_voted'));
+      expect(history.metrics.total, equals(3));
+      expect(history.metrics.totalUpvotes, equals(14));
+      expect(history.items.first.status, equals('Em andamento'));
+
+      final timeline = await repo.fetchIssueStatusHistory('issue-uuid-2');
+      expect(timeline, hasLength(2));
+      expect(timeline.last.fromStatusLabel, equals('Pendente'));
+      expect(timeline.last.toStatusLabel, equals('Em andamento'));
     });
   });
 }

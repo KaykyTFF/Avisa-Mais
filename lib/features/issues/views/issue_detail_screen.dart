@@ -9,6 +9,7 @@ import '../../../widgets/app_header_bar.dart';
 import '../widgets/detail/issue_comments_section.dart';
 import '../widgets/detail/issue_detail_header.dart';
 import '../widgets/detail/issue_detail_vote_bar.dart';
+import '../widgets/detail/issue_status_timeline.dart';
 
 class IssueDetailScreen extends StatefulWidget {
   final String issueId;
@@ -107,6 +108,8 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                     downvotes: 0,
                   );
               final comments = _issueViewModel.getComments(widget.issueId);
+              final statusHistory =
+                  _issueViewModel.getStatusHistory(widget.issueId);
 
               return SingleChildScrollView(
                 controller: _scrollController,
@@ -186,6 +189,10 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                             onDownvote: () =>
                                 _issueViewModel.toggleDownvote(issue.id),
                           ),
+                          if (statusHistory.isNotEmpty) ...[
+                            const SizedBox(height: 18),
+                            IssueStatusTimeline(entries: statusHistory),
+                          ],
                           const SizedBox(height: 24),
                           IssueCommentsSection(
                             comments: comments,

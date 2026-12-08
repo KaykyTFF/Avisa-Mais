@@ -7,6 +7,7 @@ import '../../data/services/issue_photo_service.dart';
 import '../../data/services/profile_photo_service.dart';
 import '../../data/services/secure_storage_service.dart';
 import '../../features/auth/viewmodels/auth_viewmodel.dart';
+import '../../features/issues/viewmodels/history_viewmodel.dart';
 import '../../features/issues/viewmodels/issue_viewmodel.dart';
 import '../config/app_env.dart';
 
@@ -21,6 +22,7 @@ class AppDependencies {
   final IssueRepository issueRepository;
   final AuthViewModel authViewModel;
   final IssueViewModel issueViewModel;
+  final HistoryViewModel historyViewModel;
 
   AppDependencies._({
     required this.secureStorage,
@@ -29,6 +31,7 @@ class AppDependencies {
     required this.issueRepository,
     required this.authViewModel,
     required this.issueViewModel,
+    required this.historyViewModel,
   });
 
   /// Cria um grafo isolado de dependências (ideal para bootstrap e testes).
@@ -72,6 +75,7 @@ class AppDependencies {
       issueRepository: resolvedIssueRepo,
       authViewModel: AuthViewModel(repository: resolvedAuthRepo),
       issueViewModel: IssueViewModel(repository: resolvedIssueRepo),
+      historyViewModel: HistoryViewModel(repository: resolvedIssueRepo),
     );
   }
 
@@ -94,6 +98,7 @@ class AppDependencies {
   static void resetForTesting() {
     _instance?.authViewModel.dispose();
     _instance?.issueViewModel.dispose();
+    _instance?.historyViewModel.dispose();
     _instance?.apiClient.dispose();
     _instance = null;
   }

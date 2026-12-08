@@ -1,8 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/di/app_dependencies.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../data/models/issue_model.dart';
 import '../../../routes/app_routes.dart';
 import '../../../widgets/app_bottom_nav_bar.dart';
 import '../../../widgets/app_header_bar.dart';
@@ -30,50 +31,34 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
-  final _viewModel = AppDependencies.instance.issueViewModel;
+  final _historyViewModel = AppDependencies.instance.historyViewModel;
   final TextEditingController _searchController = TextEditingController();
-
-  HistoryFilter _currentFilter = HistoryFilter.all;
-  HistorySort _currentSort = HistorySort.recent;
+  Timer? _searchDebounce;
 
   @override
   void initState() {
     super.initState();
-    _searchController.addListener(() => setState(() {}));
+    _searchController.addListener(_onSearchChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _historyViewModel.loadHistory();
+    });
   }
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
-  List<IssueModel> _getFilteredIssues(List<IssueModel> allIssues) {
-    final query = _searchController.text.trim().toLowerCase();
-
-    final list = allIssues.where((issue) {
-      final matchesQuery = query.isEmpty ||
-          issue.title.toLowerCase().contains(query) ||
-          issue.location.toLowerCase().contains(query) ||
-          (issue.description?.toLowerCase().contains(query) ?? false);
-
-      if (!matchesQuery) return false;
-
-      return switch (_currentFilter) {
-        HistoryFilter.all => true,
-        HistoryFilter.myIssues =>
-          issue.userUpvoted || issue.id == '1' || issue.id == '2',
-        HistoryFilter.resolved => issue.status.toLowerCase() == 'resolvido',
-        HistoryFilter.pending => issue.status.toLowerCase() == 'pendente',
-      };
-    }).toList();
-
-    if (_currentSort == HistorySort.mostVoted) {
-      list.sort((a, b) => b.score.compareTo(a.score));
-    } else {
-      list.sort((a, b) => b.id.compareTo(a.id));
-    }
-    return list;
+  void _onSearchChanged() {
+    setState(() {});
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 280), () {
+      if (!mounted) return;
+      _historyViewModel.setSearchQuery(_searchController.text);
+    });
   }
 
   void _openIssueDetail(String issueId) {
@@ -95,6 +80,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
     }
   }
 
+  void _resetFilters() {
+    _searchDebounce?.cancel();
+    _searchController.clear();
+    _historyViewModel.resetFilters();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -104,22 +95,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
       body: Stack(
         children: [
           ListenableBuilder(
-            listenable: _viewModel,
+            listenable: _historyViewModel,
             builder: (context, _) {
-              final allIssues = _viewModel.issues;
-              final filtered = _getFilteredIssues(allIssues);
-              final totalResolved = allIssues
-                  .where((i) => i.status.toLowerCase() == 'resolvido')
-                  .length;
-              final totalPending = allIssues
-                  .where((i) => i.status.toLowerCase() == 'pendente')
-                  .length;
-              final totalVotes =
-                  allIssues.fold<int>(0, (sum, i) => sum + i.upvotes);
+              final items = _historyViewModel.items;
+              final metrics = _historyViewModel.metrics;
 
               return RefreshIndicator(
                 color: AppColors.primaryYellow,
-                onRefresh: _viewModel.refresh,
+                onRefresh: _historyViewModel.loadHistory,
                 child: CustomScrollView(
                   physics: const AlwaysScrollableScrollPhysics(
                     parent: BouncingScrollPhysics(),
@@ -131,108 +114,31 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
-                              children: [
-                                IconButton(
-                                  tooltip: 'Voltar',
-                                  icon: const Icon(
-                                    Icons.arrow_back_ios_new_rounded,
-                                    color: AppColors.textDark,
-                                    size: 22,
-                                  ),
-                                  splashRadius: 20,
-                                  onPressed: () {
-                                    if (widget.isEmbedded &&
-                                        widget.onBackToHome != null) {
-                                      widget.onBackToHome!();
-                                    } else {
-                                      Navigator.of(context).pop();
-                                    }
-                                  },
-                                ),
-                                const SizedBox(width: 8),
-                                const Expanded(
-                                  child: Text(
-                                    'Histórico de Demandas',
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.w900,
-                                      color: AppColors.textDark,
-                                      letterSpacing: -0.3,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.primaryYellow,
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Text(
-                                    '${filtered.length}',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
+                            _buildHeader(items.length),
                             const SizedBox(height: 16),
                             HistoryMetricsRow(
-                              total: allIssues.length,
-                              resolved: totalResolved,
-                              pending: totalPending,
-                              votes: totalVotes,
+                              total: metrics.total,
+                              resolved: metrics.resolved,
+                              pending: metrics.pending,
+                              votes: metrics.totalUpvotes,
                             ),
                             const SizedBox(height: 18),
                             HistorySearchSortBar(
                               controller: _searchController,
-                              currentSort: _currentSort,
-                              onSortChanged: (sort) =>
-                                  setState(() => _currentSort = sort),
+                              currentSort: _historyViewModel.sort,
+                              onSortChanged: _historyViewModel.setSort,
                             ),
                             const SizedBox(height: 14),
                             HistoryFilterChips(
-                              currentFilter: _currentFilter,
-                              onFilterChanged: (filter) =>
-                                  setState(() => _currentFilter = filter),
+                              currentFilter: _historyViewModel.filter,
+                              onFilterChanged: _historyViewModel.setFilter,
                             ),
                             const SizedBox(height: 16),
                           ],
                         ),
                       ),
                     ),
-                    if (filtered.isEmpty)
-                      SliverToBoxAdapter(
-                        child: HistoryEmptyState(
-                          onResetFilters: () {
-                            setState(() {
-                              _searchController.clear();
-                              _currentFilter = HistoryFilter.all;
-                            });
-                          },
-                        ),
-                      )
-                    else
-                      SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
-                        sliver: SliverList(
-                          delegate: SliverChildBuilderDelegate(
-                            (context, index) => HistoryIssueCard(
-                              item: filtered[index],
-                              onTap: () => _openIssueDetail(filtered[index].id),
-                            ),
-                            childCount: filtered.length,
-                          ),
-                        ),
-                      ),
+                    _buildContentSliver(),
                   ],
                 ),
               );
@@ -258,6 +164,117 @@ class _HistoryScreenState extends State<HistoryScreen> {
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildHeader(int visibleCount) {
+    return Row(
+      children: [
+        IconButton(
+          tooltip: 'Voltar',
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: AppColors.textDark,
+            size: 22,
+          ),
+          splashRadius: 20,
+          onPressed: () {
+            if (widget.isEmbedded && widget.onBackToHome != null) {
+              widget.onBackToHome!();
+            } else {
+              Navigator.of(context).pop();
+            }
+          },
+        ),
+        const SizedBox(width: 8),
+        const Expanded(
+          child: Text(
+            'Histórico de Demandas',
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w900,
+              color: AppColors.textDark,
+              letterSpacing: -0.3,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          decoration: BoxDecoration(
+            color: AppColors.primaryYellow,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text(
+            '$visibleCount',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildContentSliver() {
+    final items = _historyViewModel.items;
+    if (_historyViewModel.isLoading && items.isEmpty) {
+      return const SliverToBoxAdapter(
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: 64),
+          child: Center(
+            child: CircularProgressIndicator(color: AppColors.primaryYellow),
+          ),
+        ),
+      );
+    }
+
+    if (_historyViewModel.requiresLoginForFilter) {
+      return SliverToBoxAdapter(
+        child: HistoryStatusBanner(
+          icon: Icons.lock_outline_rounded,
+          title: 'Faça login para ver suas atividades',
+          subtitle:
+              'Entre na sua conta para acompanhar as ocorrências que você criou ou apoiou.',
+          actionLabel: 'Ver todas',
+          onAction: _resetFilters,
+        ),
+      );
+    }
+
+    if (_historyViewModel.state.hasError && items.isEmpty) {
+      return SliverToBoxAdapter(
+        child: HistoryStatusBanner(
+          icon: Icons.cloud_off_rounded,
+          title: 'Não foi possível carregar o histórico',
+          subtitle: _historyViewModel.errorMessage ??
+              'Verifique sua conexão e tente novamente.',
+          actionLabel: 'Tentar novamente',
+          onAction: _historyViewModel.loadHistory,
+        ),
+      );
+    }
+
+    if (items.isEmpty) {
+      return SliverToBoxAdapter(
+        child: HistoryEmptyState(onResetFilters: _resetFilters),
+      );
+    }
+
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
+      sliver: SliverList(
+        delegate: SliverChildBuilderDelegate(
+          (context, index) => HistoryIssueCard(
+            item: items[index],
+            onTap: () => _openIssueDetail(items[index].id),
+          ),
+          childCount: items.length,
+        ),
       ),
     );
   }

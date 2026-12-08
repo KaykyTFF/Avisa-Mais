@@ -13,13 +13,36 @@ class HistoryIssueCard extends StatelessWidget {
     required this.onTap,
   });
 
+  String get _shortCode {
+    final cleaned = item.id.replaceAll('-', '').trim();
+    if (cleaned.length <= 8) return cleaned.toUpperCase();
+    return cleaned.substring(0, 8).toUpperCase();
+  }
+
+  String? get _formattedDate {
+    final date = item.createdAt?.toLocal();
+    if (date == null) return null;
+    final dd = date.day.toString().padLeft(2, '0');
+    final mm = date.month.toString().padLeft(2, '0');
+    final yyyy = date.year.toString();
+    return '$dd/$mm/$yyyy';
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isResolved = item.status.toLowerCase() == 'resolvido';
-    final statusColor =
-        isResolved ? AppColors.statusResolved : AppColors.statusPending;
-    final statusBgColor =
-        isResolved ? AppColors.statusResolvedBg : AppColors.statusPendingBg;
+    final lower = item.status.toLowerCase();
+    final isResolved = lower.startsWith('resolv');
+    final isInProgress = lower.contains('andamento');
+
+    final statusColor = isResolved
+        ? AppColors.statusResolved
+        : (isInProgress ? const Color(0xFF2563EB) : AppColors.statusPending);
+    final statusBgColor = isResolved
+        ? AppColors.statusResolvedBg
+        : (isInProgress ? const Color(0xFFEFF6FF) : AppColors.statusPendingBg);
+    final statusIcon = isResolved
+        ? Icons.check_circle_rounded
+        : (isInProgress ? Icons.autorenew_rounded : Icons.schedule_rounded);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
@@ -49,33 +72,35 @@ class HistoryIssueCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFEF3C7),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Icon(
-                            Icons.school_rounded,
-                            size: 14,
-                            color: AppColors.primaryYellowDark,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Ocorrência #${item.id}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textMuted,
-                          ),
-                        ),
-                      ],
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEF3C7),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(
+                        Icons.school_rounded,
+                        size: 14,
+                        color: AppColors.primaryYellowDark,
+                      ),
                     ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _formattedDate != null
+                            ? '#$_shortCode • $_formattedDate'
+                            : 'Ocorrência #$_shortCode',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
@@ -92,13 +117,7 @@ class HistoryIssueCard extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            isResolved
-                                ? Icons.check_circle_rounded
-                                : Icons.schedule_rounded,
-                            size: 13,
-                            color: statusColor,
-                          ),
+                          Icon(statusIcon, size: 13, color: statusColor),
                           const SizedBox(width: 4),
                           Text(
                             item.status,

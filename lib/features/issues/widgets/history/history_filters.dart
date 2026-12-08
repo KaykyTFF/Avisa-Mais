@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 
-enum HistoryFilter { all, myIssues, resolved, pending }
+enum HistoryFilter { all, myIssues, inProgress, resolved, pending }
 
 enum HistorySort { recent, mostVoted }
 
@@ -157,6 +157,13 @@ class HistoryFilterChips extends StatelessWidget {
             icon: Icons.person_outline_rounded,
             isSelected: currentFilter == HistoryFilter.myIssues,
             onTap: () => onFilterChanged(HistoryFilter.myIssues),
+          ),
+          const SizedBox(width: 8),
+          _FilterChipItem(
+            label: 'Em andamento',
+            icon: Icons.autorenew_rounded,
+            isSelected: currentFilter == HistoryFilter.inProgress,
+            onTap: () => onFilterChanged(HistoryFilter.inProgress),
           ),
           const SizedBox(width: 8),
           _FilterChipItem(

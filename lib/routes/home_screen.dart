@@ -33,6 +33,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _selectedIssueId;
   final TextEditingController _searchController = TextEditingController();
   final _viewModel = AppDependencies.instance.issueViewModel;
+  final _historyViewModel = AppDependencies.instance.historyViewModel;
   final _authViewModel = AppDependencies.instance.authViewModel;
 
   @override
@@ -72,6 +73,9 @@ class _HomeScreenState extends State<HomeScreen> {
       _selectedIssueId = null;
       _currentTab = tab;
     });
+    if (tab == AppNavTab.history) {
+      unawaited(_historyViewModel.loadHistory());
+    }
   }
 
   int _getTabIndex(AppNavTab tab) {
@@ -138,7 +142,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       CreateIssueScreen(
                         isEmbedded: true,
                         onBackToHome: () => _selectTab(AppNavTab.home),
-                        onIssueCreated: (_) => _selectTab(AppNavTab.home),
+                        onIssueCreated: (_) {
+                          unawaited(_historyViewModel.loadHistory());
+                          _selectTab(AppNavTab.home);
+                        },
                         onOpenIssue: (id) =>
                             setState(() => _selectedIssueId = id),
                       ),

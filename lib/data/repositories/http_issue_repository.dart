@@ -2,6 +2,7 @@ import '../../core/errors/app_exception.dart';
 import '../../core/network/api_endpoints.dart';
 import '../models/campus_model.dart';
 import '../models/comment_model.dart';
+import '../models/issue_history_model.dart';
 import '../models/issue_model.dart';
 import '../models/sector_model.dart';
 import '../services/api_client_service.dart';
@@ -28,10 +29,10 @@ class HttpIssueRepository implements IssueRepository {
     if (q.isEmpty) return List.unmodifiable(_issues);
     return List.unmodifiable(
       _issues.where(
-        (item) =>
-            item.title.toLowerCase().contains(q) ||
-            item.location.toLowerCase().contains(q) ||
-            item.status.toLowerCase().contains(q),
+        (i) =>
+            i.title.toLowerCase().contains(q) ||
+            i.location.toLowerCase().contains(q) ||
+            i.status.toLowerCase().contains(q),
       ),
     );
   }
@@ -39,7 +40,7 @@ class HttpIssueRepository implements IssueRepository {
   @override
   Future<List<IssueModel>> fetchIssues({String query = ''}) => _guard(() async {
         final trimmed = query.trim();
-        final response = await _http.getJson(
+        final res = await _http.getJson(
           ApiEndpoints.issues,
           queryParameters: <String, String>{
             'page': '1',
@@ -47,22 +48,59 @@ class HttpIssueRepository implements IssueRepository {
             if (trimmed.isNotEmpty) 'search': trimmed,
           },
         );
-        final rawItems = response['data'];
-        if (rawItems is! List<dynamic>) {
+        final raw = res['data'];
+        if (raw is! List<dynamic>) {
           throw const FormatException('Missing data list in issues response.');
         }
-        final parsed = rawItems
+        final parsed = raw
             .whereType<Map<String, dynamic>>()
             .map(IssueModel.fromJson)
             .map(_hydrateLocalPhoto)
             .toList(growable: false);
-
         if (trimmed.isEmpty) {
           _issues
             ..clear()
             ..addAll(parsed);
         }
         return List.unmodifiable(parsed);
+      });
+
+  @override
+  Future<IssueHistoryPageModel> fetchIssuesHistory({
+    String query = '',
+    String? status,
+    bool mineOnly = false,
+    String sort = 'recent',
+    int page = 1,
+    int limit = 50,
+  }) =>
+      _guard(() async {
+        final trimmed = query.trim();
+        final res = await _http.getJson(
+          ApiEndpoints.issuesHistory,
+          queryParameters: <String, String>{
+            'page': '$page',
+            'limit': '$limit',
+            'sort': sort,
+            if (mineOnly) 'mine': 'true',
+            if (status != null && status.trim().isNotEmpty) 'status': status.trim(),
+            if (trimmed.isNotEmpty) 'search': trimmed,
+          },
+          authenticated: mineOnly,
+        );
+        final parsed = IssueHistoryPageModel.fromJson(res);
+        final hydrated = parsed.items.map(_hydrateLocalPhoto).toList(growable: false);
+        for (final issue in hydrated) {
+          _upsertIssue(issue);
+        }
+        return IssueHistoryPageModel(
+          metrics: parsed.metrics,
+          items: List.unmodifiable(hydrated),
+          page: parsed.page,
+          limit: parsed.limit,
+          total: parsed.total,
+          totalPages: parsed.totalPages,
+        );
       });
 
   @override
@@ -75,10 +113,24 @@ class HttpIssueRepository implements IssueRepository {
 
   @override
   Future<IssueModel?> fetchIssueById(String id) => _guard(() async {
-        final response = await _http.getJson(ApiEndpoints.issueById(id));
-        final parsed = _hydrateLocalPhoto(IssueModel.fromJson(response));
+        final res = await _http.getJson(ApiEndpoints.issueById(id));
+        final parsed = _hydrateLocalPhoto(IssueModel.fromJson(res));
         _upsertIssue(parsed);
         return parsed;
+      });
+
+  @override
+  Future<List<IssueStatusHistoryModel>> fetchIssueStatusHistory(String issueId) =>
+      _guard(() async {
+        final res = await _http.getJson(ApiEndpoints.issueHistory(issueId));
+        final entries = res['entries'];
+        if (entries is! List<dynamic>) {
+          throw const FormatException('Missing entries in issue history.');
+        }
+        return entries
+            .whereType<Map<String, dynamic>>()
+            .map(IssueStatusHistoryModel.fromJson)
+            .toList(growable: false);
       });
 
   @override
@@ -94,61 +146,51 @@ class HttpIssueRepository implements IssueRepository {
     String? imageUrl,
   }) =>
       _guard(() async {
-        final trimmedImage = imageUrl?.trim();
-        final isRemoteUrl = trimmedImage != null &&
-            (trimmedImage.startsWith('http://') ||
-                trimmedImage.startsWith('https://'));
-
-        final response = await _http.postJson(
+        final trimmedImg = imageUrl?.trim();
+        final isRemote = trimmedImg != null &&
+            (trimmedImg.startsWith('http://') || trimmedImg.startsWith('https://'));
+        final res = await _http.postJson(
           ApiEndpoints.issues,
           body: <String, dynamic>{
             'title': title.trim(),
             'campusId': campusId.trim(),
             'sectorId': sectorId.trim(),
             'description': (description ?? '').trim(),
-            if (isRemoteUrl) 'imageUrl': trimmedImage,
+            if (isRemote) 'imageUrl': trimmedImg,
           },
           authenticated: true,
         );
-
-        var created = IssueModel.fromJson(response);
-        if (trimmedImage != null && trimmedImage.isNotEmpty && !isRemoteUrl) {
-          _photoService.saveLocalPhoto(created.id, trimmedImage);
-          created = created.copyWith(imageUrl: trimmedImage);
+        var created = IssueModel.fromJson(res);
+        if (trimmedImg != null && trimmedImg.isNotEmpty && !isRemote) {
+          _photoService.saveLocalPhoto(created.id, trimmedImg);
+          created = created.copyWith(imageUrl: trimmedImg);
         } else {
           created = _hydrateLocalPhoto(created);
         }
-
         _upsertIssue(created, insertAtTop: true);
         return created;
       });
 
   @override
-  Future<List<CampusModel>> fetchCampuses() => _guard(() async {
-        final response = await _http.getJson(
-          ApiEndpoints.campuses,
-          queryParameters: const <String, String>{'page': '1', 'limit': '100'},
-        );
-        final rawItems = response['data'];
-        if (rawItems is! List<dynamic>) return const [];
-        return rawItems
-            .whereType<Map<String, dynamic>>()
-            .map(CampusModel.fromJson)
-            .toList(growable: false);
-      });
+  Future<List<CampusModel>> fetchCampuses() =>
+      _fetchPagedList(ApiEndpoints.campuses, CampusModel.fromJson);
 
   @override
-  Future<List<SectorModel>> fetchSectors(String campusId) => _guard(() async {
-        final response = await _http.getJson(
-          ApiEndpoints.campusSectors(campusId),
+  Future<List<SectorModel>> fetchSectors(String campusId) =>
+      _fetchPagedList(ApiEndpoints.campusSectors(campusId), SectorModel.fromJson);
+
+  Future<List<T>> _fetchPagedList<T>(
+    String endpoint,
+    T Function(Map<String, dynamic>) fromJson,
+  ) =>
+      _guard(() async {
+        final res = await _http.getJson(
+          endpoint,
           queryParameters: const <String, String>{'page': '1', 'limit': '100'},
         );
-        final rawItems = response['data'];
-        if (rawItems is! List<dynamic>) return const [];
-        return rawItems
-            .whereType<Map<String, dynamic>>()
-            .map(SectorModel.fromJson)
-            .toList(growable: false);
+        final raw = res['data'];
+        if (raw is! List<dynamic>) return <T>[];
+        return raw.whereType<Map<String, dynamic>>().map(fromJson).toList(growable: false);
       });
 
   @override
@@ -159,33 +201,32 @@ class HttpIssueRepository implements IssueRepository {
       );
 
   @override
-  void toggleUpvote(String id) {
-    final index = _issues.indexWhere((e) => e.id == id);
-    if (index == -1) return;
-    final item = _issues[index];
-    _issues[index] = item.userUpvoted
-        ? item.copyWith(upvotes: item.upvotes - 1, userUpvoted: false)
-        : item.copyWith(
-            upvotes: item.upvotes + 1,
-            userUpvoted: true,
-            downvotes: item.userDownvoted ? item.downvotes - 1 : item.downvotes,
-            userDownvoted: false,
-          );
-  }
+  void toggleUpvote(String id) => _updateVote(id, upvote: true);
 
   @override
-  void toggleDownvote(String id) {
-    final index = _issues.indexWhere((e) => e.id == id);
-    if (index == -1) return;
-    final item = _issues[index];
-    _issues[index] = item.userDownvoted
-        ? item.copyWith(downvotes: item.downvotes - 1, userDownvoted: false)
-        : item.copyWith(
-            downvotes: item.downvotes + 1,
-            userDownvoted: true,
-            upvotes: item.userUpvoted ? item.upvotes - 1 : item.upvotes,
-            userUpvoted: false,
-          );
+  void toggleDownvote(String id) => _updateVote(id, upvote: false);
+
+  void _updateVote(String id, {required bool upvote}) {
+    final i = _issues.indexWhere((e) => e.id == id);
+    if (i == -1) return;
+    final it = _issues[i];
+    _issues[i] = upvote
+        ? (it.userUpvoted
+            ? it.copyWith(upvotes: it.upvotes - 1, userUpvoted: false)
+            : it.copyWith(
+                upvotes: it.upvotes + 1,
+                userUpvoted: true,
+                downvotes: it.userDownvoted ? it.downvotes - 1 : it.downvotes,
+                userDownvoted: false,
+              ))
+        : (it.userDownvoted
+            ? it.copyWith(downvotes: it.downvotes - 1, userDownvoted: false)
+            : it.copyWith(
+                downvotes: it.downvotes + 1,
+                userDownvoted: true,
+                upvotes: it.userUpvoted ? it.upvotes - 1 : it.upvotes,
+                userUpvoted: false,
+              ));
   }
 
   @override
@@ -193,26 +234,22 @@ class HttpIssueRepository implements IssueRepository {
       List.unmodifiable(_comments[issueId] ?? const <CommentModel>[]);
 
   @override
-  void addComment(String issueId, CommentModel comment) {
-    _comments.putIfAbsent(issueId, () => []).add(comment);
-  }
+  void addComment(String issueId, CommentModel comment) =>
+      _comments.putIfAbsent(issueId, () => []).add(comment);
 
   @override
   int get totalCount => _issues.length;
 
   IssueModel _hydrateLocalPhoto(IssueModel issue) {
-    if (issue.imageUrl != null && issue.imageUrl!.trim().isNotEmpty) {
-      return issue;
-    }
+    if (issue.imageUrl != null && issue.imageUrl!.trim().isNotEmpty) return issue;
     final local = _photoService.readLocalPhoto(issue.id);
-    if (local == null || local.isEmpty) return issue;
-    return issue.copyWith(imageUrl: local);
+    return (local != null && local.isNotEmpty) ? issue.copyWith(imageUrl: local) : issue;
   }
 
   void _upsertIssue(IssueModel issue, {bool insertAtTop = false}) {
-    final index = _issues.indexWhere((e) => e.id == issue.id);
-    if (index >= 0) {
-      _issues[index] = issue;
+    final idx = _issues.indexWhere((e) => e.id == issue.id);
+    if (idx >= 0) {
+      _issues[idx] = issue;
     } else if (insertAtTop) {
       _issues.insert(0, issue);
     } else {

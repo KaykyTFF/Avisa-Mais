@@ -3,6 +3,7 @@ import '../../../core/state/safe_change_notifier.dart';
 import '../../../core/state/view_state.dart';
 import '../../../data/models/campus_model.dart';
 import '../../../data/models/comment_model.dart';
+import '../../../data/models/issue_history_model.dart';
 import '../../../data/models/issue_model.dart';
 import '../../../data/models/sector_model.dart';
 import '../../../data/repositories/issue_repository.dart';
@@ -21,6 +22,7 @@ class IssueViewModel extends SafeChangeNotifier {
   bool _isSubmitting = false;
   bool _isLoadingDetail = false;
   AppException? _actionError;
+  final Map<String, List<IssueStatusHistoryModel>> _statusHistoryByIssue = {};
 
   IssueViewModel({required IssueRepository repository})
       : _repository = repository,
@@ -48,6 +50,9 @@ class IssueViewModel extends SafeChangeNotifier {
 
   List<CommentModel> getComments(String issueId) =>
       _repository.getComments(issueId);
+
+  List<IssueStatusHistoryModel> getStatusHistory(String issueId) =>
+      List.unmodifiable(_statusHistoryByIssue[issueId] ?? const []);
 
   void search(String query) {
     if (_searchQuery == query) return;
@@ -160,6 +165,8 @@ class IssueViewModel extends SafeChangeNotifier {
 
     try {
       final detail = await _repository.fetchIssueById(issueId);
+      final history = await _repository.fetchIssueStatusHistory(issueId);
+      _statusHistoryByIssue[issueId] = history;
       _isLoadingDetail = false;
       _emit(ViewState<List<IssueModel>>.success(issues));
       return detail;
