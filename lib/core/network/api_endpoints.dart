@@ -40,4 +40,6 @@ abstract final class ApiEndpoints {
       '$apiPrefix/issues/$issueId/votes';
   static String issueComments(String issueId) =>
       '$apiPrefix/issues/$issueId/comments';
+  static String issueCommentById(String issueId, String commentId) =>
+      '$apiPrefix/issues/$issueId/comments/$commentId';
 }

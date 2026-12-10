@@ -71,6 +71,7 @@ abstract final class ErrorMessageMapper {
       'RESOURCE_NOT_FOUND' ||
       'NOT_FOUND' ||
       'ISSUE_NOT_FOUND' ||
+      'COMMENT_NOT_FOUND' ||
       'CAMPUS_NOT_FOUND' ||
       'SECTOR_NOT_FOUND' =>
         'O conteúdo solicitado não foi encontrado.',

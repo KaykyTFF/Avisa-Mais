@@ -1,5 +1,7 @@
 import '../../data/repositories/auth_repository.dart';
+import '../../data/repositories/comment_repository.dart';
 import '../../data/repositories/http_auth_repository.dart';
+import '../../data/repositories/http_comment_repository.dart';
 import '../../data/repositories/http_issue_repository.dart';
 import '../../data/repositories/issue_repository.dart';
 import '../../data/services/api_client_service.dart';
@@ -8,6 +10,7 @@ import '../../data/services/profile_photo_service.dart';
 import '../../data/services/secure_storage_service.dart';
 import '../../features/auth/viewmodels/auth_viewmodel.dart';
 import '../../features/issues/viewmodels/history_viewmodel.dart';
+import '../../features/issues/viewmodels/issue_chat_viewmodel.dart';
 import '../../features/issues/viewmodels/issue_viewmodel.dart';
 import '../config/app_env.dart';
 
@@ -20,18 +23,22 @@ class AppDependencies {
   final ApiClientService apiClient;
   final AuthRepository authRepository;
   final IssueRepository issueRepository;
+  final CommentRepository commentRepository;
   final AuthViewModel authViewModel;
   final IssueViewModel issueViewModel;
   final HistoryViewModel historyViewModel;
+  final IssueChatViewModel issueChatViewModel;
 
   AppDependencies._({
     required this.secureStorage,
     required this.apiClient,
     required this.authRepository,
     required this.issueRepository,
+    required this.commentRepository,
     required this.authViewModel,
     required this.issueViewModel,
     required this.historyViewModel,
+    required this.issueChatViewModel,
   });
 
   /// Cria um grafo isolado de dependências (ideal para bootstrap e testes).
@@ -40,6 +47,7 @@ class AppDependencies {
     ApiClientService? apiClient,
     AuthRepository? authRepository,
     IssueRepository? issueRepository,
+    CommentRepository? commentRepository,
     ProfilePhotoService? profilePhotoService,
     IssuePhotoService? issuePhotoService,
     bool useRemoteApi = true,
@@ -68,14 +76,21 @@ class AppDependencies {
               )
             : InMemoryIssueRepository(photoService: issuePhotoService));
 
+    final resolvedCommentRepo = commentRepository ??
+        (useRemoteApi
+            ? HttpCommentRepository(apiClient: resolvedApiClient)
+            : InMemoryCommentRepository());
+
     return AppDependencies._(
       secureStorage: resolvedStorage,
       apiClient: resolvedApiClient,
       authRepository: resolvedAuthRepo,
       issueRepository: resolvedIssueRepo,
+      commentRepository: resolvedCommentRepo,
       authViewModel: AuthViewModel(repository: resolvedAuthRepo),
       issueViewModel: IssueViewModel(repository: resolvedIssueRepo),
       historyViewModel: HistoryViewModel(repository: resolvedIssueRepo),
+      issueChatViewModel: IssueChatViewModel(repository: resolvedCommentRepo),
     );
   }
 
@@ -99,6 +114,7 @@ class AppDependencies {
     _instance?.authViewModel.dispose();
     _instance?.issueViewModel.dispose();
     _instance?.historyViewModel.dispose();
+    _instance?.issueChatViewModel.dispose();
     _instance?.apiClient.dispose();
     _instance = null;
   }
