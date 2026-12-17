@@ -167,6 +167,12 @@ class InMemoryIssueRepository implements IssueRepository {
   }
 
   @override
+  void replaceIssue(IssueModel issue) {
+    final i = _issues.indexWhere((e) => e.id == issue.id);
+    if (i >= 0) _issues[i] = issue;
+  }
+
+  @override
   Future<IssueModel> createIssue({
     required String title,
     required String campusId,

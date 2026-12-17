@@ -36,6 +36,7 @@ abstract final class ApiEndpoints {
       '$apiPrefix/issues/$issueId/history';
   static String issueStatus(String issueId) =>
       '$apiPrefix/issues/$issueId/status';
+  static String issueVote(String issueId) => '$apiPrefix/issues/$issueId/vote';
   static String issueVotes(String issueId) =>
       '$apiPrefix/issues/$issueId/votes';
   static String issueComments(String issueId) =>

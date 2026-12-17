@@ -33,9 +33,24 @@ class _FakeChatApiClient implements ApiClientService {
   }
 
   @override
+  Future<Map<String, dynamic>> putJson(
+    String path, {
+    Map<String, dynamic>? body,
+    bool authenticated = true,
+  }) async =>
+      const {};
+
+  @override
   Future<Map<String, dynamic>> patchJson(
     String path, {
     Map<String, dynamic>? body,
+    bool authenticated = true,
+  }) async =>
+      const {};
+
+  @override
+  Future<Map<String, dynamic>> deleteJson(
+    String path, {
     bool authenticated = true,
   }) async =>
       const {};

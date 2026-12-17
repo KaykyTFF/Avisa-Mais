@@ -22,9 +22,18 @@ abstract interface class ApiClientService {
     Map<String, dynamic>? body,
     bool authenticated = false,
   });
+  Future<Map<String, dynamic>> putJson(
+    String path, {
+    Map<String, dynamic>? body,
+    bool authenticated = true,
+  });
   Future<Map<String, dynamic>> patchJson(
     String path, {
     Map<String, dynamic>? body,
+    bool authenticated = true,
+  });
+  Future<Map<String, dynamic>> deleteJson(
+    String path, {
     bool authenticated = true,
   });
   Future<void> deleteVoid(String path, {bool authenticated = true});
@@ -69,12 +78,15 @@ class HttpApiClientService implements ApiClientService {
     Map<String, dynamic>? body,
     bool authenticated = false,
   }) =>
-      _sendJson(
-        method: 'POST',
-        path: path,
-        body: body,
-        authenticated: authenticated,
-      );
+      _sendJson(method: 'POST', path: path, body: body, authenticated: authenticated);
+
+  @override
+  Future<Map<String, dynamic>> putJson(
+    String path, {
+    Map<String, dynamic>? body,
+    bool authenticated = true,
+  }) =>
+      _sendJson(method: 'PUT', path: path, body: body, authenticated: authenticated);
 
   @override
   Future<Map<String, dynamic>> patchJson(
@@ -82,12 +94,11 @@ class HttpApiClientService implements ApiClientService {
     Map<String, dynamic>? body,
     bool authenticated = true,
   }) =>
-      _sendJson(
-        method: 'PATCH',
-        path: path,
-        body: body,
-        authenticated: authenticated,
-      );
+      _sendJson(method: 'PATCH', path: path, body: body, authenticated: authenticated);
+
+  @override
+  Future<Map<String, dynamic>> deleteJson(String path, {bool authenticated = true}) =>
+      _sendJson(method: 'DELETE', path: path, authenticated: authenticated);
 
   @override
   Future<void> deleteVoid(String path, {bool authenticated = true}) async {
@@ -163,6 +174,7 @@ class HttpApiClientService implements ApiClientService {
       final future = switch (method) {
         'GET' => _client.get(uri, headers: headers),
         'POST' => _client.post(uri, headers: headers, body: encodedBody),
+        'PUT' => _client.put(uri, headers: headers, body: encodedBody),
         'PATCH' => _client.patch(uri, headers: headers, body: encodedBody),
         'DELETE' => _client.delete(uri, headers: headers, body: encodedBody),
         _ => throw StateError('Unsupported HTTP method: $method'),

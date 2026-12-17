@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/errors/error_feedback.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../viewmodels/issue_viewmodel.dart';
 import '../issue_card.dart';
@@ -17,6 +18,19 @@ class IssuesFeedView extends StatelessWidget {
     required this.searchController,
     required this.onOpenIssue,
   });
+
+  Future<void> _handleVote(
+    BuildContext context,
+    String issueId, {
+    required bool isUpvote,
+  }) async {
+    final ok = isUpvote
+        ? await viewModel.submitUpvote(issueId)
+        : await viewModel.submitDownvote(issueId);
+    if (!context.mounted || ok) return;
+    final error = viewModel.error;
+    if (error != null) ErrorFeedback.showSnackBar(context, error);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -129,9 +143,12 @@ class IssuesFeedView extends StatelessWidget {
                         final issue = issues[index];
                         return IssueCard(
                           issue: issue,
+                          isVoting: viewModel.isVoting(issue.id),
                           onTap: () => onOpenIssue(issue.id),
-                          onUpvote: () => viewModel.toggleUpvote(issue.id),
-                          onDownvote: () => viewModel.toggleDownvote(issue.id),
+                          onUpvote: () =>
+                              _handleVote(context, issue.id, isUpvote: true),
+                          onDownvote: () =>
+                              _handleVote(context, issue.id, isUpvote: false),
                         );
                       },
                       childCount: issues.length,

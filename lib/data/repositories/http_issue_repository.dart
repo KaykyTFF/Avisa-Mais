@@ -137,6 +137,9 @@ class HttpIssueRepository implements IssueRepository {
   void addIssue(IssueModel issue) => _upsertIssue(issue, insertAtTop: true);
 
   @override
+  void replaceIssue(IssueModel issue) => _upsertIssue(issue);
+
+  @override
   Future<IssueModel> createIssue({
     required String title,
     required String campusId,

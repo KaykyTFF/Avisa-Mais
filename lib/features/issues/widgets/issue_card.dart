@@ -9,6 +9,7 @@ class IssueCard extends StatelessWidget {
   final VoidCallback onUpvote;
   final VoidCallback onDownvote;
   final VoidCallback? onTap;
+  final bool isVoting;
 
   const IssueCard({
     super.key,
@@ -16,6 +17,7 @@ class IssueCard extends StatelessWidget {
     required this.onUpvote,
     required this.onDownvote,
     this.onTap,
+    this.isVoting = false,
   });
 
   @override
@@ -110,7 +112,7 @@ class IssueCard extends StatelessWidget {
                             Material(
                               color: Colors.transparent,
                               child: InkWell(
-                                onTap: onUpvote,
+                                onTap: isVoting ? null : onUpvote,
                                 borderRadius: BorderRadius.circular(8),
                                 child: AnimatedContainer(
                                   duration: const Duration(milliseconds: 150),
@@ -162,7 +164,7 @@ class IssueCard extends StatelessWidget {
                             Material(
                               color: Colors.transparent,
                               child: InkWell(
-                                onTap: onDownvote,
+                                onTap: isVoting ? null : onDownvote,
                                 borderRadius: BorderRadius.circular(8),
                                 child: AnimatedContainer(
                                   duration: const Duration(milliseconds: 150),

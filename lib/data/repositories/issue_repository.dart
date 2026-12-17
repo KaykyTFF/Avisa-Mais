@@ -22,6 +22,7 @@ abstract interface class IssueRepository {
   Future<IssueModel?> fetchIssueById(String id);
   Future<List<IssueStatusHistoryModel>> fetchIssueStatusHistory(String issueId);
   void addIssue(IssueModel issue);
+  void replaceIssue(IssueModel issue);
   Future<IssueModel> createIssue({
     required String title,
     required String campusId,

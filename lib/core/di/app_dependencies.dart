@@ -3,7 +3,9 @@ import '../../data/repositories/comment_repository.dart';
 import '../../data/repositories/http_auth_repository.dart';
 import '../../data/repositories/http_comment_repository.dart';
 import '../../data/repositories/http_issue_repository.dart';
+import '../../data/repositories/http_vote_repository.dart';
 import '../../data/repositories/issue_repository.dart';
+import '../../data/repositories/vote_repository.dart';
 import '../../data/services/api_client_service.dart';
 import '../../data/services/issue_photo_service.dart';
 import '../../data/services/profile_photo_service.dart';
@@ -23,6 +25,7 @@ class AppDependencies {
   final ApiClientService apiClient;
   final AuthRepository authRepository;
   final IssueRepository issueRepository;
+  final VoteRepository? voteRepository;
   final CommentRepository commentRepository;
   final AuthViewModel authViewModel;
   final IssueViewModel issueViewModel;
@@ -34,6 +37,7 @@ class AppDependencies {
     required this.apiClient,
     required this.authRepository,
     required this.issueRepository,
+    required this.voteRepository,
     required this.commentRepository,
     required this.authViewModel,
     required this.issueViewModel,
@@ -47,6 +51,7 @@ class AppDependencies {
     ApiClientService? apiClient,
     AuthRepository? authRepository,
     IssueRepository? issueRepository,
+    VoteRepository? voteRepository,
     CommentRepository? commentRepository,
     ProfilePhotoService? profilePhotoService,
     IssuePhotoService? issuePhotoService,
@@ -81,14 +86,21 @@ class AppDependencies {
             ? HttpCommentRepository(apiClient: resolvedApiClient)
             : InMemoryCommentRepository());
 
+    final resolvedVoteRepo = voteRepository ??
+        (useRemoteApi ? HttpVoteRepository(apiClient: resolvedApiClient) : null);
+
     return AppDependencies._(
       secureStorage: resolvedStorage,
       apiClient: resolvedApiClient,
       authRepository: resolvedAuthRepo,
       issueRepository: resolvedIssueRepo,
+      voteRepository: resolvedVoteRepo,
       commentRepository: resolvedCommentRepo,
       authViewModel: AuthViewModel(repository: resolvedAuthRepo),
-      issueViewModel: IssueViewModel(repository: resolvedIssueRepo),
+      issueViewModel: IssueViewModel(
+        repository: resolvedIssueRepo,
+        voteRepository: resolvedVoteRepo,
+      ),
       historyViewModel: HistoryViewModel(repository: resolvedIssueRepo),
       issueChatViewModel: IssueChatViewModel(repository: resolvedCommentRepo),
     );

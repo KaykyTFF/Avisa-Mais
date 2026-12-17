@@ -8,6 +8,7 @@ class IssueDetailVoteBar extends StatelessWidget {
   final int commentsCount;
   final VoidCallback onUpvote;
   final VoidCallback onDownvote;
+  final bool isVoting;
 
   const IssueDetailVoteBar({
     super.key,
@@ -15,6 +16,7 @@ class IssueDetailVoteBar extends StatelessWidget {
     required this.commentsCount,
     required this.onUpvote,
     required this.onDownvote,
+    this.isVoting = false,
   });
 
   @override
@@ -55,7 +57,7 @@ class IssueDetailVoteBar extends StatelessWidget {
                         ? const Color(0xFFFF4500)
                         : Colors.grey.shade700,
                   ),
-                  onPressed: onUpvote,
+                  onPressed: isVoting ? null : onUpvote,
                 ),
                 Text(
                   '$netScore',
@@ -79,7 +81,7 @@ class IssueDetailVoteBar extends StatelessWidget {
                         ? const Color(0xFF7193FF)
                         : Colors.grey.shade700,
                   ),
-                  onPressed: onDownvote,
+                  onPressed: isVoting ? null : onDownvote,
                 ),
               ],
             ),

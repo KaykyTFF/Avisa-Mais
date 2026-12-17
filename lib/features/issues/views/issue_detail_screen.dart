@@ -78,6 +78,15 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
     ]);
   }
 
+  Future<void> _handleVote(String issueId, {required bool isUpvote}) async {
+    final ok = isUpvote
+        ? await _issueViewModel.submitUpvote(issueId)
+        : await _issueViewModel.submitDownvote(issueId);
+    if (!mounted || ok) return;
+    final error = _issueViewModel.error;
+    if (error != null) ErrorFeedback.showSnackBar(context, error);
+  }
+
   Future<void> _sendComment() async {
     final text = _commentController.text.trim();
     if (text.isEmpty) return;
@@ -195,7 +204,16 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            _buildHeader(),
+                            IssueDetailTopBar(
+                              onBack: () {
+                                if (widget.isEmbedded &&
+                                    widget.onBack != null) {
+                                  widget.onBack!();
+                                } else {
+                                  Navigator.of(context).pop();
+                                }
+                              },
+                            ),
                             if (_issueViewModel.isLoadingDetail)
                               const Padding(
                                 padding: EdgeInsets.only(top: 8),
@@ -212,10 +230,11 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                             IssueDetailVoteBar(
                               issue: issue,
                               commentsCount: comments.length,
+                              isVoting: _issueViewModel.isVoting(issue.id),
                               onUpvote: () =>
-                                  _issueViewModel.toggleUpvote(issue.id),
+                                  _handleVote(issue.id, isUpvote: true),
                               onDownvote: () =>
-                                  _issueViewModel.toggleDownvote(issue.id),
+                                  _handleVote(issue.id, isUpvote: false),
                             ),
                             if (statusHistory.isNotEmpty) ...[
                               const SizedBox(height: 18),
@@ -272,42 +291,6 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
             ),
         ],
       ),
-    );
-  }
-
-  Widget _buildHeader() {
-    return Row(
-      children: [
-        IconButton(
-          tooltip: 'Voltar',
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: AppColors.textDark,
-            size: 24,
-          ),
-          splashRadius: 22,
-          onPressed: () {
-            if (widget.isEmbedded && widget.onBack != null) {
-              widget.onBack!();
-            } else {
-              Navigator.of(context).pop();
-            }
-          },
-        ),
-        const Expanded(
-          child: Text(
-            'Ocorrência',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w900,
-              color: AppColors.textDark,
-              letterSpacing: -0.3,
-            ),
-          ),
-        ),
-        const SizedBox(width: 48),
-      ],
     );
   }
 }

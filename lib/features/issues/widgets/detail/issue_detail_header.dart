@@ -4,6 +4,43 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/issue_model.dart';
 import '../issue_image_view.dart';
 
+class IssueDetailTopBar extends StatelessWidget {
+  final VoidCallback onBack;
+
+  const IssueDetailTopBar({super.key, required this.onBack});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        IconButton(
+          tooltip: 'Voltar',
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: AppColors.textDark,
+            size: 24,
+          ),
+          splashRadius: 22,
+          onPressed: onBack,
+        ),
+        const Expanded(
+          child: Text(
+            'Ocorrência',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.w900,
+              color: AppColors.textDark,
+              letterSpacing: -0.3,
+            ),
+          ),
+        ),
+        const SizedBox(width: 48),
+      ],
+    );
+  }
+}
+
 class IssueDetailPhoto extends StatelessWidget {
   final IssueModel issue;
 
