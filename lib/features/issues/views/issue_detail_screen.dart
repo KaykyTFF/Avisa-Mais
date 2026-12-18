@@ -10,6 +10,7 @@ import '../../../data/models/issue_model.dart';
 import '../../../routes/app_routes.dart';
 import '../../../widgets/app_bottom_nav_bar.dart';
 import '../../../widgets/app_header_bar.dart';
+import '../widgets/detail/change_status_dialog.dart';
 import '../widgets/detail/edit_issue_dialog.dart';
 import '../widgets/detail/issue_comments_section.dart';
 import '../widgets/detail/issue_detail_header.dart';
@@ -34,6 +35,7 @@ class IssueDetailScreen extends StatefulWidget {
 
 class _IssueDetailScreenState extends State<IssueDetailScreen> {
   final _issueViewModel = AppDependencies.instance.issueViewModel;
+  final _statusViewModel = AppDependencies.instance.issueStatusViewModel;
   final _chatViewModel = AppDependencies.instance.issueChatViewModel;
   final _authViewModel = AppDependencies.instance.authViewModel;
   final TextEditingController _commentController = TextEditingController();
@@ -79,34 +81,25 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
     ]);
   }
 
-  Future<void> _openEditIssue(IssueModel issue) async {
-    final updated = await showDialog<IssueModel>(
-      context: context,
-      builder: (_) => EditIssueDialog(issue: issue, viewModel: _issueViewModel),
-    );
-    if (!mounted || updated == null) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Ocorrência atualizada com sucesso!')),
-    );
-  }
-
   Future<void> _confirmDeleteIssue(IssueModel issue) async {
     if (!await showDeleteIssueDialog(context) || !mounted) return;
     final ok = await _issueViewModel.deleteIssue(issue.id);
     if (!mounted) return;
     if (!ok) {
-      if (_issueViewModel.error != null) {
-        ErrorFeedback.showSnackBar(context, _issueViewModel.error!);
-      }
+      if (_issueViewModel.error != null) ErrorFeedback.showSnackBar(context, _issueViewModel.error!);
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Ocorrência excluída com sucesso.')),
     );
+    _navigateBack(result: true);
+  }
+
+  void _navigateBack({Object? result}) {
     if (widget.isEmbedded && widget.onBack != null) {
       widget.onBack!();
     } else {
-      Navigator.of(context).pop(true);
+      Navigator.of(context).pop(result);
     }
   }
 
@@ -184,9 +177,12 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                     downvotes: 0,
                   );
               final comments = _chatViewModel.commentsFor(widget.issueId);
-              final statusHistory =
-                  _issueViewModel.getStatusHistory(widget.issueId);
+              final statusHistory = _issueViewModel.getStatusHistory(widget.issueId);
               final currentUser = _authViewModel.currentUser;
+              final canChangeStatus = canUserChangeIssueStatus(
+                isLoggedIn: _authViewModel.isLoggedIn,
+                user: currentUser,
+              );
 
               return RefreshIndicator(
                 color: AppColors.primaryYellow,
@@ -224,16 +220,13 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                               ),
                               isBusy: _issueViewModel.isSubmitting ||
                                   _issueViewModel.isDeleting,
-                              onEdit: () => _openEditIssue(issue),
+                              onEdit: () => openEditIssueDialog(
+                                context,
+                                issue: issue,
+                                viewModel: _issueViewModel,
+                              ),
                               onDelete: () => _confirmDeleteIssue(issue),
-                              onBack: () {
-                                if (widget.isEmbedded &&
-                                    widget.onBack != null) {
-                                  widget.onBack!();
-                                } else {
-                                  Navigator.of(context).pop();
-                                }
-                              },
+                              onBack: _navigateBack,
                             ),
                             if (_issueViewModel.isLoadingDetail)
                               const Padding(
@@ -257,9 +250,17 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                               onDownvote: () =>
                                   _handleVote(issue.id, isUpvote: false),
                             ),
-                            if (statusHistory.isNotEmpty) ...[
+                            if (statusHistory.isNotEmpty || canChangeStatus) ...[
                               const SizedBox(height: 18),
-                              IssueStatusTimeline(entries: statusHistory),
+                              IssueStatusTimeline(
+                                entries: statusHistory,
+                                canChangeStatus: canChangeStatus,
+                                onChangeStatus: () => openChangeIssueStatusDialog(
+                                  context,
+                                  issue: issue,
+                                  viewModel: _statusViewModel,
+                                ),
+                              ),
                             ],
                             const SizedBox(height: 24),
                             IssueCommentsSection(

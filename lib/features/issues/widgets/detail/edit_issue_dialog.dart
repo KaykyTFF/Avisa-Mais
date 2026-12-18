@@ -66,6 +66,22 @@ Future<bool> showDeleteIssueDialog(BuildContext context) async {
   return confirmed == true;
 }
 
+/// Abre o modal de edição e exibe confirmação ao atualizar a ocorrência.
+Future<void> openEditIssueDialog(
+  BuildContext context, {
+  required IssueModel issue,
+  required IssueViewModel viewModel,
+}) async {
+  final updated = await showDialog<IssueModel>(
+    context: context,
+    builder: (_) => EditIssueDialog(issue: issue, viewModel: viewModel),
+  );
+  if (!context.mounted || updated == null) return;
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(content: Text('Ocorrência atualizada com sucesso!')),
+  );
+}
+
 /// Modal para edição dos dados de uma ocorrência ativa (`PATCH /api/v1/issues/{id}`).
 class EditIssueDialog extends StatefulWidget {
   final IssueModel issue;

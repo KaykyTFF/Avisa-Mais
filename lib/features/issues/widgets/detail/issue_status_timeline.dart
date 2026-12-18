@@ -5,12 +5,19 @@ import '../../../../data/models/issue_history_model.dart';
 
 class IssueStatusTimeline extends StatelessWidget {
   final List<IssueStatusHistoryModel> entries;
+  final bool canChangeStatus;
+  final VoidCallback? onChangeStatus;
 
-  const IssueStatusTimeline({super.key, required this.entries});
+  const IssueStatusTimeline({
+    super.key,
+    required this.entries,
+    this.canChangeStatus = false,
+    this.onChangeStatus,
+  });
 
   @override
   Widget build(BuildContext context) {
-    if (entries.isEmpty) return const SizedBox.shrink();
+    if (entries.isEmpty && !canChangeStatus) return const SizedBox.shrink();
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -22,30 +29,48 @@ class IssueStatusTimeline extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(
+              const Icon(
                 Icons.history_rounded,
                 size: 18,
                 color: AppColors.primaryYellowDark,
               ),
-              SizedBox(width: 8),
-              Text(
-                'Histórico de Status',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textDark,
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'Histórico de Status',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textDark,
+                  ),
                 ),
               ),
+              if (canChangeStatus && onChangeStatus != null)
+                TextButton.icon(
+                  onPressed: onChangeStatus,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.primaryYellowDark,
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  icon: const Icon(Icons.sync_alt_rounded, size: 16),
+                  label: const Text(
+                    'Alterar status',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                  ),
+                ),
             ],
           ),
-          const SizedBox(height: 14),
-          for (var i = 0; i < entries.length; i++)
-            _TimelineRow(
-              entry: entries[i],
-              isLast: i == entries.length - 1,
-            ),
+          if (entries.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            for (var i = 0; i < entries.length; i++)
+              _TimelineRow(
+                entry: entries[i],
+                isLast: i == entries.length - 1,
+              ),
+          ],
         ],
       ),
     );

@@ -70,6 +70,10 @@ abstract final class ErrorMessageMapper {
         'Você não tem permissão para realizar esta ação.',
       'ISSUE_NOT_PENDING' =>
         'Apenas ocorrências pendentes podem ser editadas ou excluídas pelo autor.',
+      'INVALID_STATUS_TRANSITION' =>
+        'A ocorrência já se encontra no status informado.',
+      'REOPEN_NOTE_REQUIRED' =>
+        'Informe uma justificativa (mínimo 3 caracteres) para reabrir uma ocorrência resolvida.',
       'RESOURCE_NOT_FOUND' ||
       'NOT_FOUND' ||
       'ISSUE_NOT_FOUND' ||

@@ -7,6 +7,7 @@ import '../../../data/models/campus_model.dart';
 import '../../../data/models/comment_model.dart';
 import '../../../data/models/issue_history_model.dart';
 import '../../../data/models/issue_model.dart';
+import '../../../data/models/issue_status_change_model.dart';
 import '../../../data/models/sector_model.dart';
 import '../../../data/repositories/issue_repository.dart';
 import '../../../data/repositories/vote_repository.dart';
@@ -75,6 +76,15 @@ class IssueViewModel extends SafeChangeNotifier {
 
   void addIssue(IssueModel issue) {
     _repository.addIssue(issue);
+    _emit(ViewState<List<IssueModel>>.success(issues));
+  }
+
+  void applyStatusChange(IssueStatusChangeResultModel result) {
+    _repository.replaceIssue(result.issue);
+    final list = List<IssueStatusHistoryModel>.of(
+      _statusHistoryByIssue[result.issue.id] ?? const [],
+    )..add(result.historyEntry);
+    _statusHistoryByIssue[result.issue.id] = list;
     _emit(ViewState<List<IssueModel>>.success(issues));
   }
 

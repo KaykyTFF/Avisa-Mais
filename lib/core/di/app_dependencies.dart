@@ -3,8 +3,10 @@ import '../../data/repositories/comment_repository.dart';
 import '../../data/repositories/http_auth_repository.dart';
 import '../../data/repositories/http_comment_repository.dart';
 import '../../data/repositories/http_issue_repository.dart';
+import '../../data/repositories/http_issue_status_repository.dart';
 import '../../data/repositories/http_vote_repository.dart';
 import '../../data/repositories/issue_repository.dart';
+import '../../data/repositories/issue_status_repository.dart';
 import '../../data/repositories/vote_repository.dart';
 import '../../data/services/api_client_service.dart';
 import '../../data/services/issue_photo_service.dart';
@@ -13,6 +15,7 @@ import '../../data/services/secure_storage_service.dart';
 import '../../features/auth/viewmodels/auth_viewmodel.dart';
 import '../../features/issues/viewmodels/history_viewmodel.dart';
 import '../../features/issues/viewmodels/issue_chat_viewmodel.dart';
+import '../../features/issues/viewmodels/issue_status_viewmodel.dart';
 import '../../features/issues/viewmodels/issue_viewmodel.dart';
 import '../config/app_env.dart';
 
@@ -25,10 +28,12 @@ class AppDependencies {
   final ApiClientService apiClient;
   final AuthRepository authRepository;
   final IssueRepository issueRepository;
+  final IssueStatusRepository issueStatusRepository;
   final VoteRepository? voteRepository;
   final CommentRepository commentRepository;
   final AuthViewModel authViewModel;
   final IssueViewModel issueViewModel;
+  final IssueStatusViewModel issueStatusViewModel;
   final HistoryViewModel historyViewModel;
   final IssueChatViewModel issueChatViewModel;
 
@@ -37,10 +42,12 @@ class AppDependencies {
     required this.apiClient,
     required this.authRepository,
     required this.issueRepository,
+    required this.issueStatusRepository,
     required this.voteRepository,
     required this.commentRepository,
     required this.authViewModel,
     required this.issueViewModel,
+    required this.issueStatusViewModel,
     required this.historyViewModel,
     required this.issueChatViewModel,
   });
@@ -51,6 +58,7 @@ class AppDependencies {
     ApiClientService? apiClient,
     AuthRepository? authRepository,
     IssueRepository? issueRepository,
+    IssueStatusRepository? issueStatusRepository,
     VoteRepository? voteRepository,
     CommentRepository? commentRepository,
     ProfilePhotoService? profilePhotoService,
@@ -89,17 +97,29 @@ class AppDependencies {
     final resolvedVoteRepo = voteRepository ??
         (useRemoteApi ? HttpVoteRepository(apiClient: resolvedApiClient) : null);
 
+    final resolvedStatusRepo = issueStatusRepository ??
+        (useRemoteApi
+            ? HttpIssueStatusRepository(apiClient: resolvedApiClient)
+            : InMemoryIssueStatusRepository(issueRepository: resolvedIssueRepo));
+
+    final issueVm = IssueViewModel(
+      repository: resolvedIssueRepo,
+      voteRepository: resolvedVoteRepo,
+    );
+
     return AppDependencies._(
       secureStorage: resolvedStorage,
       apiClient: resolvedApiClient,
       authRepository: resolvedAuthRepo,
       issueRepository: resolvedIssueRepo,
+      issueStatusRepository: resolvedStatusRepo,
       voteRepository: resolvedVoteRepo,
       commentRepository: resolvedCommentRepo,
       authViewModel: AuthViewModel(repository: resolvedAuthRepo),
-      issueViewModel: IssueViewModel(
-        repository: resolvedIssueRepo,
-        voteRepository: resolvedVoteRepo,
+      issueViewModel: issueVm,
+      issueStatusViewModel: IssueStatusViewModel(
+        repository: resolvedStatusRepo,
+        onStatusApplied: issueVm.applyStatusChange,
       ),
       historyViewModel: HistoryViewModel(repository: resolvedIssueRepo),
       issueChatViewModel: IssueChatViewModel(repository: resolvedCommentRepo),
@@ -125,6 +145,7 @@ class AppDependencies {
   static void resetForTesting() {
     _instance?.authViewModel.dispose();
     _instance?.issueViewModel.dispose();
+    _instance?.issueStatusViewModel.dispose();
     _instance?.historyViewModel.dispose();
     _instance?.issueChatViewModel.dispose();
     _instance?.apiClient.dispose();
