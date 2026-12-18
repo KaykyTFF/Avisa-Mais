@@ -12,6 +12,12 @@ class _FakeApiClient implements ApiClientService {
   String? lastPostPath;
   bool? lastPostAuth;
   Map<String, dynamic> postResponse = const {};
+  String? lastPatchPath;
+  Map<String, dynamic>? lastPatchBody;
+  bool? lastPatchAuth;
+  Map<String, dynamic> patchResponse = const {};
+  String? lastDeletePath;
+  bool? lastDeleteAuth;
 
   @override
   Future<Map<String, dynamic>> getJson(
@@ -49,8 +55,12 @@ class _FakeApiClient implements ApiClientService {
     String path, {
     Map<String, dynamic>? body,
     bool authenticated = true,
-  }) async =>
-      const {};
+  }) async {
+    lastPatchPath = path;
+    lastPatchBody = body;
+    lastPatchAuth = authenticated;
+    return patchResponse;
+  }
 
   @override
   Future<Map<String, dynamic>> deleteJson(
@@ -60,7 +70,10 @@ class _FakeApiClient implements ApiClientService {
       const {};
 
   @override
-  Future<void> deleteVoid(String path, {bool authenticated = true}) async {}
+  Future<void> deleteVoid(String path, {bool authenticated = true}) async {
+    lastDeletePath = path;
+    lastDeleteAuth = authenticated;
+  }
 
   @override
   void dispose() {}
@@ -231,6 +244,58 @@ void main() {
       expect(timeline, hasLength(2));
       expect(timeline.last.fromStatusLabel, equals('Pendente'));
       expect(timeline.last.toStatusLabel, equals('Em andamento'));
+    });
+
+    test('updates and soft-deletes an issue via PATCH and DELETE endpoints', () async {
+      final api = _FakeApiClient();
+      const issueId = 'issue-uuid-edit';
+      api.patchResponse = const {
+        'id': issueId,
+        'title': 'Projetor atualizado',
+        'description': 'Descrição editada',
+        'location': 'Biblioteca - Campus Teresina Central',
+        'campusId': 'c1',
+        'campusName': 'Campus Teresina Central',
+        'sectorId': 's2',
+        'sectorName': 'Biblioteca',
+        'authorId': 'u1',
+        'authorName': 'Maria Silva',
+        'status': 'PENDING',
+        'statusLabel': 'Pendente',
+        'upvotes': 2,
+        'downvotes': 0,
+        'userUpvoted': true,
+        'userDownvoted': false,
+        'createdAt': '2026-12-08T12:00:00Z',
+        'updatedAt': '2026-12-08T14:00:00Z',
+      };
+
+      final repo = HttpIssueRepository(apiClient: api);
+      final updated = await repo.updateIssue(
+        id: issueId,
+        title: '  Projetor atualizado  ',
+        description: '  Descrição editada  ',
+        campusId: 'c1',
+        sectorId: 's2',
+      );
+      expect(api.lastPatchPath, equals(ApiEndpoints.issueById(issueId)));
+      expect(api.lastPatchAuth, isTrue);
+      expect(
+        api.lastPatchBody,
+        equals({
+          'title': 'Projetor atualizado',
+          'description': 'Descrição editada',
+          'campusId': 'c1',
+          'sectorId': 's2',
+        }),
+      );
+      expect(updated.title, equals('Projetor atualizado'));
+      expect(repo.getIssueById(issueId)?.title, equals('Projetor atualizado'));
+
+      await repo.deleteIssue(issueId);
+      expect(api.lastDeletePath, equals(ApiEndpoints.issueById(issueId)));
+      expect(api.lastDeleteAuth, isTrue);
+      expect(repo.getIssueById(issueId), isNull);
     });
   });
 }

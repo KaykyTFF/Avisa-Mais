@@ -8,6 +8,7 @@ import '../services/issue_photo_service.dart';
 import '../services/profile_photo_service.dart';
 import 'in_memory_issue_fixtures.dart';
 import 'issue_repository.dart';
+import 'issue_vote_toggle_helper.dart';
 
 /// Implementação local em memória de [IssueRepository].
 class InMemoryIssueRepository implements IssueRepository {
@@ -24,40 +25,9 @@ class InMemoryIssueRepository implements IssueRepository {
       _issues.addAll(InMemoryIssueFixtures.defaultIssues);
       _comments.addAll(InMemoryIssueFixtures.buildDefaultComments());
       for (final item in _issues) {
-        _statusHistory[item.id] = _buildDefaultHistoryFor(item);
+        _statusHistory[item.id] = InMemoryIssueFixtures.buildDefaultHistoryFor(item);
       }
     }
-  }
-
-  List<IssueStatusHistoryModel> _buildDefaultHistoryFor(IssueModel issue) {
-    final created = issue.createdAt ?? DateTime.now().toUtc();
-    final entries = <IssueStatusHistoryModel>[
-      IssueStatusHistoryModel(
-        id: 'hist_${issue.id}_1',
-        toStatus: 'PENDING',
-        toStatusLabel: 'Pendente',
-        changedById: issue.authorId ?? 'usr_01',
-        changedByName: issue.authorName ?? 'Comunidade IFPI',
-        note: 'Ocorrência criada.',
-        createdAt: created,
-      ),
-    ];
-    if (issue.status.toLowerCase().startsWith('resolv')) {
-      entries.add(
-        IssueStatusHistoryModel(
-          id: 'hist_${issue.id}_2',
-          fromStatus: 'PENDING',
-          fromStatusLabel: 'Pendente',
-          toStatus: 'RESOLVED',
-          toStatusLabel: 'Resolvido',
-          changedById: 'staff_01',
-          changedByName: 'Equipe de Manutenção IFPI',
-          note: 'Demanda concluída e verificada.',
-          createdAt: created.add(const Duration(hours: 2)),
-        ),
-      );
-    }
-    return entries;
   }
 
   @override
@@ -163,7 +133,10 @@ class InMemoryIssueRepository implements IssueRepository {
   @override
   void addIssue(IssueModel issue) {
     _issues.insert(0, issue);
-    _statusHistory.putIfAbsent(issue.id, () => _buildDefaultHistoryFor(issue));
+    _statusHistory.putIfAbsent(
+      issue.id,
+      () => InMemoryIssueFixtures.buildDefaultHistoryFor(issue),
+    );
   }
 
   @override
@@ -211,6 +184,42 @@ class InMemoryIssueRepository implements IssueRepository {
   }
 
   @override
+  Future<IssueModel> updateIssue({
+    required String id,
+    String? title,
+    String? description,
+    String? campusId,
+    String? sectorId,
+    String? locationLabel,
+  }) async {
+    final i = _issues.indexWhere((e) => e.id == id);
+    if (i == -1) throw AppException.notFound();
+    final trimmedTitle = title?.trim();
+    if (trimmedTitle != null && trimmedTitle.length < 3) {
+      throw AppException.validation(details: const ['O título deve ter pelo menos 3 caracteres.']);
+    }
+    final current = _issues[i];
+    final updated = current.copyWith(
+      title: trimmedTitle ?? current.title,
+      description: description != null ? description.trim() : current.description,
+      campusId: campusId ?? current.campusId,
+      sectorId: sectorId ?? current.sectorId,
+      location: (locationLabel ?? '').trim().isNotEmpty ? locationLabel!.trim() : current.location,
+    );
+    _issues[i] = updated;
+    return updated;
+  }
+
+  @override
+  Future<void> deleteIssue(String id) async {
+    final before = _issues.length;
+    _issues.removeWhere((e) => e.id == id);
+    if (_issues.length == before) throw AppException.notFound();
+    _comments.remove(id);
+    _statusHistory.remove(id);
+  }
+
+  @override
   Future<List<CampusModel>> fetchCampuses() async =>
       InMemoryIssueFixtures.defaultCampuses;
 
@@ -237,25 +246,7 @@ class InMemoryIssueRepository implements IssueRepository {
 
   void _applyVote(String id, {required bool upvote}) {
     final i = _issues.indexWhere((e) => e.id == id);
-    if (i == -1) return;
-    final item = _issues[i];
-    _issues[i] = upvote
-        ? (item.userUpvoted
-            ? item.copyWith(upvotes: item.upvotes - 1, userUpvoted: false)
-            : item.copyWith(
-                upvotes: item.upvotes + 1,
-                userUpvoted: true,
-                downvotes: item.userDownvoted ? item.downvotes - 1 : item.downvotes,
-                userDownvoted: false,
-              ))
-        : (item.userDownvoted
-            ? item.copyWith(downvotes: item.downvotes - 1, userDownvoted: false)
-            : item.copyWith(
-                downvotes: item.downvotes + 1,
-                userDownvoted: true,
-                upvotes: item.userUpvoted ? item.upvotes - 1 : item.upvotes,
-                userUpvoted: false,
-              ));
+    if (i != -1) _issues[i] = applyLocalVoteToggle(_issues[i], upvote: upvote);
   }
 
   @override

@@ -1,5 +1,6 @@
 import '../models/campus_model.dart';
 import '../models/comment_model.dart';
+import '../models/issue_history_model.dart';
 import '../models/issue_model.dart';
 
 /// Dados iniciais em memória para testes isolados e demonstração offline.
@@ -99,5 +100,38 @@ abstract final class InMemoryIssueFixtures {
         ),
       ],
     };
+  }
+
+  static List<IssueStatusHistoryModel> buildDefaultHistoryFor(
+    IssueModel issue,
+  ) {
+    final created = issue.createdAt ?? DateTime.now().toUtc();
+    final entries = <IssueStatusHistoryModel>[
+      IssueStatusHistoryModel(
+        id: 'hist_${issue.id}_1',
+        toStatus: 'PENDING',
+        toStatusLabel: 'Pendente',
+        changedById: issue.authorId ?? 'usr_01',
+        changedByName: issue.authorName ?? 'Comunidade IFPI',
+        note: 'Ocorrência criada.',
+        createdAt: created,
+      ),
+    ];
+    if (issue.status.toLowerCase().startsWith('resolv')) {
+      entries.add(
+        IssueStatusHistoryModel(
+          id: 'hist_${issue.id}_2',
+          fromStatus: 'PENDING',
+          fromStatusLabel: 'Pendente',
+          toStatus: 'RESOLVED',
+          toStatusLabel: 'Resolvido',
+          changedById: 'staff_01',
+          changedByName: 'Equipe de Manutenção IFPI',
+          note: 'Demanda concluída e verificada.',
+          createdAt: created.add(const Duration(hours: 2)),
+        ),
+      );
+    }
+    return entries;
   }
 }

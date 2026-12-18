@@ -10,29 +10,33 @@ import '../../../data/models/issue_model.dart';
 import '../../../data/models/sector_model.dart';
 import '../../../data/repositories/issue_repository.dart';
 import '../../../data/repositories/vote_repository.dart';
+import 'issue_catalog_loader.dart';
+import 'issue_vote_sync.dart';
 
 /// ViewModel de ocorrências com injeção explícita de [IssueRepository]
 /// e estados padronizados (`initial`, `loading`, `success`, `error`).
 class IssueViewModel extends SafeChangeNotifier {
   final IssueRepository _repository;
-  final VoteRepository? _voteRepository;
+  final IssueCatalogLoader _catalog;
+  final IssueVoteSyncCoordinator _voteSync;
   String _searchQuery = '';
   ViewState<List<IssueModel>> _state;
 
-  List<CampusModel> _campuses = const [];
-  List<SectorModel> _sectors = const [];
-  String? _selectedCampusId;
-  bool _isLoadingCatalog = false;
   bool _isSubmitting = false;
   bool _isLoadingDetail = false;
+  bool _isDeleting = false;
   AppException? _actionError;
-  final Set<String> _votingIssueIds = <String>{};
   final Map<String, List<IssueStatusHistoryModel>> _statusHistoryByIssue = {};
 
   IssueViewModel({
     required IssueRepository repository,
-    this._voteRepository,
+    VoteRepository? voteRepository,
   })  : _repository = repository,
+        _catalog = IssueCatalogLoader(repository: repository),
+        _voteSync = IssueVoteSyncCoordinator(
+          repository: repository,
+          voteRepository: voteRepository,
+        ),
         _state = ViewState<List<IssueModel>>.initial(
           data: repository.getIssues(),
         );
@@ -40,17 +44,18 @@ class IssueViewModel extends SafeChangeNotifier {
   ViewState<List<IssueModel>> get state => _state;
   String get searchQuery => _searchQuery;
   bool get isLoading => _state.isLoading;
-  bool get isLoadingCatalog => _isLoadingCatalog;
+  bool get isLoadingCatalog => _catalog.isLoading;
   bool get isSubmitting => _isSubmitting;
   bool get isLoadingDetail => _isLoadingDetail;
-  bool isVoting(String id) => _votingIssueIds.contains(id);
+  bool get isDeleting => _isDeleting;
+  bool isVoting(String id) => _voteSync.isVoting(id);
   AppException? get error => _actionError ?? _state.error;
   String? get errorMessage => error?.userMessage;
   int get totalCount => _repository.totalCount;
 
-  List<CampusModel> get campuses => _campuses;
-  List<SectorModel> get sectors => _sectors;
-  String? get selectedCampusId => _selectedCampusId;
+  List<CampusModel> get campuses => _catalog.campuses;
+  List<SectorModel> get sectors => _catalog.sectors;
+  String? get selectedCampusId => _catalog.selectedCampusId;
 
   List<IssueModel> get issues => _repository.getIssues(query: _searchQuery);
 
@@ -73,52 +78,18 @@ class IssueViewModel extends SafeChangeNotifier {
     _emit(ViewState<List<IssueModel>>.success(issues));
   }
 
-  Future<void> loadCampusesAndSectors({String? preferredCampusId}) async {
-    if (_isLoadingCatalog) return;
-    _isLoadingCatalog = true;
-    _actionError = null;
-    safeNotifyListeners();
+  Future<void> loadCampusesAndSectors({String? preferredCampusId}) =>
+      _catalog.loadAll(
+        preferredCampusId: preferredCampusId,
+        onNotify: safeNotifyListeners,
+        onError: (error) => _actionError = error,
+      );
 
-    try {
-      final fetchedCampuses = await _repository.fetchCampuses();
-      _campuses = fetchedCampuses;
-
-      String? targetCampusId = preferredCampusId ?? _selectedCampusId;
-      final hasTarget = targetCampusId != null &&
-          fetchedCampuses.any((campus) => campus.id == targetCampusId);
-      if (!hasTarget) {
-        targetCampusId =
-            fetchedCampuses.isNotEmpty ? fetchedCampuses.first.id : null;
-      }
-      _selectedCampusId = targetCampusId;
-
-      _sectors = targetCampusId != null
-          ? await _repository.fetchSectors(targetCampusId)
-          : const [];
-    } catch (error) {
-      _actionError = AppException.fromError(error);
-    } finally {
-      _isLoadingCatalog = false;
-      safeNotifyListeners();
-    }
-  }
-
-  Future<void> loadSectorsForCampus(String campusId) async {
-    if (campusId.trim().isEmpty) return;
-    _selectedCampusId = campusId;
-    _isLoadingCatalog = true;
-    _actionError = null;
-    safeNotifyListeners();
-
-    try {
-      _sectors = await _repository.fetchSectors(campusId);
-    } catch (error) {
-      _actionError = AppException.fromError(error);
-    } finally {
-      _isLoadingCatalog = false;
-      safeNotifyListeners();
-    }
-  }
+  Future<void> loadSectorsForCampus(String campusId) => _catalog.loadSectors(
+        campusId: campusId,
+        onNotify: safeNotifyListeners,
+        onError: (error) => _actionError = error,
+      );
 
   Future<String?> pickIssuePhoto({required bool fromCamera}) async {
     _actionError = null;
@@ -186,6 +157,59 @@ class IssueViewModel extends SafeChangeNotifier {
     }
   }
 
+  Future<IssueModel?> updateIssue({
+    required String id,
+    String? title,
+    String? description,
+    String? campusId,
+    String? sectorId,
+    String? locationLabel,
+  }) async {
+    if (_isSubmitting) return null;
+    _isSubmitting = true;
+    _actionError = null;
+    safeNotifyListeners();
+
+    try {
+      final updated = await _repository.updateIssue(
+        id: id,
+        title: title,
+        description: description,
+        campusId: campusId,
+        sectorId: sectorId,
+        locationLabel: locationLabel,
+      );
+      _isSubmitting = false;
+      _emit(ViewState<List<IssueModel>>.success(issues));
+      return updated;
+    } catch (error) {
+      _isSubmitting = false;
+      _actionError = AppException.fromError(error);
+      safeNotifyListeners();
+      return null;
+    }
+  }
+
+  Future<bool> deleteIssue(String id) async {
+    if (_isDeleting) return false;
+    _isDeleting = true;
+    _actionError = null;
+    safeNotifyListeners();
+
+    try {
+      await _repository.deleteIssue(id);
+      _statusHistoryByIssue.remove(id);
+      _isDeleting = false;
+      _emit(ViewState<List<IssueModel>>.success(issues));
+      return true;
+    } catch (error) {
+      _isDeleting = false;
+      _actionError = AppException.fromError(error);
+      safeNotifyListeners();
+      return false;
+    }
+  }
+
   void toggleUpvote(String id) => unawaited(submitUpvote(id));
 
   void toggleDownvote(String id) => unawaited(submitDownvote(id));
@@ -194,50 +218,13 @@ class IssueViewModel extends SafeChangeNotifier {
 
   Future<bool> submitDownvote(String id) => _syncVote(id, isUpvote: false);
 
-  Future<bool> _syncVote(String id, {required bool isUpvote}) async {
-    if (_votingIssueIds.contains(id)) return false;
-    final previous = _repository.getIssueById(id);
-    if (previous == null) return false;
-
-    final removing = isUpvote ? previous.userUpvoted : previous.userDownvoted;
-    _actionError = null;
-    isUpvote ? _repository.toggleUpvote(id) : _repository.toggleDownvote(id);
-
-    final voteRepo = _voteRepository;
-    if (voteRepo == null) {
-      _emit(ViewState<List<IssueModel>>.success(issues));
-      return true;
-    }
-
-    _votingIssueIds.add(id);
-    _emit(ViewState<List<IssueModel>>.success(issues));
-    try {
-      final result = removing
-          ? await voteRepo.removeVote(id)
-          : await voteRepo.castVote(
-              id,
-              isUpvote ? VoteDirection.up : VoteDirection.down,
-            );
-      final current = _repository.getIssueById(id) ?? previous;
-      _repository.replaceIssue(
-        current.copyWith(
-          upvotes: result.upvotes,
-          downvotes: result.downvotes,
-          userUpvoted: result.userUpvoted,
-          userDownvoted: result.userDownvoted,
-        ),
+  Future<bool> _syncVote(String id, {required bool isUpvote}) =>
+      _voteSync.syncVote(
+        id: id,
+        isUpvote: isUpvote,
+        onStateChanged: () => _emit(ViewState<List<IssueModel>>.success(issues)),
+        onErrorChanged: (error) => _actionError = error,
       );
-      _votingIssueIds.remove(id);
-      _emit(ViewState<List<IssueModel>>.success(issues));
-      return true;
-    } catch (error) {
-      _votingIssueIds.remove(id);
-      _repository.replaceIssue(previous);
-      _actionError = AppException.fromError(error);
-      _emit(ViewState<List<IssueModel>>.success(issues));
-      return false;
-    }
-  }
 
   void addComment(
     String issueId,

@@ -10,6 +10,7 @@ import '../../../data/models/issue_model.dart';
 import '../../../routes/app_routes.dart';
 import '../../../widgets/app_bottom_nav_bar.dart';
 import '../../../widgets/app_header_bar.dart';
+import '../widgets/detail/edit_issue_dialog.dart';
 import '../widgets/detail/issue_comments_section.dart';
 import '../widgets/detail/issue_detail_header.dart';
 import '../widgets/detail/issue_detail_vote_bar.dart';
@@ -78,6 +79,37 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
     ]);
   }
 
+  Future<void> _openEditIssue(IssueModel issue) async {
+    final updated = await showDialog<IssueModel>(
+      context: context,
+      builder: (_) => EditIssueDialog(issue: issue, viewModel: _issueViewModel),
+    );
+    if (!mounted || updated == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Ocorrência atualizada com sucesso!')),
+    );
+  }
+
+  Future<void> _confirmDeleteIssue(IssueModel issue) async {
+    if (!await showDeleteIssueDialog(context) || !mounted) return;
+    final ok = await _issueViewModel.deleteIssue(issue.id);
+    if (!mounted) return;
+    if (!ok) {
+      if (_issueViewModel.error != null) {
+        ErrorFeedback.showSnackBar(context, _issueViewModel.error!);
+      }
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Ocorrência excluída com sucesso.')),
+    );
+    if (widget.isEmbedded && widget.onBack != null) {
+      widget.onBack!();
+    } else {
+      Navigator.of(context).pop(true);
+    }
+  }
+
   Future<void> _handleVote(String issueId, {required bool isUpvote}) async {
     final ok = isUpvote
         ? await _issueViewModel.submitUpvote(issueId)
@@ -114,27 +146,7 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
   }
 
   Future<void> _confirmDeleteComment(CommentModel comment) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Excluir mensagem'),
-        content: const Text(
-          'Deseja remover esta mensagem do chat da ocorrência?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancelar'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
-            child: const Text('Excluir'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
+    if (!await showDeleteCommentDialog(context) || !mounted) return;
 
     final ok = await _chatViewModel.deleteComment(widget.issueId, comment.id);
     if (!mounted) return;
@@ -205,6 +217,15 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             IssueDetailTopBar(
+                              canManage: canUserManageIssue(
+                                issue,
+                                isLoggedIn: _authViewModel.isLoggedIn,
+                                user: currentUser,
+                              ),
+                              isBusy: _issueViewModel.isSubmitting ||
+                                  _issueViewModel.isDeleting,
+                              onEdit: () => _openEditIssue(issue),
+                              onDelete: () => _confirmDeleteIssue(issue),
                               onBack: () {
                                 if (widget.isEmbedded &&
                                     widget.onBack != null) {

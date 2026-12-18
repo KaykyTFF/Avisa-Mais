@@ -68,6 +68,8 @@ abstract final class ErrorMessageMapper {
       'UNAUTHORIZED' => 'Autenticação necessária. Faça login para continuar.',
       'FORBIDDEN' || 'INSUFFICIENT_PERMISSIONS' =>
         'Você não tem permissão para realizar esta ação.',
+      'ISSUE_NOT_PENDING' =>
+        'Apenas ocorrências pendentes podem ser editadas ou excluídas pelo autor.',
       'RESOURCE_NOT_FOUND' ||
       'NOT_FOUND' ||
       'ISSUE_NOT_FOUND' ||

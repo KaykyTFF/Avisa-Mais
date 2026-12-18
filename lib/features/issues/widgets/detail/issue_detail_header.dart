@@ -6,8 +6,19 @@ import '../issue_image_view.dart';
 
 class IssueDetailTopBar extends StatelessWidget {
   final VoidCallback onBack;
+  final bool canManage;
+  final bool isBusy;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
-  const IssueDetailTopBar({super.key, required this.onBack});
+  const IssueDetailTopBar({
+    super.key,
+    required this.onBack,
+    this.canManage = false,
+    this.isBusy = false,
+    this.onEdit,
+    this.onDelete,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +46,61 @@ class IssueDetailTopBar extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 48),
+        if (canManage)
+          PopupMenuButton<String>(
+            tooltip: 'Opções da ocorrência',
+            enabled: !isBusy,
+            icon: const Icon(
+              Icons.more_vert_rounded,
+              color: AppColors.textDark,
+              size: 24,
+            ),
+            onSelected: (value) {
+              if (value == 'edit') onEdit?.call();
+              if (value == 'delete') onDelete?.call();
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem<String>(
+                value: 'edit',
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.edit_outlined, size: 18),
+                    SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        'Editar ocorrência',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              PopupMenuItem<String>(
+                value: 'delete',
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.delete_outline_rounded,
+                      size: 18,
+                      color: Colors.redAccent,
+                    ),
+                    SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        'Excluir ocorrência',
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: Colors.redAccent),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          )
+        else
+          const SizedBox(width: 48),
       ],
     );
   }

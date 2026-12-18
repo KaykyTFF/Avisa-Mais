@@ -9,6 +9,7 @@ import '../services/api_client_service.dart';
 import '../services/issue_photo_service.dart';
 import '../services/profile_photo_service.dart';
 import 'issue_repository.dart';
+import 'issue_vote_toggle_helper.dart';
 
 /// Implementação HTTP real de [IssueRepository] integrada à `avisa-mais-api`.
 class HttpIssueRepository implements IssueRepository {
@@ -54,8 +55,7 @@ class HttpIssueRepository implements IssueRepository {
         }
         final parsed = raw
             .whereType<Map<String, dynamic>>()
-            .map(IssueModel.fromJson)
-            .map(_hydrateLocalPhoto)
+            .map((j) => _hydrateLocalPhoto(IssueModel.fromJson(j)))
             .toList(growable: false);
         if (trimmed.isEmpty) {
           _issues
@@ -90,9 +90,7 @@ class HttpIssueRepository implements IssueRepository {
         );
         final parsed = IssueHistoryPageModel.fromJson(res);
         final hydrated = parsed.items.map(_hydrateLocalPhoto).toList(growable: false);
-        for (final issue in hydrated) {
-          _upsertIssue(issue);
-        }
+        hydrated.forEach(_upsertIssue);
         return IssueHistoryPageModel(
           metrics: parsed.metrics,
           items: List.unmodifiable(hydrated),
@@ -127,10 +125,7 @@ class HttpIssueRepository implements IssueRepository {
         if (entries is! List<dynamic>) {
           throw const FormatException('Missing entries in issue history.');
         }
-        return entries
-            .whereType<Map<String, dynamic>>()
-            .map(IssueStatusHistoryModel.fromJson)
-            .toList(growable: false);
+        return entries.whereType<Map<String, dynamic>>().map(IssueStatusHistoryModel.fromJson).toList(growable: false);
       });
 
   @override
@@ -175,6 +170,38 @@ class HttpIssueRepository implements IssueRepository {
       });
 
   @override
+  Future<IssueModel> updateIssue({
+    required String id,
+    String? title,
+    String? description,
+    String? campusId,
+    String? sectorId,
+    String? locationLabel,
+  }) =>
+      _guard(() async {
+        final res = await _http.patchJson(
+          ApiEndpoints.issueById(id),
+          body: <String, dynamic>{
+            if (title != null) 'title': title.trim(),
+            if (description != null) 'description': description.trim(),
+            if (campusId != null) 'campusId': campusId.trim(),
+            if (sectorId != null) 'sectorId': sectorId.trim(),
+          },
+          authenticated: true,
+        );
+        final updated = _hydrateLocalPhoto(IssueModel.fromJson(res));
+        _upsertIssue(updated);
+        return updated;
+      });
+
+  @override
+  Future<void> deleteIssue(String id) => _guard(() async {
+        await _http.deleteVoid(ApiEndpoints.issueById(id), authenticated: true);
+        _issues.removeWhere((e) => e.id == id);
+        _comments.remove(id);
+      });
+
+  @override
   Future<List<CampusModel>> fetchCampuses() =>
       _fetchPagedList(ApiEndpoints.campuses, CampusModel.fromJson);
 
@@ -211,25 +238,7 @@ class HttpIssueRepository implements IssueRepository {
 
   void _updateVote(String id, {required bool upvote}) {
     final i = _issues.indexWhere((e) => e.id == id);
-    if (i == -1) return;
-    final it = _issues[i];
-    _issues[i] = upvote
-        ? (it.userUpvoted
-            ? it.copyWith(upvotes: it.upvotes - 1, userUpvoted: false)
-            : it.copyWith(
-                upvotes: it.upvotes + 1,
-                userUpvoted: true,
-                downvotes: it.userDownvoted ? it.downvotes - 1 : it.downvotes,
-                userDownvoted: false,
-              ))
-        : (it.userDownvoted
-            ? it.copyWith(downvotes: it.downvotes - 1, userDownvoted: false)
-            : it.copyWith(
-                downvotes: it.downvotes + 1,
-                userDownvoted: true,
-                upvotes: it.userUpvoted ? it.upvotes - 1 : it.upvotes,
-                userUpvoted: false,
-              ));
+    if (i != -1) _issues[i] = applyLocalVoteToggle(_issues[i], upvote: upvote);
   }
 
   @override
@@ -253,11 +262,9 @@ class HttpIssueRepository implements IssueRepository {
     final idx = _issues.indexWhere((e) => e.id == issue.id);
     if (idx >= 0) {
       _issues[idx] = issue;
-    } else if (insertAtTop) {
-      _issues.insert(0, issue);
-    } else {
-      _issues.add(issue);
+      return;
     }
+    insertAtTop ? _issues.insert(0, issue) : _issues.add(issue);
   }
 
   Future<T> _guard<T>(Future<T> Function() action) async {

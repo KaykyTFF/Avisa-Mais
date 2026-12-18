@@ -31,6 +31,15 @@ abstract interface class IssueRepository {
     String? description,
     String? imageUrl,
   });
+  Future<IssueModel> updateIssue({
+    required String id,
+    String? title,
+    String? description,
+    String? campusId,
+    String? sectorId,
+    String? locationLabel,
+  });
+  Future<void> deleteIssue(String id);
   Future<List<CampusModel>> fetchCampuses();
   Future<List<SectorModel>> fetchSectors(String campusId);
   Future<String?> pickIssuePhoto({required bool fromCamera});
