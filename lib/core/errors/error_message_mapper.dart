@@ -83,6 +83,10 @@ abstract final class ErrorMessageMapper {
         'O conteúdo solicitado não foi encontrado.',
       'MEDIA_PICK_ERROR' =>
         'Não foi possível selecionar a imagem. Verifique as permissões e tente novamente.',
+      'INVALID_IMAGE_FILE' =>
+        'Formato de imagem inválido. Escolha um arquivo PNG, JPG ou WEBP.',
+      'PAYLOAD_TOO_LARGE' =>
+        'A imagem selecionada excede o limite máximo permitido de 5 MB.',
       'RESOURCE_CONFLICT' || 'CONFLICT' =>
         'Já existe um registro com os dados informados.',
       'TOO_MANY_REQUESTS' =>

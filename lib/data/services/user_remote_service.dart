@@ -2,6 +2,7 @@ import '../../core/network/api_endpoints.dart';
 import '../models/campus_model.dart';
 import '../models/user_model.dart';
 import 'api_client_service.dart';
+import 'media_upload_service.dart';
 import 'profile_photo_service.dart';
 
 /// Serviço HTTP e de mídia dedicado ao perfil (`/api/v1/users/me`) e campi (`/api/v1/campuses`).
@@ -72,8 +73,12 @@ class UserRemoteService {
         fromCamera ? PhotoPickSource.camera : PhotoPickSource.gallery;
     final dataUri = await _photoService.pickPhotoDataUri(source);
     if (dataUri == null) return null;
-    await _photoService.saveLocalAvatar(currentUser.id, dataUri);
-    return currentUser.copyWith(avatarUrl: dataUri);
+    final uploadedUrl = await MediaUploadService.uploadImageDataUri(
+      apiClient: _http,
+      endpoint: ApiEndpoints.uploadAvatarImage,
+      dataUriOrUrl: dataUri,
+    );
+    return patchCurrentUser(avatarUrl: uploadedUrl);
   }
 
   Future<UserModel> clearAvatar(UserModel currentUser) async {

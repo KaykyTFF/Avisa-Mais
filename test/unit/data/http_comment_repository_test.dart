@@ -62,6 +62,16 @@ class _FakeChatApiClient implements ApiClientService {
   }
 
   @override
+  Future<Map<String, dynamic>> postMultipart(
+    String path, {
+    required String fieldName,
+    required List<int> bytes,
+    required String filename,
+    bool authenticated = true,
+  }) async =>
+      const {};
+
+  @override
   void dispose() {}
 }
 

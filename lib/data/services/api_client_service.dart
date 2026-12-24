@@ -8,6 +8,7 @@ import '../../core/errors/app_exception.dart';
 import '../../core/logging/app_logger.dart';
 import '../../core/network/api_endpoints.dart';
 import '../models/auth_tokens_model.dart';
+import 'api_response_parser.dart';
 import 'secure_storage_service.dart';
 
 /// Contrato do cliente HTTP centralizado para comunicação com a `avisa-mais-api`.
@@ -37,6 +38,13 @@ abstract interface class ApiClientService {
     bool authenticated = true,
   });
   Future<void> deleteVoid(String path, {bool authenticated = true});
+  Future<Map<String, dynamic>> postMultipart(
+    String path, {
+    required String fieldName,
+    required List<int> bytes,
+    required String filename,
+    bool authenticated = true,
+  });
   void dispose();
 }
 
@@ -105,12 +113,52 @@ class HttpApiClientService implements ApiClientService {
     await _sendJson(method: 'DELETE', path: path, authenticated: authenticated);
   }
 
+  @override
+  Future<Map<String, dynamic>> postMultipart(
+    String path, {
+    required String fieldName,
+    required List<int> bytes,
+    required String filename,
+    bool authenticated = true,
+  }) =>
+      _sendWithAuth(
+        path: path,
+        authenticated: authenticated,
+        execute: (token) => executeMultipartUpload(
+          client: _client,
+          path: path,
+          fieldName: fieldName,
+          bytes: bytes,
+          filename: filename,
+          timeout: _timeout,
+          baseUrlOverride: _baseUrl,
+          accessToken: token,
+        ),
+      );
+
   Future<Map<String, dynamic>> _sendJson({
     required String method,
     required String path,
     Map<String, String>? queryParameters,
     Map<String, dynamic>? body,
     required bool authenticated,
+  }) =>
+      _sendWithAuth(
+        path: path,
+        authenticated: authenticated,
+        execute: (token) => _executeHttp(
+          method: method,
+          path: path,
+          queryParameters: queryParameters,
+          body: body,
+          accessToken: token,
+        ),
+      );
+
+  Future<Map<String, dynamic>> _sendWithAuth({
+    required String path,
+    required bool authenticated,
+    required Future<http.Response> Function(String? accessToken) execute,
   }) async {
     String? accessToken;
     String? refreshToken;
@@ -125,29 +173,17 @@ class HttpApiClientService implements ApiClientService {
       refreshToken = tokens.refreshToken;
     }
 
-    var response = await _executeHttp(
-      method: method,
-      path: path,
-      queryParameters: queryParameters,
-      body: body,
-      accessToken: accessToken,
-    );
+    var response = await execute(accessToken);
 
     if (authenticated &&
         response.statusCode == 401 &&
         refreshToken != null &&
         path != ApiEndpoints.authRefresh) {
       final refreshed = await _refreshTokensSingleFlight(refreshToken);
-      response = await _executeHttp(
-        method: method,
-        path: path,
-        queryParameters: queryParameters,
-        body: body,
-        accessToken: refreshed.accessToken,
-      );
+      response = await execute(refreshed.accessToken);
     }
 
-    return _parseResponse(response);
+    return parseApiResponse(response);
   }
 
   Future<http.Response> _executeHttp({
@@ -212,7 +248,7 @@ class HttpApiClientService implements ApiClientService {
         path: ApiEndpoints.authRefresh,
         body: <String, dynamic>{'refreshToken': refreshToken},
       );
-      final newTokens = AuthTokensModel.fromJson(_parseResponse(response));
+      final newTokens = AuthTokensModel.fromJson(parseApiResponse(response));
       await _storage.saveTokens(newTokens);
       return newTokens;
     } on AppException catch (error) {
@@ -224,37 +260,6 @@ class HttpApiClientService implements ApiClientService {
     } catch (error) {
       throw AppException.fromError(error);
     }
-  }
-
-  Map<String, dynamic> _parseResponse(http.Response response) {
-    final rawText = utf8.decode(response.bodyBytes).trim();
-    if (response.statusCode >= 200 && response.statusCode < 300) {
-      if (response.statusCode == 204 || rawText.isEmpty) {
-        return const <String, dynamic>{};
-      }
-      final decoded = jsonDecode(rawText);
-      if (decoded is Map<String, dynamic>) return decoded;
-      throw const FormatException('Expected JSON object from server.');
-    }
-
-    if (rawText.isNotEmpty) {
-      try {
-        final decoded = jsonDecode(rawText);
-        if (decoded is Map<String, dynamic>) {
-          throw AppException.fromApiJson(
-            decoded,
-            fallbackStatusCode: response.statusCode,
-          );
-        }
-      } on AppException {
-        rethrow;
-      } catch (_) {}
-    }
-
-    throw AppException.fromApiJson(
-      const <String, dynamic>{},
-      fallbackStatusCode: response.statusCode,
-    );
   }
 
   @override

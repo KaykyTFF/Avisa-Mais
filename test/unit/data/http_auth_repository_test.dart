@@ -252,6 +252,10 @@ void main() {
       final photoService = InMemoryProfilePhotoService()
         ..nextPickedDataUri = dataUri;
 
+      const uploadedAvatarUrl =
+          'http://localhost:9000/avisa-mais-media/avatars/2026/12/u-photo.png';
+      String? savedAvatarUrl;
+
       final mockClient = MockClient((request) async {
         if (request.url.path == ApiEndpoints.authLogin) {
           return _jsonResponse(
@@ -271,16 +275,35 @@ void main() {
             200,
           );
         }
+        if (request.url.path == ApiEndpoints.uploadAvatarImage &&
+            request.method == 'POST') {
+          expect(request.headers['Authorization'], equals('Bearer jwt-a'));
+          return _jsonResponse(
+            {
+              'url': uploadedAvatarUrl,
+              'key': 'avatars/2026/12/u-photo.png',
+              'contentType': 'image/png',
+              'sizeBytes': pngHeader.length,
+              'width': 1,
+              'height': 1,
+            },
+            201,
+          );
+        }
         if (request.url.path == ApiEndpoints.currentUser &&
             request.method == 'PATCH') {
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          if (body.containsKey('avatarUrl')) {
+            savedAvatarUrl = body['avatarUrl'] as String?;
+          }
           return _jsonResponse(
             {
               'id': 'u-photo',
-              'name': 'Josimar Filho',
+              'name': body['name'] ?? 'Josimar Filho',
               'email': 'josimar@ifpi.edu.br',
               'matricula': '20261111',
               'campus': 'Campus Teresina Central',
-              'avatarUrl': null,
+              'avatarUrl': savedAvatarUrl,
             },
             200,
           );
@@ -301,13 +324,13 @@ void main() {
 
       await repo.login('josimar@ifpi.edu.br', 'StrongPass#2026');
       final picked = await repo.pickProfilePhoto(fromCamera: false);
-      expect(picked?.avatarUrl, equals(dataUri));
+      expect(picked?.avatarUrl, equals(uploadedAvatarUrl));
 
-      // Editing name keeps local photo intact
+      // Editing name keeps uploaded MinIO/S3 photo intact
       final renamed = await repo.updateProfile(name: 'Josimar Filho');
-      expect(renamed.avatarUrl, equals(dataUri));
+      expect(renamed.avatarUrl, equals(uploadedAvatarUrl));
 
-      // Removing photo clears both local cache and currentUser.avatarUrl
+      // Removing photo clears avatarUrl on backend and currentUser
       final cleared = await repo.removeProfilePhoto();
       expect(cleared.avatarUrl, isNull);
       apiClient.dispose();

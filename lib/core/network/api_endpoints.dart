@@ -43,4 +43,8 @@ abstract final class ApiEndpoints {
       '$apiPrefix/issues/$issueId/comments';
   static String issueCommentById(String issueId, String commentId) =>
       '$apiPrefix/issues/$issueId/comments/$commentId';
+
+  // Uploads (MinIO / S3)
+  static const String uploadIssueImage = '$apiPrefix/uploads/issues';
+  static const String uploadAvatarImage = '$apiPrefix/uploads/avatars';
 }

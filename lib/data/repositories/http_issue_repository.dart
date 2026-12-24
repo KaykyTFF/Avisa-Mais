@@ -7,6 +7,7 @@ import '../models/issue_model.dart';
 import '../models/sector_model.dart';
 import '../services/api_client_service.dart';
 import '../services/issue_photo_service.dart';
+import '../services/media_upload_service.dart';
 import '../services/profile_photo_service.dart';
 import 'issue_repository.dart';
 import 'issue_vote_toggle_helper.dart';
@@ -145,8 +146,13 @@ class HttpIssueRepository implements IssueRepository {
   }) =>
       _guard(() async {
         final trimmedImg = imageUrl?.trim();
-        final isRemote = trimmedImg != null &&
-            (trimmedImg.startsWith('http://') || trimmedImg.startsWith('https://'));
+        final resolvedImageUrl = (trimmedImg != null && trimmedImg.isNotEmpty)
+            ? await MediaUploadService.uploadImageDataUri(
+                apiClient: _http,
+                endpoint: ApiEndpoints.uploadIssueImage,
+                dataUriOrUrl: trimmedImg,
+              )
+            : null;
         final res = await _http.postJson(
           ApiEndpoints.issues,
           body: <String, dynamic>{
@@ -154,17 +160,11 @@ class HttpIssueRepository implements IssueRepository {
             'campusId': campusId.trim(),
             'sectorId': sectorId.trim(),
             'description': (description ?? '').trim(),
-            if (isRemote) 'imageUrl': trimmedImg,
+            'imageUrl': ?resolvedImageUrl,
           },
           authenticated: true,
         );
-        var created = IssueModel.fromJson(res);
-        if (trimmedImg != null && trimmedImg.isNotEmpty && !isRemote) {
-          _photoService.saveLocalPhoto(created.id, trimmedImg);
-          created = created.copyWith(imageUrl: trimmedImg);
-        } else {
-          created = _hydrateLocalPhoto(created);
-        }
+        final created = _hydrateLocalPhoto(IssueModel.fromJson(res));
         _upsertIssue(created, insertAtTop: true);
         return created;
       });

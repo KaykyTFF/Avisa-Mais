@@ -56,6 +56,16 @@ class _FakeStatusApiClient implements ApiClientService {
   Future<void> deleteVoid(String path, {bool authenticated = true}) async {}
 
   @override
+  Future<Map<String, dynamic>> postMultipart(
+    String path, {
+    required String fieldName,
+    required List<int> bytes,
+    required String filename,
+    bool authenticated = true,
+  }) async =>
+      const {};
+
+  @override
   void dispose() {}
 }
 

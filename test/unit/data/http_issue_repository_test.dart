@@ -18,6 +18,9 @@ class _FakeApiClient implements ApiClientService {
   Map<String, dynamic> patchResponse = const {};
   String? lastDeletePath;
   bool? lastDeleteAuth;
+  String? lastMultipartPath;
+  String? lastMultipartFilename;
+  Map<String, dynamic> multipartResponse = const {};
 
   @override
   Future<Map<String, dynamic>> getJson(
@@ -76,13 +79,26 @@ class _FakeApiClient implements ApiClientService {
   }
 
   @override
+  Future<Map<String, dynamic>> postMultipart(
+    String path, {
+    required String fieldName,
+    required List<int> bytes,
+    required String filename,
+    bool authenticated = true,
+  }) async {
+    lastMultipartPath = path;
+    lastMultipartFilename = filename;
+    return multipartResponse;
+  }
+
+  @override
   void dispose() {}
 }
 
 void main() {
   group('HttpIssueRepository', () {
     test(
-      'creates issue via API, caches local data URI photo, and hydrates detail',
+      'uploads picked issue photo to MinIO/S3, creates issue with URL, and hydrates detail',
       () async {
         final api = _FakeApiClient();
         final photoService = InMemoryIssuePhotoService(
@@ -92,6 +108,17 @@ void main() {
           apiClient: api,
           photoService: photoService,
         );
+
+        const uploadedUrl =
+            'http://localhost:9000/avisa-mais-media/issues/2026/12/sample.png';
+        api.multipartResponse = const {
+          'url': uploadedUrl,
+          'key': 'issues/2026/12/sample.png',
+          'contentType': 'image/png',
+          'sizeBytes': 8,
+          'width': 1,
+          'height': 1,
+        };
 
         const apiIssueJson = <String, dynamic>{
           'id': 'issue-uuid-1',
@@ -110,7 +137,7 @@ void main() {
           'downvotes': 0,
           'userUpvoted': false,
           'userDownvoted': false,
-          'imageUrl': null,
+          'imageUrl': uploadedUrl,
           'createdAt': '2026-12-06T03:00:00Z',
           'updatedAt': '2026-12-06T03:00:00Z',
         };
@@ -132,21 +159,23 @@ void main() {
           imageUrl: pickedPhoto,
         );
 
+        expect(api.lastMultipartPath, equals(ApiEndpoints.uploadIssueImage));
+        expect(api.lastMultipartFilename, equals('upload.png'));
         expect(api.lastPostPath, equals(ApiEndpoints.issues));
         expect(api.lastPostAuth, isTrue);
-        expect(api.lastPostBody?.containsKey('imageUrl'), isFalse);
+        expect(api.lastPostBody?['imageUrl'], equals(uploadedUrl));
         expect(created.id, equals('issue-uuid-1'));
         expect(created.status, equals('Pendente'));
-        expect(created.imageUrl, equals(pickedPhoto));
+        expect(created.imageUrl, equals(uploadedUrl));
 
         final detail = await repo.fetchIssueById('issue-uuid-1');
         expect(detail, isNotNull);
-        expect(detail!.imageUrl, equals(pickedPhoto));
+        expect(detail!.imageUrl, equals(uploadedUrl));
         expect(detail.authorName, equals('Maria Silva'));
 
         final feed = await repo.fetchIssues();
         expect(feed, hasLength(1));
-        expect(feed.first.imageUrl, equals(pickedPhoto));
+        expect(feed.first.imageUrl, equals(uploadedUrl));
       },
     );
 
