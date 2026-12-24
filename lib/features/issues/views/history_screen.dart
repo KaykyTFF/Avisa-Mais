@@ -159,8 +159,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 onPlusTap: _openCreateIssue,
                 onProfileTap: () => Navigator.of(context)
                     .pushReplacementNamed(AppRoutes.profile),
-                onSettingsTap: () => Navigator.of(context)
-                    .pushReplacementNamed(AppRoutes.settings),
+                onNotificationsTap: () => Navigator.of(context)
+                    .pushReplacementNamed(AppRoutes.notifications),
               ),
             ),
         ],

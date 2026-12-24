@@ -254,16 +254,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               right: 0,
               bottom: 0,
               child: AppBottomNavBar(
-                currentTab: AppNavTab.settings,
+                currentTab: AppNavTab.profile,
                 onHomeTap: () => Navigator.of(context)
                     .pushNamedAndRemoveUntil(AppRoutes.home, (route) => false),
                 onHistoryTap: () => Navigator.of(context)
                     .pushReplacementNamed(AppRoutes.history),
                 onPlusTap: () =>
                     Navigator.of(context).pushNamed(AppRoutes.createIssue),
-                onProfileTap: () => Navigator.of(context)
-                    .pushReplacementNamed(AppRoutes.profile),
-                onSettingsTap: () {},
+                onProfileTap: () => Navigator.of(context).pop(),
+                onNotificationsTap: () => Navigator.of(context)
+                    .pushReplacementNamed(AppRoutes.notifications),
               ),
             ),
         ],

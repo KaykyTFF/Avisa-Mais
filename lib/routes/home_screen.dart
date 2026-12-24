@@ -8,8 +8,8 @@ import '../features/issues/views/create_issue_screen.dart';
 import '../features/issues/views/history_screen.dart';
 import '../features/issues/views/issue_detail_screen.dart';
 import '../features/issues/widgets/feed/issues_feed_view.dart';
+import '../features/notifications/views/notifications_screen.dart';
 import '../features/profile/views/profile_screen.dart';
-import '../features/settings/views/settings_screen.dart';
 import '../widgets/app_bottom_nav_bar.dart';
 import '../widgets/app_header_bar.dart';
 
@@ -35,6 +35,8 @@ class _HomeScreenState extends State<HomeScreen> {
   final _viewModel = AppDependencies.instance.issueViewModel;
   final _historyViewModel = AppDependencies.instance.historyViewModel;
   final _authViewModel = AppDependencies.instance.authViewModel;
+  final _notificationsViewModel =
+      AppDependencies.instance.notificationsViewModel;
 
   @override
   void initState() {
@@ -50,6 +52,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_authViewModel.isLoggedIn) {
       unawaited(_authViewModel.refreshProfile());
       unawaited(_authViewModel.loadCampuses());
+      unawaited(_notificationsViewModel.loadNotifications(silent: true));
     }
   }
 
@@ -75,6 +78,8 @@ class _HomeScreenState extends State<HomeScreen> {
     });
     if (tab == AppNavTab.history) {
       unawaited(_historyViewModel.loadHistory());
+    } else if (tab == AppNavTab.notifications && _authViewModel.isLoggedIn) {
+      unawaited(_notificationsViewModel.loadNotifications());
     }
   }
 
@@ -84,7 +89,7 @@ class _HomeScreenState extends State<HomeScreen> {
       AppNavTab.history => 1,
       AppNavTab.create => 2,
       AppNavTab.profile => 3,
-      AppNavTab.settings => 4,
+      AppNavTab.notifications => 4,
       AppNavTab.none => 0,
     };
   }
@@ -107,7 +112,10 @@ class _HomeScreenState extends State<HomeScreen> {
         backgroundColor: AppColors.backgroundLight,
         appBar: const AppHeaderBar(),
         body: ListenableBuilder(
-          listenable: _authViewModel,
+          listenable: Listenable.merge([
+            _authViewModel,
+            _notificationsViewModel,
+          ]),
           builder: (context, _) {
             final activeName = _authViewModel.currentUser?.name.trim() ?? '';
             final resolvedUserName =
@@ -154,9 +162,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         isEmbedded: true,
                         onBackToHome: () => _selectTab(AppNavTab.home),
                       ),
-                      SettingsScreen(
+                      NotificationsScreen(
                         isEmbedded: true,
                         onBackToHome: () => _selectTab(AppNavTab.home),
+                        onOpenIssue: (id) =>
+                            setState(() => _selectedIssueId = id),
                       ),
                     ],
                   ),
@@ -168,11 +178,14 @@ class _HomeScreenState extends State<HomeScreen> {
                     currentTab: _selectedIssueId != null
                         ? AppNavTab.none
                         : _currentTab,
+                    unreadNotificationsCount:
+                        _notificationsViewModel.unreadCount,
                     onHomeTap: () => _selectTab(AppNavTab.home),
                     onHistoryTap: () => _selectTab(AppNavTab.history),
                     onPlusTap: () => _selectTab(AppNavTab.create),
                     onProfileTap: () => _selectTab(AppNavTab.profile),
-                    onSettingsTap: () => _selectTab(AppNavTab.settings),
+                    onNotificationsTap: () =>
+                        _selectTab(AppNavTab.notifications),
                   ),
                 ),
               ],

@@ -6,7 +6,7 @@ enum AppNavTab {
   history,
   create,
   profile,
-  settings,
+  notifications,
   none,
 }
 
@@ -16,7 +16,8 @@ class AppBottomNavBar extends StatelessWidget {
   final VoidCallback? onHistoryTap;
   final VoidCallback onPlusTap;
   final VoidCallback onProfileTap;
-  final VoidCallback? onSettingsTap;
+  final VoidCallback? onNotificationsTap;
+  final int unreadNotificationsCount;
 
   const AppBottomNavBar({
     super.key,
@@ -25,7 +26,8 @@ class AppBottomNavBar extends StatelessWidget {
     this.onHistoryTap,
     required this.onPlusTap,
     required this.onProfileTap,
-    this.onSettingsTap,
+    this.onNotificationsTap,
+    this.unreadNotificationsCount = 0,
   });
 
   @override
@@ -92,7 +94,7 @@ class AppBottomNavBar extends StatelessWidget {
                 // Espaço central reservado para o botão + flutuante
                 const SizedBox(width: 64),
 
-                // Bloco da Direita (Perfil e Configurações)
+                // Bloco da Direita (Perfil e Notificações)
                 Expanded(
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -109,17 +111,56 @@ class AppBottomNavBar extends StatelessWidget {
                         ),
                         onPressed: onProfileTap,
                       ),
-                      // Ícone Configurações
+                      // Ícone Notificações (com contador de não lidas)
                       IconButton(
-                        tooltip: 'Configurações',
-                        icon: Icon(
-                          currentTab == AppNavTab.settings
-                              ? Icons.settings_rounded
-                              : Icons.settings_outlined,
-                          color: Colors.white,
-                          size: 28,
+                        tooltip: 'Notificações',
+                        icon: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Icon(
+                              currentTab == AppNavTab.notifications
+                                  ? Icons.notifications_rounded
+                                  : Icons.notifications_outlined,
+                              color: Colors.white,
+                              size: 28,
+                            ),
+                            if (unreadNotificationsCount > 0)
+                              Positioned(
+                                right: -4,
+                                top: -3,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4.5,
+                                    vertical: 1,
+                                  ),
+                                  constraints: const BoxConstraints(
+                                    minWidth: 16,
+                                    minHeight: 16,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.redAccent,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: AppColors.primaryYellow,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    unreadNotificationsCount > 9
+                                        ? '9+'
+                                        : '$unreadNotificationsCount',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
-                        onPressed: onSettingsTap,
+                        onPressed: onNotificationsTap,
                       ),
                     ],
                   ),

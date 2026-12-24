@@ -4,9 +4,11 @@ import '../../data/repositories/http_auth_repository.dart';
 import '../../data/repositories/http_comment_repository.dart';
 import '../../data/repositories/http_issue_repository.dart';
 import '../../data/repositories/http_issue_status_repository.dart';
+import '../../data/repositories/http_notification_repository.dart';
 import '../../data/repositories/http_vote_repository.dart';
 import '../../data/repositories/issue_repository.dart';
 import '../../data/repositories/issue_status_repository.dart';
+import '../../data/repositories/notification_repository.dart';
 import '../../data/repositories/vote_repository.dart';
 import '../../data/services/api_client_service.dart';
 import '../../data/services/issue_photo_service.dart';
@@ -17,6 +19,7 @@ import '../../features/issues/viewmodels/history_viewmodel.dart';
 import '../../features/issues/viewmodels/issue_chat_viewmodel.dart';
 import '../../features/issues/viewmodels/issue_status_viewmodel.dart';
 import '../../features/issues/viewmodels/issue_viewmodel.dart';
+import '../../features/notifications/viewmodels/notifications_viewmodel.dart';
 import '../config/app_env.dart';
 
 /// Composition Root centralizado do aplicativo Avisa Mais (A+ IFPI).
@@ -31,11 +34,13 @@ class AppDependencies {
   final IssueStatusRepository issueStatusRepository;
   final VoteRepository? voteRepository;
   final CommentRepository commentRepository;
+  final NotificationRepository notificationRepository;
   final AuthViewModel authViewModel;
   final IssueViewModel issueViewModel;
   final IssueStatusViewModel issueStatusViewModel;
   final HistoryViewModel historyViewModel;
   final IssueChatViewModel issueChatViewModel;
+  final NotificationsViewModel notificationsViewModel;
 
   AppDependencies._({
     required this.secureStorage,
@@ -45,11 +50,13 @@ class AppDependencies {
     required this.issueStatusRepository,
     required this.voteRepository,
     required this.commentRepository,
+    required this.notificationRepository,
     required this.authViewModel,
     required this.issueViewModel,
     required this.issueStatusViewModel,
     required this.historyViewModel,
     required this.issueChatViewModel,
+    required this.notificationsViewModel,
   });
 
   /// Cria um grafo isolado de dependências (ideal para bootstrap e testes).
@@ -61,6 +68,7 @@ class AppDependencies {
     IssueStatusRepository? issueStatusRepository,
     VoteRepository? voteRepository,
     CommentRepository? commentRepository,
+    NotificationRepository? notificationRepository,
     ProfilePhotoService? profilePhotoService,
     IssuePhotoService? issuePhotoService,
     bool useRemoteApi = true,
@@ -102,6 +110,11 @@ class AppDependencies {
             ? HttpIssueStatusRepository(apiClient: resolvedApiClient)
             : InMemoryIssueStatusRepository(issueRepository: resolvedIssueRepo));
 
+    final resolvedNotificationRepo = notificationRepository ??
+        (useRemoteApi
+            ? HttpNotificationRepository(apiClient: resolvedApiClient)
+            : InMemoryNotificationRepository());
+
     final issueVm = IssueViewModel(
       repository: resolvedIssueRepo,
       voteRepository: resolvedVoteRepo,
@@ -115,6 +128,7 @@ class AppDependencies {
       issueStatusRepository: resolvedStatusRepo,
       voteRepository: resolvedVoteRepo,
       commentRepository: resolvedCommentRepo,
+      notificationRepository: resolvedNotificationRepo,
       authViewModel: AuthViewModel(repository: resolvedAuthRepo),
       issueViewModel: issueVm,
       issueStatusViewModel: IssueStatusViewModel(
@@ -123,6 +137,9 @@ class AppDependencies {
       ),
       historyViewModel: HistoryViewModel(repository: resolvedIssueRepo),
       issueChatViewModel: IssueChatViewModel(repository: resolvedCommentRepo),
+      notificationsViewModel: NotificationsViewModel(
+        repository: resolvedNotificationRepo,
+      ),
     );
   }
 
@@ -148,6 +165,7 @@ class AppDependencies {
     _instance?.issueStatusViewModel.dispose();
     _instance?.historyViewModel.dispose();
     _instance?.issueChatViewModel.dispose();
+    _instance?.notificationsViewModel.dispose();
     _instance?.apiClient.dispose();
     _instance = null;
   }

@@ -168,25 +168,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: IconButton(
-                                    tooltip: 'Voltar',
-                                    icon: const Icon(
-                                      Icons.arrow_back_ios_new_rounded,
-                                      color: AppColors.textDark,
-                                      size: 22,
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    IconButton(
+                                      tooltip: 'Voltar',
+                                      icon: const Icon(
+                                        Icons.arrow_back_ios_new_rounded,
+                                        color: AppColors.textDark,
+                                        size: 22,
+                                      ),
+                                      splashRadius: 20,
+                                      onPressed: () {
+                                        if (widget.isEmbedded &&
+                                            widget.onBackToHome != null) {
+                                          widget.onBackToHome!();
+                                        } else {
+                                          Navigator.of(context).pop();
+                                        }
+                                      },
                                     ),
-                                    splashRadius: 20,
-                                    onPressed: () {
-                                      if (widget.isEmbedded &&
-                                          widget.onBackToHome != null) {
-                                        widget.onBackToHome!();
-                                      } else {
-                                        Navigator.of(context).pop();
-                                      }
-                                    },
-                                  ),
+                                    IconButton(
+                                      tooltip: 'Configurações',
+                                      icon: const Icon(
+                                        Icons.settings_outlined,
+                                        color: AppColors.textDark,
+                                        size: 24,
+                                      ),
+                                      splashRadius: 22,
+                                      onPressed: () => Navigator.of(context)
+                                          .pushNamed(AppRoutes.settings),
+                                    ),
+                                  ],
                                 ),
                                 const SizedBox(height: 54),
                                 ProfileIdentityHeader(
@@ -202,6 +216,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   listenable: _issueViewModel,
                                   builder: (context, _) => ProfileStatsCard(
                                     registeredCount: _issueViewModel.totalCount,
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                                OutlinedButton.icon(
+                                  onPressed: () => Navigator.of(context)
+                                      .pushNamed(AppRoutes.settings),
+                                  icon: const Icon(
+                                    Icons.settings_outlined,
+                                    color: AppColors.textDark,
+                                    size: 20,
+                                  ),
+                                  label: const Text(
+                                    'Configurações',
+                                    style: TextStyle(
+                                      color: AppColors.textDark,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  style: OutlinedButton.styleFrom(
+                                    side: BorderSide(
+                                      color: Colors.grey.shade300,
+                                    ),
+                                    backgroundColor: AppColors.inputBackground,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(18),
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 14,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -238,8 +282,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     onPlusTap: () =>
                         Navigator.of(context).pushNamed(AppRoutes.createIssue),
                     onProfileTap: () {},
-                    onSettingsTap: () =>
-                        Navigator.of(context).pushNamed(AppRoutes.settings),
+                    onNotificationsTap: () => Navigator.of(context)
+                        .pushReplacementNamed(AppRoutes.notifications),
                   ),
                 ),
             ],

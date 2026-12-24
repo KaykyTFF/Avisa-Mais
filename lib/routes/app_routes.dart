@@ -10,5 +10,6 @@ abstract final class AppRoutes {
   static const String createIssue = '/create-issue';
   static const String profile = '/profile';
   static const String history = '/history';
+  static const String notifications = '/notifications';
   static const String settings = '/settings';
 }

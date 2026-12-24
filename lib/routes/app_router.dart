@@ -7,6 +7,7 @@ import '../features/auth/views/register_verify_screen.dart';
 import '../features/auth/views/reset_password_screen.dart';
 import '../features/auth/views/splash_screen.dart';
 import '../features/issues/views/issue_detail_screen.dart';
+import '../features/settings/views/settings_screen.dart';
 import '../widgets/app_bottom_nav_bar.dart';
 import 'app_routes.dart';
 import 'home_screen.dart';
@@ -58,11 +59,13 @@ abstract final class AppRouter {
           const HomeScreen(initialTab: AppNavTab.history),
           settings,
         );
-      case AppRoutes.settings:
+      case AppRoutes.notifications:
         return _buildRoute(
-          const HomeScreen(initialTab: AppNavTab.settings),
+          const HomeScreen(initialTab: AppNavTab.notifications),
           settings,
         );
+      case AppRoutes.settings:
+        return _buildRoute(const SettingsScreen(), settings);
       case AppRoutes.registerVerify:
         return _buildRegisterVerifyRoute(settings);
       case AppRoutes.issueDetail:

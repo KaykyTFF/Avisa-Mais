@@ -47,4 +47,10 @@ abstract final class ApiEndpoints {
   // Uploads (MinIO / S3)
   static const String uploadIssueImage = '$apiPrefix/uploads/issues';
   static const String uploadAvatarImage = '$apiPrefix/uploads/avatars';
+
+  // Notifications
+  static const String notifications = '$apiPrefix/notifications';
+  static const String notificationsReadAll = '$apiPrefix/notifications/read-all';
+  static String notificationRead(String notificationId) =>
+      '$apiPrefix/notifications/$notificationId/read';
 }
