@@ -24,7 +24,7 @@ class NotificationTileCard extends StatelessWidget {
       'NEW_COMMENT' => (
           Icons.chat_bubble_outline_rounded,
           AppColors.primaryYellowDark,
-          const Color(0xFFFEF3C7),
+          AppColors.primaryYellowSoft,
         ),
       'NEW_UPVOTE' => (
           Icons.thumb_up_alt_outlined,
@@ -59,7 +59,7 @@ class NotificationTileCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
-        color: unread ? const Color(0xFFFFFBEB) : Colors.white,
+        color: unread ? AppColors.primaryYellowTint : Colors.white,
         borderRadius: BorderRadius.circular(20),
         child: InkWell(
           borderRadius: BorderRadius.circular(20),

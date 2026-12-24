@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_colors.dart';
 import '../../../../widgets/app_primary_button.dart';
 import '../../../../widgets/app_text_field.dart';
 import '../otp_code_input.dart';
@@ -113,7 +114,7 @@ class ResetPasswordConfirmStep extends StatelessWidget {
               child: const Text(
                 'Reenviar código',
                 style: TextStyle(
-                  color: Color(0xFF8B6B00),
+                  color: AppColors.textYellowLink,
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
                 ),

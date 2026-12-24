@@ -227,7 +227,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                     child: const Text(
                       'Entrar',
                       style: TextStyle(
-                        color: Color(0xFF8B6B00),
+                        color: AppColors.textYellowLink,
                         fontSize: 13.5,
                         fontWeight: FontWeight.w800,
                       ),

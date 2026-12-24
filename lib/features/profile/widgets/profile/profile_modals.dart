@@ -165,7 +165,7 @@ void showChangeProfilePhotoModal({
             const SizedBox(height: 14),
             ListTile(
               leading: const CircleAvatar(
-                backgroundColor: Color(0xFFFEF3C7),
+                backgroundColor: AppColors.primaryYellowSoft,
                 child: Icon(
                   Icons.photo_library_rounded,
                   color: AppColors.primaryYellowDark,
@@ -186,7 +186,7 @@ void showChangeProfilePhotoModal({
             ),
             ListTile(
               leading: const CircleAvatar(
-                backgroundColor: Color(0xFFFEF3C7),
+                backgroundColor: AppColors.primaryYellowSoft,
                 child: Icon(
                   Icons.camera_alt_rounded,
                   color: AppColors.primaryYellowDark,
@@ -203,7 +203,7 @@ void showChangeProfilePhotoModal({
             ),
             ListTile(
               leading: const CircleAvatar(
-                backgroundColor: Color(0xFFFEF3C7),
+                backgroundColor: AppColors.primaryYellowSoft,
                 child: Icon(
                   Icons.link_rounded,
                   color: AppColors.primaryYellowDark,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_colors.dart';
 import '../../../../widgets/app_primary_button.dart';
 import '../../../../widgets/app_text_field.dart';
 import '../social_auth_buttons.dart';
@@ -103,7 +104,7 @@ class LoginForm extends StatelessWidget {
               child: const Text(
                 'Esqueceu sua senha?',
                 style: TextStyle(
-                  color: Color(0xFF8B6B00),
+                  color: AppColors.textYellowLink,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
@@ -176,7 +177,7 @@ class LoginForm extends StatelessWidget {
                 child: const Text(
                   'Cadastre-se',
                   style: TextStyle(
-                    color: Color(0xFF8B6B00),
+                    color: AppColors.textYellowLink,
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
                   ),

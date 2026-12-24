@@ -40,7 +40,7 @@ class AppPrimaryButton extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                Color(0xFFF3C724),
+                AppColors.primaryYellowLight,
                 AppColors.primaryYellow,
               ],
             ))

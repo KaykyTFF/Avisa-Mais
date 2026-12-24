@@ -176,7 +176,7 @@ class _RegisterVerifyScreenState extends State<RegisterVerifyScreen> {
                     child: const Text(
                       'Reenviar código',
                       style: TextStyle(
-                        color: Color(0xFF8B6B00),
+                        color: AppColors.textYellowLink,
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
                       ),

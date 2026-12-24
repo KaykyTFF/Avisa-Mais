@@ -16,8 +16,8 @@ class HistoryEmptyState extends StatelessWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFEF3C7).withValues(alpha: 0.6),
+              decoration: const BoxDecoration(
+                color: AppColors.primaryYellowSoft,
                 shape: BoxShape.circle,
               ),
               child: const Icon(

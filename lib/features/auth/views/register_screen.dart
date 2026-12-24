@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/di/app_dependencies.dart';
 import '../../../core/errors/error_feedback.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../routes/app_router.dart';
 import '../../../routes/app_routes.dart';
 import '../../../widgets/app_primary_button.dart';
@@ -167,7 +168,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     child: const Text(
                       'Entrar',
                       style: TextStyle(
-                        color: Color(0xFF8B6B00),
+                        color: AppColors.textYellowLink,
                         fontSize: 13.5,
                         fontWeight: FontWeight.w800,
                       ),

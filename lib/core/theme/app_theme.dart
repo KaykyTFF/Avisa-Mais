@@ -12,8 +12,18 @@ abstract final class AppTheme {
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.primaryYellow,
         primary: AppColors.primaryYellow,
+        primaryContainer: AppColors.primaryYellowSoft,
+        secondary: AppColors.accentGold,
         surface: AppColors.backgroundLight,
         error: AppColors.error,
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: AppColors.primaryYellow,
+      ),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: AppColors.primaryYellowDark,
+        selectionColor: AppColors.primaryYellow.withValues(alpha: 0.30),
+        selectionHandleColor: AppColors.primaryYellow,
       ),
     );
   }

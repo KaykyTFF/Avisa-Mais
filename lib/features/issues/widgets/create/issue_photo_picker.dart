@@ -43,7 +43,7 @@ class IssuePhotoPicker extends StatelessWidget {
               const SizedBox(height: 18),
               ListTile(
                 leading: const CircleAvatar(
-                  backgroundColor: Color(0xFFFEF3C7),
+                  backgroundColor: AppColors.primaryYellowSoft,
                   child: Icon(
                     Icons.camera_alt_rounded,
                     color: AppColors.primaryYellowDark,
@@ -60,7 +60,7 @@ class IssuePhotoPicker extends StatelessWidget {
               ),
               ListTile(
                 leading: const CircleAvatar(
-                  backgroundColor: Color(0xFFFEF3C7),
+                  backgroundColor: AppColors.primaryYellowSoft,
                   child: Icon(
                     Icons.photo_library_rounded,
                     color: AppColors.primaryYellowDark,
@@ -107,7 +107,7 @@ class IssuePhotoPicker extends StatelessWidget {
       child: Container(
         height: 175,
         decoration: BoxDecoration(
-          color: _hasImage ? const Color(0xFFFEF9C3) : const Color(0xFFEFEFEF),
+          color: _hasImage ? AppColors.primaryYellowSoft : const Color(0xFFEFEFEF),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: _hasImage ? AppColors.primaryYellow : Colors.grey.shade300,

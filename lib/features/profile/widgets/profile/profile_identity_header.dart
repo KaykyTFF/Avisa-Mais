@@ -104,7 +104,7 @@ class _ProfileInfoBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: const Color(0xFFFEF3C7),
+        color: AppColors.primaryYellowSoft,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(

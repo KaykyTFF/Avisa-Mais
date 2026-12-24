@@ -35,8 +35,8 @@ class IssueChatBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bgColor = comment.isOfficial
-        ? const Color(0xFFFEF9C3)
-        : (isMine ? const Color(0xFFFFFBEB) : const Color(0xFFF9FAFB));
+        ? AppColors.primaryYellowSoft
+        : (isMine ? AppColors.primaryYellowTint : const Color(0xFFF9FAFB));
     final borderColor = comment.isOfficial
         ? AppColors.primaryYellow
         : (isMine

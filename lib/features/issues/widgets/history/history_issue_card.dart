@@ -76,7 +76,7 @@ class HistoryIssueCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFEF3C7),
+                        color: AppColors.primaryYellowSoft,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: const Icon(
