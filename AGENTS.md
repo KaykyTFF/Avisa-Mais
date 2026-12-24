@@ -15,8 +15,8 @@
 
 - **Arquitetura implementada:** estrutura **Feature-First + MVVM** (`lib/features/`, `lib/core/`, `lib/data/`, `lib/routes/`, `lib/widgets/`), Composition Root (`AppDependencies`), `ViewState<T>`, `SafeChangeNotifier`, `AppException`/`ErrorMessageMapper`/`ErrorFeedback`, `AppLogger`, `AppEnv` e `AppRouter`.
 - **Guardrails implementados e testados:** regras estáticas em `analysis_options.yaml` e verificações arquiteturais em `test/architecture/guardrails_test.dart` (limites universais de 300/250 linhas, isolamento entre features, proibição de `lib/screens/` e `lib/viewmodels/`, DI explícita, armazenamento seguro e logging).
-- **Funcionalidades implementadas:** autenticação e sessão HTTP integradas à `avisa-mais-api` (`/api/v1/auth/*` com OTP de 6 dígitos, rotação automática de refresh token em `ApiClientService` e armazenamento seguro via `SecureStorageService`), sincronização reativa de perfil e senha em `/api/v1/users/me` + `/api/v1/campuses`, além das telas e fluxos locais de ocorrências (feed, criação, histórico, detalhes), votação e comentários em memória.
-- **Integrações externas e recursos pendentes:** repositórios HTTP de ocorrências substituindo `InMemoryIssueRepository` (`/api/v1/issues`), paginação remota, upload real de imagens, notificações push e módulo de denúncias.
+- **Funcionalidades implementadas e integradas via HTTP à `avisa-mais-api`:** autenticação e sessão (`/api/v1/auth/*` com OTP de 6 dígitos, rotação automática de refresh token em `ApiClientService` e armazenamento seguro via `SecureStorageService`), perfil e senha (`/api/v1/users/me` + `/api/v1/campuses`), ocorrências completas (`/api/v1/issues` — feed, criação com catálogo dinâmico, detalhes, edição, soft delete e histórico agregado `/api/v1/issues/history` + linha do tempo), alteração de status RBAC (`PATCH /api/v1/issues/{id}/status` com reabertura justificada para `STAFF`/`ADMIN`), votação idempotente otimista com rollback (`PUT`/`DELETE /api/v1/issues/{id}/vote`), chat real de comentários (`GET`/`POST`/`DELETE /api/v1/issues/{id}/comments` com atualização periódica) e upload multipart real no MinIO/S3 (`POST /api/v1/uploads/issues` e `/api/v1/uploads/avatars`).
+- **Recursos pendentes:** paginação sob demanda/scroll infinito na UI, notificações push reais e módulo de denúncias.
 
 ---
 
@@ -53,8 +53,8 @@ lib/
 │       └── app_theme.dart          # ThemeData Material 3 centralizado
 ├── data/                           # Camada de dados compartilhada e entidades de domínio/API
 │   ├── models/                     # Modelos imutáveis únicos (*_model.dart) com fromJson / toJson / copyWith
-│   ├── repositories/               # Interfaces + implementações (fonte única da verdade)
-│   └── services/                   # SecureStorageService e futuros clientes HTTP/Upload
+│   ├── repositories/               # Interfaces + implementações HTTP reais (e InMemory para testes/offline)
+│   └── services/                   # SecureStorageService, ApiClientService (JSON + multipart), MediaUploadService, UserRemoteService e PhotoServices
 ├── features/                       # Módulos organizados por funcionalidade (Feature-First MVVM)
 │   ├── auth/                       # views/, viewmodels/, widgets/ (auth_scaffold, otp_code_input, social_auth_buttons + login/, register/)
 │   ├── issues/                     # views/, viewmodels/, widgets/ (issue_card + feed/, create/, history/, detail/)
@@ -76,15 +76,25 @@ lib/
         │   ├── history_screen.dart
         │   └── issue_detail_screen.dart
         ├── viewmodels/
-        │   └── issue_viewmodel.dart
+        │   ├── issue_viewmodel.dart
+        │   ├── issue_catalog_loader.dart
+        │   ├── issue_vote_sync.dart
+        │   ├── history_viewmodel.dart
+        │   ├── issue_chat_viewmodel.dart
+        │   └── issue_status_viewmodel.dart
         └── widgets/
             ├── issue_card.dart              # Compartilhado dentro da feature `issues`
+            ├── issue_image_view.dart        # Compartilhado dentro da feature `issues`
             ├── feed/                        # Exclusivos do feed principal
             │   └── issues_feed_view.dart
             ├── detail/                      # Exclusivos da tela de detalhes
             │   ├── issue_detail_header.dart
             │   ├── issue_detail_vote_bar.dart
-            │   └── issue_comments_section.dart
+            │   ├── issue_status_timeline.dart
+            │   ├── issue_comments_section.dart
+            │   ├── issue_chat_bubble.dart
+            │   ├── edit_issue_dialog.dart
+            │   └── change_status_dialog.dart
             ├── history/                     # Exclusivos da tela de histórico
             │   ├── history_metrics_row.dart
             │   ├── history_filters.dart
@@ -240,7 +250,7 @@ Considera-se **linha efetiva** toda linha que, após `trim()`, **não** esteja v
 ## 7. Integração com API, Segurança e Tratamento de Erros
 
 ### Fluxo Padronizado de Erros (`Service -> Repository -> ViewModel -> View`)
-*(Infraestrutura de erro implementada em `AppException`, `ErrorMessageMapper`, `ErrorFeedback`, `SecureStorageService` e ViewModels; os repositórios ativos ainda são em memória — `InMemoryAuthRepository` e `InMemoryIssueRepository` — e a camada HTTP real segue **pendente**)*
+*(Infraestrutura completa ativa em produção/desenvolvimento com `HttpApiClientService` (JSON + multipart + refresh automático em `401`) e repositórios HTTP reais — `HttpAuthRepository`, `HttpIssueRepository`, `HttpVoteRepository`, `HttpCommentRepository`, `HttpIssueStatusRepository` — mantendo implementações `InMemory*` para testes isolados e modo offline)*
 1. **Service:** detecta falhas de comunicação, timeout ou armazenamento seguro e lança `AppException`.
 2. **Repository:** converte erros HTTP pelo parser único `AppException.fromApiJson(...)` — respeitando o contrato `ApiErrorResponse` (`statusCode`, `code`, `message`, `details`, `requestId`) — e falhas inesperadas por `AppException.fromError(...)`. Não duplique parsers de erro.
 3. **ViewModel:** captura a exceção, transita para `ViewState.error(appException)` e expõe `error` / `errorMessage`.
@@ -306,21 +316,21 @@ Considera-se **linha efetiva** toda linha que, após `trim()`, **não** esteja v
    - Fluxos integrados via HTTP: Login (com redirecionamento automático em `403 EMAIL_NOT_VERIFIED`), Cadastro com seleção dinâmica de campus, Verificação OTP (6 dígitos), Reenvio com cooldown, Rotação transparente de Refresh Token e Recuperação de Senha.
    - Armazene tokens exclusivamente via `SecureStorageService`; limpe credenciais imediatamente em `logout()` ou sessão expirada (`401` / `handleSessionExpired()`).
    - Nunca exponha se um e-mail existe ou não em mensagens de erro caso a API retorne mensagem genérica.
-2. **Ocorrências** *(Modularizado em `lib/features/issues/` + shell `lib/routes/home_screen.dart` com `IssuesFeedView`, `CreateIssueScreen`, `HistoryScreen`, `IssueDetailScreen`, `IssueViewModel`, `InMemoryIssueRepository` e `IssueModel`; **integração HTTP com `/api/v1/issues` e paginação pendentes**)*:
-   - Atualizações de lista e criação passam pelo `IssueViewModel` (`ViewState<List<IssueModel>>`), mantendo estados independentes de erro/carregamento e busca reativa.
-   - Ao integrar a API, substitua as listas locais (`kDefaultCampusSectors` em `issue_sector_picker.dart` e `kDefaultCampiList` em `settings_dialogs.dart`) pelo catálogo dinâmico retornado pelo servidor.
-3. **Votações** *(Upvote/downvote mutuamente exclusivos implementados em memória no `InMemoryIssueRepository` / `IssueViewModel`; **sincronização HTTP com `/api/v1/issues/:id/votes` pendente**)*:
-   - Evite cliques duplicados simultâneos durante sincronização; em caso de falha de rede na API, reverta qualquer estado otimista e exiba feedback amigável via `ErrorFeedback`.
+2. **Ocorrências, Histórico e Alteração de Status** *(Integrado via HTTP em `lib/features/issues/`, `HttpIssueRepository`, `HttpIssueStatusRepository`, `IssueViewModel`, `HistoryViewModel` e `IssueStatusViewModel` com `/api/v1/issues`, `/api/v1/issues/history`, `/api/v1/issues/{id}`, `/api/v1/issues/{id}/history` e `/api/v1/issues/{id}/status`; paginação sob demanda na UI ainda pendente)*:
+   - Criação, edição (`EditIssueDialog`), exclusão lógica (`showDeleteIssueDialog`) e alteração de status (`ChangeStatusDialog`) atualizam reativamente o feed, o histórico e a linha do tempo (`IssueStatusTimeline`), respeitando RBAC na exibição dos controles (autor enquanto `PENDING` para editar/excluir; `STAFF`/`ADMIN` para gestão e transição de status com justificativa obrigatória ao reabrir `RESOLVED`).
+   - A seleção de campus/setor usa o catálogo dinâmico retornado pela API (`/api/v1/campuses` e `/api/v1/campuses/{id}/sectors`).
+3. **Votações** *(Integrado via HTTP em `HttpVoteRepository`, `IssueVoteSyncCoordinator` e `IssueViewModel` com `PUT`/`DELETE /api/v1/issues/{id}/vote`)*:
+   - Aplica atualização otimista com bloqueio de cliques duplicados em voo (`isVoting`), reconcilia com a contagem autoritativa do servidor e executa rollback + `ErrorFeedback` em caso de falha.
    - A unicidade de voto por usuário e o cálculo definitivo pertencem ao backend.
-4. **Comentários** *(Listagem e criação implementadas em memória em `IssueDetailScreen`, `IssueCommentsSection`, `IssueViewModel` e `CommentModel`; **integração HTTP com `/api/v1/issues/:id/comments` pendente**)*:
-   - Ignore comentários em branco e preserve o texto no campo caso o envio falhe.
-   - A flag `isOfficial` exibida na UI deve ser tratada como dado somente-leitura vindo do servidor (nunca definida pelo cliente com base em regras locais).
+4. **Comentários / Chat** *(Integrado via HTTP em `HttpCommentRepository`, `IssueChatViewModel`, `IssueCommentsSection` e `IssueChatBubble` com `GET`/`POST`/`DELETE /api/v1/issues/{id}/comments`)*:
+   - Suporta envio de mensagens, atualização periódica automática na tela de detalhes, exclusão com confirmação (autor ou `STAFF`/`ADMIN`) e preservação do texto digitado em caso de erro de envio.
+   - A flag `isOfficial` exibida na UI é dado somente-leitura vindo do servidor (nunca definida pelo cliente com base em regras locais).
 5. **Perfis de usuários** *(Integrado via HTTP em `lib/features/profile/`, `lib/features/settings/`, `UserModel`, `CampusModel` e `HttpAuthRepository` com `GET/PATCH /api/v1/users/me`, `POST /api/v1/users/me/password` e `GET /api/v1/campuses`)*:
    - Atualizações de perfil refletem reativamente no `AuthViewModel`, `HomeScreen`, `ProfileScreen` e `SettingsScreen` sem cópias divergentes de estado.
 6. **Notificações** *(Apenas toggles locais de preferência na UI de `SettingsScreen`; **sem serviço de push ou backend de notificações implementado**)*:
    - **(Requisito arquitetural futuro):** quando notificações reais forem adicionadas, encapsule permissões/tokens push em um `Service` dedicado em `lib/data/services/` e nunca trate falhas de permissão como erro fatal do app.
-7. **Imagens e uploads** *(Foto de perfil implementada com `image_picker` + `ProfilePhotoService` em `lib/data/services/profile_photo_service.dart` com validação de magic bytes PNG/JPG/WEBP e limite de 5 MB + suporte a `avatarUrl` remota em `/api/v1/users/me`; upload remoto de fotos de ocorrências ainda pendente)*:
-   - **(Requisito arquitetural futuro):** ao implementar upload real, valide tamanho/formato antes do envio, isole o upload em um `Service` dedicado, exiba progresso/erro recuperável sem perder os campos preenchidos e nunca confie apenas na validação do cliente.
+7. **Imagens e uploads** *(Integrado via HTTP multipart ao MinIO/S3 com `MediaUploadService`, `ApiClientService.postMultipart`, `IssuePhotoService` e `ProfilePhotoService` usando `POST /api/v1/uploads/issues` e `POST /api/v1/uploads/avatars`)*:
+   - Fotos de ocorrências e de perfil são validadas no cliente (PNG/JPG/WEBP, limite 5 MB), enviadas via multipart autenticado para o backend (que revalida *magic bytes*, dimensões e remove EXIF) e persistidas pelas URLs públicas retornadas pelo servidor.
 8. **Denúncias (moderação de conteúdo)** *(**Não implementado** no código atual; sem telas, modelos ou endpoints definidos)*:
    - **(Requisito arquitetural futuro):** não invente contratos ou endpoints para denúncias; quando a funcionalidade for especificada na `avisa-mais-api`, siga integralmente o Playbook da Seção 13 (model, endpoint em `ApiEndpoints`, repository, ViewModel, UI modular e testes).
 
@@ -336,7 +346,7 @@ Considera-se **linha efetiva** toda linha que, após `trim()`, **não** esteja v
 | **4. Testes de Integração** | `integration_test/` *(Pendente — ainda não implementado)* | Fluxos integrados rodando em dispositivo/emulador ou exercitando repositórios HTTP reais com o cliente de rede quando a integração com a API existir |
 | **5. Testes Ponta a Ponta (E2E)** | *(Pendente — ainda não implementado)* | Validação completa de ponta a ponta com o aplicativo conectado a uma instância real da `avisa-mais-api` em ambiente de teste/staging |
 
-> **Referência histórica da última execução conhecida (`2026-11-24`):** `flutter analyze --fatal-infos --fatal-warnings` (0 issues), `flutter test test/architecture/` (`13/13`), `flutter test` (`48/48`) e `.\scripts\check.ps1` (exit code `0`). Estes resultados refletem apenas a última verificação executada nessa data e **não** representam garantia permanente.
+> **Referência histórica da última execução conhecida (`2026-12-24`):** `flutter analyze --fatal-infos --fatal-warnings` (0 issues) e `flutter test` (`79/79`, incluindo `test/architecture/guardrails_test.dart`). Estes resultados refletem apenas a última verificação executada nessa data e **não** representam garantia permanente.
 
 ### Política de Verificação Proporcional ao Escopo (Velocidade + Qualidade)
 Para não travar a velocidade de desenvolvimento em alterações pequenas, a verificação segue **dois níveis**:
