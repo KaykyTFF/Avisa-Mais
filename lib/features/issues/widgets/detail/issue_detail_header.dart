@@ -4,6 +4,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/issue_model.dart';
 import '../issue_image_view.dart';
 
+export 'issue_detail_info_card.dart';
+
 class IssueDetailTopBar extends StatelessWidget {
   final VoidCallback onBack;
   final bool canManage;
@@ -113,23 +115,32 @@ class IssueDetailPhoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isResolved = issue.status.toLowerCase().startsWith('resolv');
+    final lower = issue.status.toLowerCase();
+    final isResolved = lower.startsWith('resolv');
+    final isInProgress = lower.contains('andamento');
+    final statusColor = isResolved
+        ? AppColors.statusResolved
+        : (isInProgress ? AppColors.statusInProgress : AppColors.statusPending);
+    final statusBgColor = isResolved
+        ? AppColors.statusResolvedBg
+        : (isInProgress
+            ? AppColors.statusInProgressBg
+            : AppColors.statusPendingBg);
+    final statusIcon = isResolved
+        ? Icons.check_circle_rounded
+        : (isInProgress ? Icons.autorenew_rounded : Icons.schedule_rounded);
 
     return Container(
       height: 210,
       decoration: BoxDecoration(
-        color: const Color(0xFFE5E7EB),
+        color: AppColors.surfaceSubtle,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color:
-              isResolved ? const Color(0xFF10B981) : AppColors.primaryYellow,
-          width: 2.2,
-        ),
+        border: Border.all(color: AppColors.borderLight, width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -147,28 +158,36 @@ class IssueDetailPhoto extends StatelessWidget {
             right: 14,
             bottom: 14,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: isResolved
-                    ? const Color(0xFF10B981)
-                    : AppColors.primaryYellow,
-                borderRadius: BorderRadius.circular(16),
+                color: statusBgColor,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: statusColor.withValues(alpha: 0.35),
+                ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.2),
+                    color: Colors.black.withValues(alpha: 0.08),
                     blurRadius: 8,
                     offset: const Offset(0, 2),
                   ),
                 ],
               ),
-              child: Text(
-                issue.status,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0.4,
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(statusIcon, size: 14, color: statusColor),
+                  const SizedBox(width: 5),
+                  Text(
+                    issue.status,
+                    style: TextStyle(
+                      color: statusColor,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.2,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -179,7 +198,7 @@ class IssueDetailPhoto extends StatelessWidget {
 
   Widget _buildFallbackPlaceholder() {
     return Container(
-      color: const Color(0xFFF3F4F6),
+      color: AppColors.surfaceSubtle,
       child: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -210,95 +229,6 @@ class IssueDetailPhoto extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class IssueDetailInfoCard extends StatelessWidget {
-  final IssueModel issue;
-
-  const IssueDetailInfoCard({super.key, required this.issue});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.inputBackground,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.grey.shade200, width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            issue.title,
-            style: const TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w900,
-              color: AppColors.textDark,
-              letterSpacing: -0.2,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              const Icon(
-                Icons.location_on_outlined,
-                size: 16,
-                color: AppColors.textMuted,
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  issue.location,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (issue.authorName != null &&
-              issue.authorName!.trim().isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                const Icon(
-                  Icons.person_outline_rounded,
-                  size: 16,
-                  color: AppColors.textMuted,
-                ),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    'Reportado por ${issue.authorName}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-          const SizedBox(height: 12),
-          Container(height: 1, color: Colors.grey.shade300),
-          const SizedBox(height: 12),
-          Text(
-            issue.description ?? 'Nenhuma observação adicional informada.',
-            style: const TextStyle(
-              fontSize: 14,
-              color: Color(0xFF4B5563),
-              height: 1.4,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
       ),
     );
   }

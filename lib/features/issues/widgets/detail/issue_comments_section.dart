@@ -122,7 +122,7 @@ class IssueCommentsSection extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
-            color: AppColors.inputBackground,
+            color: AppColors.primaryYellowSoft,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Text(
@@ -130,7 +130,7 @@ class IssueCommentsSection extends StatelessWidget {
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: AppColors.textMuted,
+              color: AppColors.primaryYellowDark,
             ),
           ),
         ),
@@ -142,9 +142,9 @@ class IssueCommentsSection extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
       decoration: BoxDecoration(
-        color: const Color(0xFFF9FAFB),
+        color: AppColors.surfaceSubtle,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppColors.borderLight),
       ),
       child: Column(
         children: [
@@ -222,9 +222,9 @@ class IssueCommentsSection extends StatelessWidget {
           ),
         Container(
           decoration: BoxDecoration(
-            color: AppColors.inputBackground,
+            color: AppColors.surfaceSubtle,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: Colors.grey.shade300, width: 1.2),
+            border: Border.all(color: AppColors.borderLight, width: 1.2),
           ),
           padding: const EdgeInsets.only(left: 16, right: 6, top: 4, bottom: 4),
           child: Row(

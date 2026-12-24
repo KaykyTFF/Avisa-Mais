@@ -158,12 +158,12 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
 
     return Scaffold(
       backgroundColor:
-          widget.isEmbedded ? Colors.transparent : AppColors.backgroundGray,
+          widget.isEmbedded ? Colors.transparent : AppColors.backgroundLight,
       appBar: widget.isEmbedded ? null : const AppHeaderBar(),
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Positioned.fill(child: Container(color: AppColors.backgroundGray)),
+          Positioned.fill(child: Container(color: AppColors.backgroundLight)),
           ListenableBuilder(
             listenable: listenable,
             builder: (context, _) {
@@ -198,13 +198,14 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                       constraints: const BoxConstraints(maxWidth: 460),
                       child: Container(
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: AppColors.cardBackground,
                           borderRadius: BorderRadius.circular(28),
+                          border: Border.all(color: AppColors.borderLight),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.12),
-                              blurRadius: 24,
-                              offset: const Offset(0, 8),
+                              color: Colors.black.withValues(alpha: 0.05),
+                              blurRadius: 18,
+                              offset: const Offset(0, 6),
                             ),
                           ],
                         ),

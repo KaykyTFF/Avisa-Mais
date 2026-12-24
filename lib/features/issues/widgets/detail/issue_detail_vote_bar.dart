@@ -22,16 +22,26 @@ class IssueDetailVoteBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final netScore = issue.upvotes - issue.downvotes;
+    final votePillBg = issue.userUpvoted
+        ? AppColors.voteUpBg
+        : (issue.userDownvoted
+            ? AppColors.voteDownBg
+            : AppColors.surfaceSubtle);
+    final votePillBorder = issue.userUpvoted
+        ? AppColors.voteUp.withValues(alpha: 0.35)
+        : (issue.userDownvoted
+            ? AppColors.voteDown.withValues(alpha: 0.35)
+            : AppColors.borderLight);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.cardBackground,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.grey.shade300, width: 1.2),
+        border: Border.all(color: AppColors.borderLight, width: 1.1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -41,8 +51,9 @@ class IssueDetailVoteBar extends StatelessWidget {
         children: [
           Container(
             decoration: BoxDecoration(
-              color: const Color(0xFFF3F4F6),
+              color: votePillBg,
               borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: votePillBorder),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -54,8 +65,8 @@ class IssueDetailVoteBar extends StatelessWidget {
                     Icons.arrow_upward_rounded,
                     size: 22,
                     color: issue.userUpvoted
-                        ? const Color(0xFFFF4500)
-                        : Colors.grey.shade700,
+                        ? AppColors.voteUp
+                        : AppColors.textMuted,
                   ),
                   onPressed: isVoting ? null : onUpvote,
                 ),
@@ -65,9 +76,9 @@ class IssueDetailVoteBar extends StatelessWidget {
                     fontSize: 15,
                     fontWeight: FontWeight.w900,
                     color: issue.userUpvoted
-                        ? const Color(0xFFFF4500)
+                        ? AppColors.voteUp
                         : (issue.userDownvoted
-                            ? const Color(0xFF7193FF)
+                            ? AppColors.voteDown
                             : AppColors.textDark),
                   ),
                 ),
@@ -78,8 +89,8 @@ class IssueDetailVoteBar extends StatelessWidget {
                     Icons.arrow_downward_rounded,
                     size: 22,
                     color: issue.userDownvoted
-                        ? const Color(0xFF7193FF)
-                        : Colors.grey.shade700,
+                        ? AppColors.voteDown
+                        : AppColors.textMuted,
                   ),
                   onPressed: isVoting ? null : onDownvote,
                 ),
@@ -91,8 +102,9 @@ class IssueDetailVoteBar extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
               decoration: BoxDecoration(
-                color: const Color(0xFFF3F4F6),
+                color: AppColors.surfaceSubtle,
                 borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppColors.borderLight),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -100,7 +112,7 @@ class IssueDetailVoteBar extends StatelessWidget {
                   const Icon(
                     Icons.mode_comment_outlined,
                     size: 18,
-                    color: AppColors.textDark,
+                    color: AppColors.textMuted,
                   ),
                   const SizedBox(width: 6),
                   Text(
@@ -118,8 +130,9 @@ class IssueDetailVoteBar extends StatelessWidget {
           const SizedBox(width: 8),
           Container(
             decoration: BoxDecoration(
-              color: const Color(0xFFF3F4F6),
+              color: AppColors.surfaceSubtle,
               borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppColors.borderLight),
             ),
             child: IconButton(
               tooltip: 'Compartilhar',
@@ -127,7 +140,7 @@ class IssueDetailVoteBar extends StatelessWidget {
               icon: const Icon(
                 Icons.share_outlined,
                 size: 20,
-                color: AppColors.textDark,
+                color: AppColors.textMuted,
               ),
               onPressed: () {
                 ScaffoldMessenger.of(context).showSnackBar(

@@ -14,6 +14,7 @@ abstract final class AppColors {
   static const Color backgroundLight = Color(0xFFF1F3F5);
   static const Color backgroundGray = Color(0xFFF0F2F5);
   static const Color cardBackground = Colors.white;
+  static const Color surfaceSubtle = Color(0xFFF8F9FB);
   static const Color inputBackground = Color(0xFFF3F4F6);
 
   // Textos
@@ -29,10 +30,16 @@ abstract final class AppColors {
   // Status de ocorrências
   static const Color statusResolved = Color(0xFF059669);
   static const Color statusResolvedBg = Color(0xFFD1FAE5);
-  static const Color statusPending = Color(0xFFD97706);
-  static const Color statusPendingBg = Color(0xFFFEF3C7);
+  static const Color statusPending = Color(0xFFA68405);
+  static const Color statusPendingBg = Color(0xFFFEF8DC);
   static const Color statusInProgress = Color(0xFF2563EB);
   static const Color statusInProgressBg = Color(0xFFDBEAFE);
+
+  // Votação (padrão consistente entre feed, histórico e detalhe)
+  static const Color voteUp = Color(0xFF15803D);
+  static const Color voteUpBg = Color(0xFFDCFCE7);
+  static const Color voteDown = Color(0xFFDC2626);
+  static const Color voteDownBg = Color(0xFFFEE2E2);
 
   // Feedback semântico
   static const Color error = Color(0xFFDC2626);

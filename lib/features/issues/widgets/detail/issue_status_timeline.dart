@@ -22,9 +22,9 @@ class IssueStatusTimeline extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.inputBackground,
+        color: AppColors.surfaceSubtle,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppColors.borderLight),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -86,7 +86,7 @@ class _TimelineRow extends StatelessWidget {
   Color _dotColor() {
     return switch (entry.toStatus.toUpperCase()) {
       'RESOLVED' => AppColors.statusResolved,
-      'IN_PROGRESS' => const Color(0xFF2563EB),
+      'IN_PROGRESS' => AppColors.statusInProgress,
       _ => AppColors.primaryYellow,
     };
   }

@@ -36,12 +36,12 @@ class IssueChatBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final bgColor = comment.isOfficial
         ? AppColors.primaryYellowSoft
-        : (isMine ? AppColors.primaryYellowTint : const Color(0xFFF9FAFB));
+        : (isMine ? AppColors.primaryYellowTint : AppColors.surfaceSubtle);
     final borderColor = comment.isOfficial
-        ? AppColors.primaryYellow
+        ? AppColors.primaryYellow.withValues(alpha: 0.65)
         : (isMine
-            ? AppColors.primaryYellow.withValues(alpha: 0.45)
-            : Colors.grey.shade200);
+            ? AppColors.primaryYellow.withValues(alpha: 0.35)
+            : AppColors.borderLight);
 
     return Align(
       alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
@@ -72,7 +72,7 @@ class IssueChatBubble extends StatelessWidget {
                       ? AppColors.primaryYellow
                       : (isMine
                           ? AppColors.primaryYellowDark
-                          : const Color(0xFF4B5563)),
+                          : AppColors.textMuted),
                   child: Text(
                     comment.userName.isNotEmpty
                         ? comment.userName[0].toUpperCase()
