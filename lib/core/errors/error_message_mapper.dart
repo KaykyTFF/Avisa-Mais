@@ -1,13 +1,55 @@
 import 'app_exception.dart';
+import 'validation_error_translator.dart';
 
-/// Converte [AppException] em mensagens amigáveis para exibição na interface.
+/// Converte [AppException] em títulos e mensagens amigáveis em português.
 ///
-/// Garante que stack traces, erros técnicos internos ou informações sensíveis
-/// nunca sejam expostos diretamente ao usuário final.
+/// Garante que stack traces, caminhos internos (`body.payload.*`), erros de
+/// validação em inglês ou informações sensíveis nunca sejam expostos na UI.
 abstract final class ErrorMessageMapper {
+  static String toTitle(AppException exception) {
+    if (exception.isNetworkError || exception.isTimeout) {
+      return 'Sem conexão';
+    }
+    if (exception.isSessionExpired) {
+      return 'Sessão expirada';
+    }
+    if (exception.isEmailNotVerified) {
+      return 'Confirme seu e-mail';
+    }
+    if (exception.code == 'INVALID_CREDENTIALS') {
+      return 'Dados incorretos';
+    }
+    if (exception.isValidationError || exception.code == 'BAD_REQUEST') {
+      return 'Verifique os dados';
+    }
+    if (exception.isConflict) {
+      return 'Cadastro já existente';
+    }
+    if (exception.isRateLimited) {
+      return 'Aguarde um instante';
+    }
+    if (exception.isServerError) {
+      return 'Erro no servidor';
+    }
+    return 'Não foi possível continuar';
+  }
+
   static String toUserMessage(AppException exception) {
-    if (exception.isValidationError && exception.details.isNotEmpty) {
-      return exception.details.first;
+    if (exception.isValidationError) {
+      if (exception.details.isNotEmpty) {
+        final translated =
+            ValidationErrorTranslator.translateDetail(exception.details.first);
+        if (translated != null) return translated;
+      }
+      final fromMessage =
+          ValidationErrorTranslator.translateDomainMessage(exception.message);
+      return fromMessage ?? 'Verifique os dados informados e tente novamente.';
+    }
+
+    if (exception.isConflict) {
+      final fromMessage =
+          ValidationErrorTranslator.translateDomainMessage(exception.message);
+      if (fromMessage != null) return fromMessage;
     }
 
     return switch (exception.code) {
@@ -16,12 +58,35 @@ abstract final class ErrorMessageMapper {
       'REQUEST_TIMEOUT' =>
         'A operação demorou mais que o esperado. Tente novamente em instantes.',
       'SESSION_EXPIRED' => 'Sua sessão expirou. Faça login novamente.',
+      'EMAIL_NOT_VERIFIED' =>
+        'Confirme o código enviado ao seu e-mail antes de entrar.',
       'INVALID_CREDENTIALS' => 'E-mail ou senha inválidos.',
+      'INVALID_OTP' || 'OTP_INVALID' || 'OTP_EXPIRED' =>
+        'Código inválido ou expirado. Solicite um novo código.',
+      'WEAK_PASSWORD' =>
+        'Escolha uma senha mais forte com pelo menos 8 caracteres, letras e números.',
       'UNAUTHORIZED' => 'Autenticação necessária. Faça login para continuar.',
       'FORBIDDEN' || 'INSUFFICIENT_PERMISSIONS' =>
         'Você não tem permissão para realizar esta ação.',
-      'RESOURCE_NOT_FOUND' || 'NOT_FOUND' =>
+      'ISSUE_NOT_PENDING' =>
+        'Apenas ocorrências pendentes podem ser editadas ou excluídas pelo autor.',
+      'INVALID_STATUS_TRANSITION' =>
+        'A ocorrência já se encontra no status informado.',
+      'REOPEN_NOTE_REQUIRED' =>
+        'Informe uma justificativa (mínimo 3 caracteres) para reabrir uma ocorrência resolvida.',
+      'RESOURCE_NOT_FOUND' ||
+      'NOT_FOUND' ||
+      'ISSUE_NOT_FOUND' ||
+      'COMMENT_NOT_FOUND' ||
+      'CAMPUS_NOT_FOUND' ||
+      'SECTOR_NOT_FOUND' =>
         'O conteúdo solicitado não foi encontrado.',
+      'MEDIA_PICK_ERROR' =>
+        'Não foi possível selecionar a imagem. Verifique as permissões e tente novamente.',
+      'INVALID_IMAGE_FILE' =>
+        'Formato de imagem inválido. Escolha um arquivo PNG, JPG ou WEBP.',
+      'PAYLOAD_TOO_LARGE' =>
+        'A imagem selecionada excede o limite máximo permitido de 5 MB.',
       'RESOURCE_CONFLICT' || 'CONFLICT' =>
         'Já existe um registro com os dados informados.',
       'TOO_MANY_REQUESTS' =>
@@ -32,7 +97,8 @@ abstract final class ErrorMessageMapper {
         'Verifique os dados informados e tente novamente.',
       'DEPENDENCY_UNAVAILABLE' || 'SERVICE_UNAVAILABLE' =>
         'O serviço está temporariamente indisponível. Tente novamente em breve.',
-      _ => _fallbackByStatusCode(exception.statusCode),
+      _ => ValidationErrorTranslator.translateDomainMessage(exception.message) ??
+          _fallbackByStatusCode(exception.statusCode),
     };
   }
 

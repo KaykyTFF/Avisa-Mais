@@ -1,6 +1,7 @@
 import '../../../core/errors/app_exception.dart';
 import '../../../core/state/safe_change_notifier.dart';
 import '../../../core/state/view_state.dart';
+import '../../../data/models/campus_model.dart';
 import '../../../data/models/user_model.dart';
 import '../../../data/repositories/auth_repository.dart';
 
@@ -9,6 +10,7 @@ import '../../../data/repositories/auth_repository.dart';
 class AuthViewModel extends SafeChangeNotifier {
   final AuthRepository _repository;
   ViewState<UserModel?> _state;
+  List<CampusModel> _campuses = const [];
 
   AuthViewModel({required AuthRepository repository})
       : _repository = repository,
@@ -18,70 +20,177 @@ class AuthViewModel extends SafeChangeNotifier {
   bool get isLoading => _state.isLoading;
   bool get isLoggedIn => _repository.isLoggedIn;
   UserModel? get currentUser => _repository.currentUser;
+  List<CampusModel> get campuses => _campuses;
   AppException? get error => _state.error;
   String? get errorMessage => _state.errorMessage;
 
-  Future<bool> login(String email, String password) async {
-    if (_state.isLoading) return false;
+  Future<bool> register({
+    required String name,
+    required String email,
+    required String password,
+    String? matricula,
+    String? campusId,
+  }) =>
+      _runGuarded(() async {
+        await _repository.register(
+          name: name,
+          email: email,
+          password: password,
+          matricula: matricula,
+          campusId: campusId,
+        );
+        return currentUser;
+      });
 
-    _emit(ViewState<UserModel?>.loading(data: currentUser));
-    try {
-      final user = await _repository.login(email, password);
-      _emit(ViewState<UserModel?>.success(user));
-      return true;
-    } catch (error) {
-      final appError = AppException.fromError(error);
-      _emit(ViewState<UserModel?>.error(appError, data: currentUser));
-      return false;
-    }
-  }
+  Future<bool> verifyEmailOtp({required String email, required String code}) =>
+      _runGuarded(() => _repository.verifyEmailOtp(email: email, code: code));
 
-  Future<bool> logout() async {
-    if (_state.isLoading) return false;
+  Future<bool> resendEmailOtp(String email) => _runGuarded(() async {
+        await _repository.resendEmailOtp(email);
+        return currentUser;
+      });
 
-    _emit(ViewState<UserModel?>.loading(data: currentUser));
-    try {
-      await _repository.logout();
-      _emit(const ViewState<UserModel?>.success(null));
-      return true;
-    } catch (error) {
-      final appError = AppException.fromError(error);
-      _emit(ViewState<UserModel?>.error(appError, data: currentUser));
-      return false;
-    }
+  Future<bool> login(String email, String password) =>
+      _runGuarded(() => _repository.login(email, password));
+
+  Future<bool> logout() => _runGuarded(() async {
+        await _repository.logout();
+        return null;
+      });
+
+  Future<void> enterAsGuest() async {
+    await _repository.clearLocalSession();
+    _emit(const ViewState<UserModel?>.initial(data: null));
   }
 
   Future<void> restoreSession() async {
     if (_state.isLoading) return;
-
     _emit(ViewState<UserModel?>.loading(data: currentUser));
     try {
       final user = await _repository.restoreSession();
       _emit(ViewState<UserModel?>.success(user));
     } catch (error) {
+      _emit(ViewState<UserModel?>.error(AppException.fromError(error), data: null));
+    }
+  }
+
+  Future<void> refreshProfile() async {
+    if (!isLoggedIn || _state.isLoading) return;
+    try {
+      final user = await _repository.fetchCurrentUser();
+      _emit(ViewState<UserModel?>.success(user));
+    } catch (error) {
       final appError = AppException.fromError(error);
-      _emit(ViewState<UserModel?>.error(appError, data: null));
+      if (appError.isUnauthorized || appError.isSessionExpired) {
+        await handleSessionExpired();
+      }
     }
   }
 
   Future<void> handleSessionExpired() async {
     await _repository.handleSessionExpired();
-    _emit(
-      ViewState<UserModel?>.error(
-        AppException.sessionExpired(),
-        data: null,
-      ),
-    );
+    _emit(ViewState<UserModel?>.error(AppException.sessionExpired(), data: null));
   }
 
-  void updateProfile({String? name, String? campus, String? avatarUrl}) {
-    _repository.updateProfile(name: name, campus: campus, avatarUrl: avatarUrl);
-    _emit(ViewState<UserModel?>.success(_repository.currentUser));
+  Future<bool> updateProfile({
+    String? name,
+    String? matricula,
+    String? campus,
+    String? campusId,
+    String? avatarUrl,
+  }) =>
+      _runGuarded(
+        () => _repository.updateProfile(
+          name: name,
+          matricula: matricula,
+          campus: campus,
+          campusId: campusId,
+          avatarUrl: avatarUrl,
+        ),
+      );
+
+  /// Retorna `true` quando atualizou, `null` se o usuário cancelou e `false` em erro.
+  Future<bool?> pickProfilePhoto({required bool fromCamera}) async {
+    if (_state.isLoading) return null;
+    _emit(ViewState<UserModel?>.loading(data: currentUser));
+    try {
+      final updated = await _repository.pickProfilePhoto(fromCamera: fromCamera);
+      if (updated == null) {
+        _emit(ViewState<UserModel?>.success(currentUser));
+        return null;
+      }
+      _emit(ViewState<UserModel?>.success(updated));
+      return true;
+    } catch (error) {
+      _emit(
+        ViewState<UserModel?>.error(AppException.fromError(error), data: currentUser),
+      );
+      return false;
+    }
+  }
+
+  Future<bool> removeProfilePhoto() =>
+      _runGuarded(_repository.removeProfilePhoto);
+
+  Future<bool> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) =>
+      _runGuarded(() async {
+        await _repository.changePassword(
+          currentPassword: currentPassword,
+          newPassword: newPassword,
+        );
+        return currentUser;
+      });
+
+  Future<bool> requestPasswordReset(String email) => _runGuarded(() async {
+        await _repository.requestPasswordReset(email);
+        return currentUser;
+      });
+
+  Future<bool> confirmPasswordReset({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) =>
+      _runGuarded(() async {
+        await _repository.confirmPasswordReset(
+          email: email,
+          code: code,
+          newPassword: newPassword,
+        );
+        return currentUser;
+      });
+
+  Future<List<CampusModel>> loadCampuses() async {
+    try {
+      _campuses = await _repository.fetchCampuses();
+      safeNotifyListeners();
+      return _campuses;
+    } catch (_) {
+      return _campuses;
+    }
   }
 
   void clearError() {
     if (!_state.hasError) return;
     _emit(ViewState<UserModel?>.initial(data: currentUser));
+  }
+
+  Future<bool> _runGuarded(Future<UserModel?> Function() action) async {
+    if (_state.isLoading) return false;
+    _emit(ViewState<UserModel?>.loading(data: currentUser));
+    try {
+      final result = await action();
+      _emit(ViewState<UserModel?>.success(result));
+      return true;
+    } catch (error) {
+      _emit(
+        ViewState<UserModel?>.error(AppException.fromError(error), data: currentUser),
+      );
+      return false;
+    }
   }
 
   void _emit(ViewState<UserModel?> nextState) {

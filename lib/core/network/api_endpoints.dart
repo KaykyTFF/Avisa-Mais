@@ -21,6 +21,7 @@ abstract final class ApiEndpoints {
 
   // Users
   static const String currentUser = '$apiPrefix/users/me';
+  static const String currentUserPassword = '$apiPrefix/users/me/password';
 
   // Campuses & Sectors
   static const String campuses = '$apiPrefix/campuses';
@@ -29,11 +30,27 @@ abstract final class ApiEndpoints {
 
   // Issues, Votes & Comments
   static const String issues = '$apiPrefix/issues';
+  static const String issuesHistory = '$apiPrefix/issues/history';
   static String issueById(String issueId) => '$apiPrefix/issues/$issueId';
+  static String issueHistory(String issueId) =>
+      '$apiPrefix/issues/$issueId/history';
   static String issueStatus(String issueId) =>
       '$apiPrefix/issues/$issueId/status';
+  static String issueVote(String issueId) => '$apiPrefix/issues/$issueId/vote';
   static String issueVotes(String issueId) =>
       '$apiPrefix/issues/$issueId/votes';
   static String issueComments(String issueId) =>
       '$apiPrefix/issues/$issueId/comments';
+  static String issueCommentById(String issueId, String commentId) =>
+      '$apiPrefix/issues/$issueId/comments/$commentId';
+
+  // Uploads (MinIO / S3)
+  static const String uploadIssueImage = '$apiPrefix/uploads/issues';
+  static const String uploadAvatarImage = '$apiPrefix/uploads/avatars';
+
+  // Notifications
+  static const String notifications = '$apiPrefix/notifications';
+  static const String notificationsReadAll = '$apiPrefix/notifications/read-all';
+  static String notificationRead(String notificationId) =>
+      '$apiPrefix/notifications/$notificationId/read';
 }

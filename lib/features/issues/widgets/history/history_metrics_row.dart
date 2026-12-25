@@ -56,7 +56,7 @@ class HistoryMetricsRow extends StatelessWidget {
             value: '$votes',
             icon: Icons.thumb_up_alt_rounded,
             color: AppColors.primaryYellowDark,
-            bgColor: const Color(0xFFFFFBEB),
+            bgColor: AppColors.primaryYellowSoft,
           ),
         ),
       ],

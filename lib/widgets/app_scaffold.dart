@@ -12,7 +12,8 @@ class AppScaffold extends StatelessWidget {
   final VoidCallback? onHistoryTap;
   final VoidCallback? onPlusTap;
   final VoidCallback? onProfileTap;
-  final VoidCallback? onSettingsTap;
+  final VoidCallback? onNotificationsTap;
+  final int unreadNotificationsCount;
   final bool resizeToAvoidBottomInset;
 
   const AppScaffold({
@@ -25,7 +26,8 @@ class AppScaffold extends StatelessWidget {
     this.onHistoryTap,
     this.onPlusTap,
     this.onProfileTap,
-    this.onSettingsTap,
+    this.onNotificationsTap,
+    this.unreadNotificationsCount = 0,
     this.resizeToAvoidBottomInset = true,
   });
 
@@ -50,7 +52,8 @@ class AppScaffold extends StatelessWidget {
                 onHistoryTap: onHistoryTap,
                 onPlusTap: onPlusTap ?? () {},
                 onProfileTap: onProfileTap ?? () {},
-                onSettingsTap: onSettingsTap,
+                onNotificationsTap: onNotificationsTap,
+                unreadNotificationsCount: unreadNotificationsCount,
               ),
             ),
         ],

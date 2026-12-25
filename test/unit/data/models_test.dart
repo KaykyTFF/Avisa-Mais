@@ -1,3 +1,4 @@
+import 'package:a_plus/data/models/campus_model.dart';
 import 'package:a_plus/data/models/comment_model.dart';
 import 'package:a_plus/data/models/issue_model.dart';
 import 'package:a_plus/data/models/user_model.dart';
@@ -12,15 +13,32 @@ void main() {
         email: 'kayky@aluno.ifpi.edu.br',
         matricula: '2024001',
         campus: 'Campus Teresina Central',
+        campusId: 'c1',
+        role: 'STUDENT',
+        emailVerified: true,
       );
 
       final restored = UserModel.fromJson(user.toJson());
       expect(restored.id, equals(user.id));
       expect(restored.email, equals(user.email));
+      expect(restored.campusId, equals('c1'));
+      expect(restored.emailVerified, isTrue);
 
       final updated = user.copyWith(name: 'Kayky Silva');
       expect(updated.name, equals('Kayky Silva'));
       expect(updated.email, equals(user.email));
+    });
+
+    test('CampusModel round-trips JSON and validates required fields', () {
+      const campus = CampusModel(
+        id: 'c1',
+        name: 'Campus Teresina Central',
+        code: 'CATCE',
+      );
+      final restored = CampusModel.fromJson(campus.toJson());
+      expect(restored.id, equals('c1'));
+      expect(restored.copyWith(code: 'NEW').code, equals('NEW'));
+      expect(() => CampusModel.fromJson({'id': 'c1'}), throwsFormatException);
     });
 
     test('UserModel throws FormatException on invalid JSON', () {

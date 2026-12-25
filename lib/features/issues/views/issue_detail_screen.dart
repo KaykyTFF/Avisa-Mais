@@ -1,14 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/di/app_dependencies.dart';
+import '../../../core/errors/error_feedback.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../data/models/comment_model.dart';
 import '../../../data/models/issue_model.dart';
 import '../../../routes/app_routes.dart';
 import '../../../widgets/app_bottom_nav_bar.dart';
 import '../../../widgets/app_header_bar.dart';
+import '../widgets/detail/change_status_dialog.dart';
+import '../widgets/detail/edit_issue_dialog.dart';
 import '../widgets/detail/issue_comments_section.dart';
 import '../widgets/detail/issue_detail_header.dart';
 import '../widgets/detail/issue_detail_vote_bar.dart';
+import '../widgets/detail/issue_status_timeline.dart';
 
 class IssueDetailScreen extends StatefulWidget {
   final String issueId;
@@ -28,28 +35,95 @@ class IssueDetailScreen extends StatefulWidget {
 
 class _IssueDetailScreenState extends State<IssueDetailScreen> {
   final _issueViewModel = AppDependencies.instance.issueViewModel;
+  final _statusViewModel = AppDependencies.instance.issueStatusViewModel;
+  final _chatViewModel = AppDependencies.instance.issueChatViewModel;
   final _authViewModel = AppDependencies.instance.authViewModel;
   final TextEditingController _commentController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  Timer? _chatPollTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _loadAll();
+    });
+    _chatPollTimer = Timer.periodic(const Duration(seconds: 6), (_) {
+      if (!mounted) return;
+      unawaited(_chatViewModel.loadComments(widget.issueId, silent: true));
+    });
+  }
+
+  @override
+  void didUpdateWidget(IssueDetailScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.issueId != widget.issueId) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _loadAll();
+      });
+    }
+  }
 
   @override
   void dispose() {
+    _chatPollTimer?.cancel();
     _commentController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
 
-  void _sendComment() {
+  Future<void> _loadAll() async {
+    await Future.wait([
+      _issueViewModel.loadIssueDetail(widget.issueId),
+      _chatViewModel.loadComments(widget.issueId),
+    ]);
+  }
+
+  Future<void> _confirmDeleteIssue(IssueModel issue) async {
+    if (!await showDeleteIssueDialog(context) || !mounted) return;
+    final ok = await _issueViewModel.deleteIssue(issue.id);
+    if (!mounted) return;
+    if (!ok) {
+      if (_issueViewModel.error != null) ErrorFeedback.showSnackBar(context, _issueViewModel.error!);
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Ocorrência excluída com sucesso.')),
+    );
+    _navigateBack(result: true);
+  }
+
+  void _navigateBack({Object? result}) {
+    if (widget.isEmbedded && widget.onBack != null) {
+      widget.onBack!();
+    } else {
+      Navigator.of(context).pop(result);
+    }
+  }
+
+  Future<void> _handleVote(String issueId, {required bool isUpvote}) async {
+    final ok = isUpvote
+        ? await _issueViewModel.submitUpvote(issueId)
+        : await _issueViewModel.submitDownvote(issueId);
+    if (!mounted || ok) return;
+    final error = _issueViewModel.error;
+    if (error != null) ErrorFeedback.showSnackBar(context, error);
+  }
+
+  Future<void> _sendComment() async {
     final text = _commentController.text.trim();
     if (text.isEmpty) return;
 
-    final user = _authViewModel.currentUser;
-    _issueViewModel.addComment(
-      widget.issueId,
-      text,
-      userName: user?.name ?? 'Kayky Rocha',
-      userRole: 'Aluno - Campus Central',
-    );
+    final created = await _chatViewModel.sendComment(widget.issueId, text);
+    if (!mounted) return;
+
+    if (created == null) {
+      final error = _chatViewModel.error;
+      if (error != null) ErrorFeedback.showSnackBar(context, error);
+      return;
+    }
 
     _commentController.clear();
     FocusScope.of(context).unfocus();
@@ -64,18 +138,34 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
     });
   }
 
+  Future<void> _confirmDeleteComment(CommentModel comment) async {
+    if (!await showDeleteCommentDialog(context) || !mounted) return;
+
+    final ok = await _chatViewModel.deleteComment(widget.issueId, comment.id);
+    if (!mounted) return;
+    if (!ok && _chatViewModel.error != null) {
+      ErrorFeedback.showSnackBar(context, _chatViewModel.error!);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final listenable = Listenable.merge([
+      _issueViewModel,
+      _chatViewModel,
+      _authViewModel,
+    ]);
+
     return Scaffold(
       backgroundColor:
-          widget.isEmbedded ? Colors.transparent : AppColors.backgroundGray,
+          widget.isEmbedded ? Colors.transparent : AppColors.backgroundLight,
       appBar: widget.isEmbedded ? null : const AppHeaderBar(),
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Positioned.fill(child: Container(color: AppColors.backgroundGray)),
+          Positioned.fill(child: Container(color: AppColors.backgroundLight)),
           ListenableBuilder(
-            listenable: _issueViewModel,
+            listenable: listenable,
             builder: (context, _) {
               final issue = _issueViewModel.getIssue(widget.issueId) ??
                   IssueModel(
@@ -86,85 +176,114 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                     upvotes: 0,
                     downvotes: 0,
                   );
-              final comments = _issueViewModel.getComments(widget.issueId);
+              final comments = _chatViewModel.commentsFor(widget.issueId);
+              final statusHistory = _issueViewModel.getStatusHistory(widget.issueId);
+              final currentUser = _authViewModel.currentUser;
+              final canChangeStatus = canUserChangeIssueStatus(
+                isLoggedIn: _authViewModel.isLoggedIn,
+                user: currentUser,
+              );
 
-              return SingleChildScrollView(
-                controller: _scrollController,
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 460),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(28),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.12),
-                            blurRadius: 24,
-                            offset: const Offset(0, 8),
-                          ),
-                        ],
-                      ),
-                      padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            children: [
-                              IconButton(
-                                tooltip: 'Voltar',
-                                icon: const Icon(
-                                  Icons.arrow_back_ios_new_rounded,
-                                  color: AppColors.textDark,
-                                  size: 24,
-                                ),
-                                splashRadius: 22,
-                                onPressed: () {
-                                  if (widget.isEmbedded &&
-                                      widget.onBack != null) {
-                                    widget.onBack!();
-                                  } else {
-                                    Navigator.of(context).pop();
-                                  }
-                                },
+              return RefreshIndicator(
+                color: AppColors.primaryYellow,
+                onRefresh: _loadAll,
+                child: SingleChildScrollView(
+                  controller: _scrollController,
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
+                  ),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 460),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.cardBackground,
+                          borderRadius: BorderRadius.circular(28),
+                          border: Border.all(color: AppColors.borderLight),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.05),
+                              blurRadius: 18,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            IssueDetailTopBar(
+                              canManage: canUserManageIssue(
+                                issue,
+                                isLoggedIn: _authViewModel.isLoggedIn,
+                                user: currentUser,
                               ),
-                              const Expanded(
-                                child: Text(
-                                  'Ocorrência',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.w900,
-                                    color: AppColors.textDark,
-                                    letterSpacing: -0.3,
-                                  ),
+                              isBusy: _issueViewModel.isSubmitting ||
+                                  _issueViewModel.isDeleting,
+                              onEdit: () => openEditIssueDialog(
+                                context,
+                                issue: issue,
+                                viewModel: _issueViewModel,
+                              ),
+                              onDelete: () => _confirmDeleteIssue(issue),
+                              onBack: _navigateBack,
+                            ),
+                            if (_issueViewModel.isLoadingDetail)
+                              const Padding(
+                                padding: EdgeInsets.only(top: 8),
+                                child: LinearProgressIndicator(
+                                  color: AppColors.primaryYellow,
+                                  minHeight: 2.5,
                                 ),
                               ),
-                              const SizedBox(width: 48),
+                            const SizedBox(height: 14),
+                            IssueDetailPhoto(issue: issue),
+                            const SizedBox(height: 18),
+                            IssueDetailInfoCard(issue: issue),
+                            const SizedBox(height: 14),
+                            IssueDetailVoteBar(
+                              issue: issue,
+                              commentsCount: comments.length,
+                              isVoting: _issueViewModel.isVoting(issue.id),
+                              onUpvote: () =>
+                                  _handleVote(issue.id, isUpvote: true),
+                              onDownvote: () =>
+                                  _handleVote(issue.id, isUpvote: false),
+                            ),
+                            if (statusHistory.isNotEmpty || canChangeStatus) ...[
+                              const SizedBox(height: 18),
+                              IssueStatusTimeline(
+                                entries: statusHistory,
+                                canChangeStatus: canChangeStatus,
+                                onChangeStatus: () => openChangeIssueStatusDialog(
+                                  context,
+                                  issue: issue,
+                                  viewModel: _statusViewModel,
+                                ),
+                              ),
                             ],
-                          ),
-                          const SizedBox(height: 14),
-                          IssueDetailPhoto(issue: issue),
-                          const SizedBox(height: 18),
-                          IssueDetailInfoCard(issue: issue),
-                          const SizedBox(height: 14),
-                          IssueDetailVoteBar(
-                            issue: issue,
-                            commentsCount: comments.length,
-                            onUpvote: () =>
-                                _issueViewModel.toggleUpvote(issue.id),
-                            onDownvote: () =>
-                                _issueViewModel.toggleDownvote(issue.id),
-                          ),
-                          const SizedBox(height: 24),
-                          IssueCommentsSection(
-                            comments: comments,
-                            commentController: _commentController,
-                            onSendComment: _sendComment,
-                          ),
-                        ],
+                            const SizedBox(height: 24),
+                            IssueCommentsSection(
+                              comments: comments,
+                              commentController: _commentController,
+                              onSendComment: _sendComment,
+                              onRefresh: () =>
+                                  _chatViewModel.loadComments(widget.issueId),
+                              onDeleteComment: _confirmDeleteComment,
+                              currentUserId: currentUser?.id,
+                              currentUserRole: currentUser?.role,
+                              isLoggedIn: _authViewModel.isLoggedIn,
+                              isLoading: _chatViewModel.isLoading,
+                              isSending: _chatViewModel.isSending,
+                              deletingCommentId:
+                                  _chatViewModel.deletingCommentId,
+                              errorMessage: _chatViewModel.state.hasError
+                                  ? _chatViewModel.errorMessage
+                                  : null,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -189,8 +308,8 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                     Navigator.of(context).pushNamed(AppRoutes.createIssue),
                 onProfileTap: () =>
                     Navigator.of(context).pushNamed(AppRoutes.profile),
-                onSettingsTap: () =>
-                    Navigator.of(context).pushNamed(AppRoutes.settings),
+                onNotificationsTap: () =>
+                    Navigator.of(context).pushNamed(AppRoutes.notifications),
               ),
             ),
         ],

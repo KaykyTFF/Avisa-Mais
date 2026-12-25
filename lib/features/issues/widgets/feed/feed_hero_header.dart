@@ -12,6 +12,7 @@ class FeedHeroHeader extends StatelessWidget {
   final TextEditingController searchController;
   final bool isFilterOpen;
   final int activeFilterCount;
+  final int unreadNotificationsCount;
   final VoidCallback onToggleFilters;
   final VoidCallback onSearch;
   final VoidCallback onNotificationsTap;
@@ -22,6 +23,7 @@ class FeedHeroHeader extends StatelessWidget {
     required this.searchController,
     required this.isFilterOpen,
     required this.activeFilterCount,
+    this.unreadNotificationsCount = 0,
     required this.onToggleFilters,
     required this.onSearch,
     required this.onNotificationsTap,
@@ -61,7 +63,10 @@ class FeedHeroHeader extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     const AppLogo(size: 46),
-                    _NotificationButton(onTap: onNotificationsTap),
+                    _NotificationButton(
+                      unreadCount: unreadNotificationsCount,
+                      onTap: onNotificationsTap,
+                    ),
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -104,15 +109,21 @@ class FeedHeroHeader extends StatelessWidget {
 }
 
 class _NotificationButton extends StatelessWidget {
+  final int unreadCount;
   final VoidCallback onTap;
 
-  const _NotificationButton({required this.onTap});
+  const _NotificationButton({
+    required this.unreadCount,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Notificações',
+      label: unreadCount > 0
+          ? 'Notificações ($unreadCount não lidas)'
+          : 'Notificações',
       child: Material(
         color: Colors.white.withValues(alpha: 0.24),
         shape: const CircleBorder(),
@@ -131,22 +142,23 @@ class _NotificationButton extends StatelessWidget {
                   color: AppColors.textDark,
                   size: 24,
                 ),
-                Positioned(
-                  right: 10,
-                  top: 10,
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: AppColors.error,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AppColors.primaryYellow,
-                        width: 1.2,
+                if (unreadCount > 0)
+                  Positioned(
+                    right: 10,
+                    top: 10,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: AppColors.error,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.primaryYellow,
+                          width: 1.2,
+                        ),
                       ),
                     ),
                   ),
-                ),
               ],
             ),
           ),

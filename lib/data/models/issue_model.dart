@@ -10,6 +10,13 @@ class IssueModel {
   final String? description;
   final String? imageUrl;
   final DateTime? createdAt;
+  final String? campusId;
+  final String? campusName;
+  final String? sectorId;
+  final String? sectorName;
+  final String? authorId;
+  final String? authorName;
+  final String? statusCode;
 
   const IssueModel({
     required this.id,
@@ -23,6 +30,13 @@ class IssueModel {
     this.description,
     this.imageUrl,
     this.createdAt,
+    this.campusId,
+    this.campusName,
+    this.sectorId,
+    this.sectorName,
+    this.authorId,
+    this.authorName,
+    this.statusCode,
   });
 
   int get score => upvotes - downvotes;
@@ -39,6 +53,13 @@ class IssueModel {
     String? description,
     String? imageUrl,
     DateTime? createdAt,
+    String? campusId,
+    String? campusName,
+    String? sectorId,
+    String? sectorName,
+    String? authorId,
+    String? authorName,
+    String? statusCode,
   }) {
     return IssueModel(
       id: id ?? this.id,
@@ -52,7 +73,26 @@ class IssueModel {
       description: description ?? this.description,
       imageUrl: imageUrl ?? this.imageUrl,
       createdAt: createdAt ?? this.createdAt,
+      campusId: campusId ?? this.campusId,
+      campusName: campusName ?? this.campusName,
+      sectorId: sectorId ?? this.sectorId,
+      sectorName: sectorName ?? this.sectorName,
+      authorId: authorId ?? this.authorId,
+      authorName: authorName ?? this.authorName,
+      statusCode: statusCode ?? this.statusCode,
     );
+  }
+
+  static String normalizeStatusLabel(String rawStatus, {String? statusLabel}) {
+    if (statusLabel != null && statusLabel.trim().isNotEmpty) {
+      return statusLabel.trim();
+    }
+    return switch (rawStatus.trim().toUpperCase()) {
+      'PENDING' => 'Pendente',
+      'IN_PROGRESS' => 'Em andamento',
+      'RESOLVED' => 'Resolvido',
+      _ => rawStatus,
+    };
   }
 
   factory IssueModel.fromJson(Map<String, dynamic> json) {
@@ -61,7 +101,7 @@ class IssueModel {
         'id': final String id,
         'title': final String title,
         'location': final String location,
-        'status': final String status,
+        'status': final String rawStatus,
         'upvotes': final int upvotes,
         'downvotes': final int downvotes,
       } =>
@@ -69,19 +109,42 @@ class IssueModel {
           id: id,
           title: title,
           location: location,
-          status: status,
+          status: normalizeStatusLabel(
+            rawStatus,
+            statusLabel: json['statusLabel'] as String?,
+          ),
+          statusCode: json['statusCode'] as String? ??
+              (_isCanonicalStatus(rawStatus) ? rawStatus : null),
           upvotes: upvotes,
           downvotes: downvotes,
           userUpvoted: json['userUpvoted'] as bool? ?? false,
           userDownvoted: json['userDownvoted'] as bool? ?? false,
-          description: json['description'] as String?,
-          imageUrl: json['imageUrl'] as String?,
-          createdAt: json['createdAt'] != null
+          description: _normalizeOptionalText(json['description']),
+          imageUrl: _normalizeOptionalText(json['imageUrl']),
+          createdAt: json['createdAt'] is String
               ? DateTime.tryParse(json['createdAt'] as String)
               : null,
+          campusId: json['campusId'] as String?,
+          campusName: json['campusName'] as String?,
+          sectorId: json['sectorId'] as String?,
+          sectorName: json['sectorName'] as String?,
+          authorId: json['authorId'] as String?,
+          authorName: json['authorName'] as String?,
         ),
       _ => throw const FormatException('Invalid Issue JSON format.'),
     };
+  }
+
+  static bool _isCanonicalStatus(String status) {
+    return status == 'PENDING' ||
+        status == 'IN_PROGRESS' ||
+        status == 'RESOLVED';
+  }
+
+  static String? _normalizeOptionalText(Object? raw) {
+    if (raw is! String) return null;
+    final trimmed = raw.trim();
+    return trimmed.isEmpty ? null : trimmed;
   }
 
   Map<String, dynamic> toJson() {
@@ -97,6 +160,13 @@ class IssueModel {
       if (description != null) 'description': description,
       if (imageUrl != null) 'imageUrl': imageUrl,
       if (createdAt != null) 'createdAt': createdAt!.toIso8601String(),
+      if (campusId != null) 'campusId': campusId,
+      if (campusName != null) 'campusName': campusName,
+      if (sectorId != null) 'sectorId': sectorId,
+      if (sectorName != null) 'sectorName': sectorName,
+      if (authorId != null) 'authorId': authorId,
+      if (authorName != null) 'authorName': authorName,
+      if (statusCode != null) 'statusCode': statusCode,
     };
   }
 }

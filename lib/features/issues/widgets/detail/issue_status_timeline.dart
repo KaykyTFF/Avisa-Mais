@@ -1,0 +1,183 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../../../data/models/issue_history_model.dart';
+
+class IssueStatusTimeline extends StatelessWidget {
+  final List<IssueStatusHistoryModel> entries;
+  final bool canChangeStatus;
+  final VoidCallback? onChangeStatus;
+
+  const IssueStatusTimeline({
+    super.key,
+    required this.entries,
+    this.canChangeStatus = false,
+    this.onChangeStatus,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (entries.isEmpty && !canChangeStatus) return const SizedBox.shrink();
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceSubtle,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.borderLight),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.history_rounded,
+                size: 18,
+                color: AppColors.primaryYellowDark,
+              ),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'Histórico de Status',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textDark,
+                  ),
+                ),
+              ),
+              if (canChangeStatus && onChangeStatus != null)
+                TextButton.icon(
+                  onPressed: onChangeStatus,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.primaryYellowDark,
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  icon: const Icon(Icons.sync_alt_rounded, size: 16),
+                  label: const Text(
+                    'Alterar status',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                  ),
+                ),
+            ],
+          ),
+          if (entries.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            for (var i = 0; i < entries.length; i++)
+              _TimelineRow(
+                entry: entries[i],
+                isLast: i == entries.length - 1,
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _TimelineRow extends StatelessWidget {
+  final IssueStatusHistoryModel entry;
+  final bool isLast;
+
+  const _TimelineRow({required this.entry, required this.isLast});
+
+  Color _dotColor() {
+    return switch (entry.toStatus.toUpperCase()) {
+      'RESOLVED' => AppColors.statusResolved,
+      'IN_PROGRESS' => AppColors.statusInProgress,
+      _ => AppColors.primaryYellow,
+    };
+  }
+
+  String _formatDateTime(DateTime raw) {
+    final dt = raw.toLocal();
+    final dd = dt.day.toString().padLeft(2, '0');
+    final mm = dt.month.toString().padLeft(2, '0');
+    final yyyy = dt.year.toString();
+    final hh = dt.hour.toString().padLeft(2, '0');
+    final min = dt.minute.toString().padLeft(2, '0');
+    return '$dd/$mm/$yyyy às $hh:$min';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final color = _dotColor();
+    final transition = entry.fromStatusLabel != null
+        ? '${entry.fromStatusLabel} → ${entry.toStatusLabel}'
+        : entry.toStatusLabel;
+
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 22,
+            child: Column(
+              children: [
+                Container(
+                  width: 12,
+                  height: 12,
+                  margin: const EdgeInsets.only(top: 3),
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 2),
+                  ),
+                ),
+                if (!isLast)
+                  Expanded(
+                    child: Container(
+                      width: 2,
+                      margin: const EdgeInsets.symmetric(vertical: 3),
+                      color: Colors.grey.shade300,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: isLast ? 0 : 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    transition,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textDark,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${entry.changedByName} • ${_formatDateTime(entry.createdAt)}',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                  if (entry.note.trim().isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      entry.note.trim(),
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: Color(0xFF4B5563),
+                        height: 1.3,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../data/models/issue_model.dart';
+import 'issue_image_view.dart';
 
 class IssueCard extends StatelessWidget {
   final IssueModel issue;
   final VoidCallback onUpvote;
   final VoidCallback onDownvote;
   final VoidCallback? onTap;
+  final bool isVoting;
 
   const IssueCard({
     super.key,
@@ -16,6 +18,7 @@ class IssueCard extends StatelessWidget {
     required this.onUpvote,
     required this.onDownvote,
     this.onTap,
+    this.isVoting = false,
   });
 
   String _formatLocation(String raw) {
@@ -128,7 +131,7 @@ class IssueCard extends StatelessWidget {
                                 borderColor: AppColors.voteUpBorder,
                                 foregroundColor: AppColors.voteUpFg,
                                 semanticLabel: 'Apoiar ocorrência',
-                                onTap: onUpvote,
+                                onTap: isVoting ? null : onUpvote,
                               ),
                               _VotePill(
                                 icon: Icons.arrow_downward_rounded,
@@ -139,7 +142,7 @@ class IssueCard extends StatelessWidget {
                                 borderColor: AppColors.voteDownBorder,
                                 foregroundColor: AppColors.voteDownFg,
                                 semanticLabel: 'Discordar da ocorrência',
-                                onTap: onDownvote,
+                                onTap: isVoting ? null : onDownvote,
                               ),
                             ],
                           ),
@@ -190,7 +193,13 @@ class _IssueAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasImage = imageUrl != null && imageUrl!.isNotEmpty;
+    final fallback = Center(
+      child: Icon(
+        fallbackIcon,
+        size: 26,
+        color: AppColors.textDark.withValues(alpha: 0.72),
+      ),
+    );
 
     return Container(
       width: 58,
@@ -200,27 +209,12 @@ class _IssueAvatar extends StatelessWidget {
         shape: BoxShape.circle,
         border: Border.all(color: AppColors.borderLight, width: 1),
       ),
-      child: hasImage
-          ? ClipOval(
-              child: Image.network(
-                imageUrl!,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => Center(
-                  child: Icon(
-                    fallbackIcon,
-                    size: 26,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-              ),
-            )
-          : Center(
-              child: Icon(
-                fallbackIcon,
-                size: 26,
-                color: AppColors.textDark.withValues(alpha: 0.72),
-              ),
-            ),
+      child: ClipOval(
+        child: IssueImageView(
+          imageUrl: imageUrl,
+          fallback: fallback,
+        ),
+      ),
     );
   }
 }
@@ -234,7 +228,7 @@ class _VotePill extends StatelessWidget {
   final Color borderColor;
   final Color foregroundColor;
   final String semanticLabel;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   const _VotePill({
     required this.icon,

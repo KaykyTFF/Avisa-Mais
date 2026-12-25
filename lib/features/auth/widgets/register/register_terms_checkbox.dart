@@ -54,8 +54,8 @@ class RegisterTermsCheckbox extends StatelessWidget {
               height: 24,
               child: Checkbox(
                 value: value,
-                activeColor: const Color(0xFFECC013),
-                checkColor: const Color(0xFF1E2229),
+                activeColor: AppColors.primaryYellow,
+                checkColor: AppColors.textDark,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(6),
                 ),
@@ -81,7 +81,7 @@ class RegisterTermsCheckbox extends StatelessWidget {
                       'Termos e Condições',
                       style: TextStyle(
                         fontSize: 13,
-                        color: Color(0xFF8B6B00),
+                        color: AppColors.textYellowLink,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
