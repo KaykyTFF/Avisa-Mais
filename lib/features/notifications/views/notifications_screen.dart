@@ -8,7 +8,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../data/models/notification_model.dart';
 import '../../../routes/app_routes.dart';
 import '../../../widgets/app_bottom_nav_bar.dart';
-import '../../../widgets/app_header_bar.dart';
+import '../../../widgets/app_hero_header.dart';
+import '../widgets/notification_state_views.dart';
 import '../widgets/notification_tile_card.dart';
 
 /// Tela de notificações exibindo avisos de status, comentários e apoios em ocorrências.
@@ -84,7 +85,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
     return Scaffold(
       backgroundColor: widget.isEmbedded ? Colors.transparent : AppColors.backgroundLight,
-      appBar: widget.isEmbedded ? null : const AppHeaderBar(),
       body: ListenableBuilder(
         listenable: listenable,
         builder: (context, _) {
@@ -106,25 +106,37 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   physics: const AlwaysScrollableScrollPhysics(
                     parent: BouncingScrollPhysics(),
                   ),
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
+                  padding: const EdgeInsets.only(bottom: 110),
                   children: [
-                    Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 520),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _buildHeader(unreadCount, isLoggedIn),
-                            if (isLoggedIn) ...[
-                              const SizedBox(height: 14),
-                              _buildFilterRow(),
-                              const SizedBox(height: 16),
-                              _buildBodyContent(items),
-                            ] else ...[
-                              const SizedBox(height: 36),
-                              _buildGuestState(),
+                    AppHeroHeader(
+                      key: const Key('notifications_hero_header'),
+                      trailing: AppHeroNotificationButton(unreadCount: unreadCount),
+                      body: _buildHeaderTitle(unreadCount, isLoggedIn),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 520),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (isLoggedIn) ...[
+                                _buildFilterRow(),
+                                const SizedBox(height: 16),
+                                _buildBodyContent(items),
+                              ] else ...[
+                                const SizedBox(height: 28),
+                                NotificationGuestStateView(
+                                  onLoginTap: () => Navigator.of(context)
+                                      .pushNamedAndRemoveUntil(
+                                        AppRoutes.login,
+                                        (route) => false,
+                                      ),
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
                       ),
                     ),
@@ -138,7 +150,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   bottom: 0,
                   child: AppBottomNavBar(
                     currentTab: AppNavTab.notifications,
-                    unreadNotificationsCount: unreadCount,
                     onHomeTap: () => Navigator.of(context)
                         .pushNamedAndRemoveUntil(AppRoutes.home, (route) => false),
                     onHistoryTap: () =>
@@ -146,7 +157,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     onPlusTap: () => Navigator.of(context).pushNamed(AppRoutes.createIssue),
                     onProfileTap: () =>
                         Navigator.of(context).pushReplacementNamed(AppRoutes.profile),
-                    onNotificationsTap: () {},
+                    onSettingsTap: () =>
+                        Navigator.of(context).pushReplacementNamed(AppRoutes.settings),
                   ),
                 ),
             ],
@@ -156,15 +168,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     );
   }
 
-  Widget _buildHeader(int unreadCount, bool isLoggedIn) {
+  Widget _buildHeaderTitle(int unreadCount, bool isLoggedIn) {
     return Row(
       children: [
         IconButton(
           tooltip: 'Voltar',
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
           icon: const Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: AppColors.textDark,
-            size: 22,
+            color: Colors.white,
+            size: 20,
           ),
           splashRadius: 20,
           onPressed: _handleBack,
@@ -176,7 +190,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w900,
-              color: AppColors.textDark,
+              color: Colors.white,
               letterSpacing: -0.3,
             ),
           ),
@@ -184,13 +198,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         if (isLoggedIn && unreadCount > 0)
           TextButton(
             onPressed: _notificationsViewModel.isMarkingAll ? null : _handleMarkAllRead,
+            style: TextButton.styleFrom(
+              backgroundColor: Colors.white.withValues(alpha: 0.22),
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
             child: const Text(
               'Marcar todas',
-              style: TextStyle(
-                color: AppColors.primaryYellowDark,
-                fontWeight: FontWeight.w800,
-                fontSize: 13,
-              ),
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5),
             ),
           ),
       ],
@@ -231,41 +249,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
 
     if (items.isEmpty) {
-      final hasError = _notificationsViewModel.state.hasError;
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 16),
-        child: Column(
-          children: [
-            Icon(
-              hasError ? Icons.cloud_off_rounded : Icons.notifications_off_outlined,
-              size: 56,
-              color: Colors.grey.shade400,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              hasError
-                  ? (_notificationsViewModel.errorMessage ??
-                      'Não foi possível carregar as notificações.')
-                  : (_notificationsViewModel.unreadOnly
-                      ? 'Você não possui notificações não lidas.'
-                      : 'Nenhuma notificação por enquanto.'),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: Colors.grey.shade600,
-              ),
-            ),
-            if (hasError) ...[
-              const SizedBox(height: 12),
-              TextButton.icon(
-                onPressed: _notificationsViewModel.loadNotifications,
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Tentar novamente'),
-              ),
-            ],
-          ],
-        ),
+      return NotificationEmptyStateView(
+        hasError: _notificationsViewModel.state.hasError,
+        errorMessage: _notificationsViewModel.errorMessage,
+        unreadOnly: _notificationsViewModel.unreadOnly,
+        onRetry: _notificationsViewModel.loadNotifications,
       );
     }
 
@@ -278,34 +266,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             ),
           )
           .toList(growable: false),
-    );
-  }
-
-  Widget _buildGuestState() {
-    return Column(
-      children: [
-        Icon(Icons.notifications_paused_outlined, size: 58, color: Colors.grey.shade400),
-        const SizedBox(height: 12),
-        Text(
-          'Entre na sua conta para acompanhar alertas sobre suas ocorrências.',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-            color: Colors.grey.shade600,
-          ),
-        ),
-        const SizedBox(height: 16),
-        ElevatedButton(
-          onPressed: () => Navigator.of(context)
-              .pushNamedAndRemoveUntil(AppRoutes.login, (route) => false),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.primaryYellow,
-            foregroundColor: Colors.white,
-          ),
-          child: const Text('Entrar na conta'),
-        ),
-      ],
     );
   }
 }

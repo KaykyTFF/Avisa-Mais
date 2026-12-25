@@ -308,8 +308,8 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                     Navigator.of(context).pushNamed(AppRoutes.createIssue),
                 onProfileTap: () =>
                     Navigator.of(context).pushNamed(AppRoutes.profile),
-                onNotificationsTap: () =>
-                    Navigator.of(context).pushNamed(AppRoutes.notifications),
+                onSettingsTap: () =>
+                    Navigator.of(context).pushNamed(AppRoutes.settings),
               ),
             ),
         ],

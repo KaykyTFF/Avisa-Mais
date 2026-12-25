@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../widgets/app_logo.dart';
+import '../../../../widgets/app_hero_header.dart';
 
 /// Cabeçalho amarelo arredondado da tela inicial com logo, botão de notificações,
 /// saudação do usuário e barra de busca flutuante sobreposta à borda inferior.
@@ -31,138 +30,44 @@ class FeedHeroHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final topPadding = MediaQuery.of(context).padding.top;
-
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
+    return AppHeroHeader(
+      trailing: AppHeroNotificationButton(
+        buttonKey: const Key('feed_notifications_button'),
+        unreadCount: unreadNotificationsCount,
+        onTap: onNotificationsTap,
       ),
-      child: Stack(
-        clipBehavior: Clip.none,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Positioned.fill(
-            bottom: 26,
-            child: Container(
-              decoration: const BoxDecoration(
-                color: AppColors.primaryYellow,
-                borderRadius: BorderRadius.vertical(
-                  bottom: Radius.circular(AppRadius.xxl),
-                ),
-              ),
+          Text(
+            'Olá, $userName!',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.w900,
+              color: Colors.white,
+              letterSpacing: -0.4,
+              height: 1.15,
             ),
           ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(20, topPadding + 14, 20, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    const AppLogo(size: 46),
-                    _NotificationButton(
-                      unreadCount: unreadNotificationsCount,
-                      onTap: onNotificationsTap,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Olá, $userName!',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.white,
-                    letterSpacing: -0.4,
-                    height: 1.15,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Bem-vindo de volta ao Avisa + IFPI',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.white.withValues(alpha: 0.92),
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 18),
-                _FloatingSearchBar(
-                  controller: searchController,
-                  isFilterOpen: isFilterOpen,
-                  activeFilterCount: activeFilterCount,
-                  onToggleFilters: onToggleFilters,
-                  onSearch: onSearch,
-                ),
-              ],
+          const SizedBox(height: 4),
+          Text(
+            'Bem-vindo de volta ao Avisa + IFPI',
+            style: TextStyle(
+              fontSize: 14,
+              color: Colors.white.withValues(alpha: 0.92),
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],
       ),
-    );
-  }
-}
-
-class _NotificationButton extends StatelessWidget {
-  final int unreadCount;
-  final VoidCallback onTap;
-
-  const _NotificationButton({
-    required this.unreadCount,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: unreadCount > 0
-          ? 'Notificações ($unreadCount não lidas)'
-          : 'Notificações',
-      child: Material(
-        color: Colors.white.withValues(alpha: 0.24),
-        shape: const CircleBorder(),
-        child: InkWell(
-          key: const Key('feed_notifications_button'),
-          onTap: onTap,
-          customBorder: const CircleBorder(),
-          child: SizedBox(
-            width: 44,
-            height: 44,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                const Icon(
-                  Icons.notifications_none_rounded,
-                  color: AppColors.textDark,
-                  size: 24,
-                ),
-                if (unreadCount > 0)
-                  Positioned(
-                    right: 10,
-                    top: 10,
-                    child: Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: AppColors.error,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: AppColors.primaryYellow,
-                          width: 1.2,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
+      floatingBottom: _FloatingSearchBar(
+        controller: searchController,
+        isFilterOpen: isFilterOpen,
+        activeFilterCount: activeFilterCount,
+        onToggleFilters: onToggleFilters,
+        onSearch: onSearch,
       ),
     );
   }

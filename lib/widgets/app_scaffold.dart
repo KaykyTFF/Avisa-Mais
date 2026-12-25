@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../core/theme/app_colors.dart';
 import 'app_bottom_nav_bar.dart';
 import 'app_header_bar.dart';
@@ -12,8 +13,7 @@ class AppScaffold extends StatelessWidget {
   final VoidCallback? onHistoryTap;
   final VoidCallback? onPlusTap;
   final VoidCallback? onProfileTap;
-  final VoidCallback? onNotificationsTap;
-  final int unreadNotificationsCount;
+  final VoidCallback? onSettingsTap;
   final bool resizeToAvoidBottomInset;
 
   const AppScaffold({
@@ -26,8 +26,7 @@ class AppScaffold extends StatelessWidget {
     this.onHistoryTap,
     this.onPlusTap,
     this.onProfileTap,
-    this.onNotificationsTap,
-    this.unreadNotificationsCount = 0,
+    this.onSettingsTap,
     this.resizeToAvoidBottomInset = true,
   });
 
@@ -52,8 +51,7 @@ class AppScaffold extends StatelessWidget {
                 onHistoryTap: onHistoryTap,
                 onPlusTap: onPlusTap ?? () {},
                 onProfileTap: onProfileTap ?? () {},
-                onNotificationsTap: onNotificationsTap,
-                unreadNotificationsCount: unreadNotificationsCount,
+                onSettingsTap: onSettingsTap,
               ),
             ),
         ],

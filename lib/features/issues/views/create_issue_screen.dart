@@ -254,8 +254,8 @@ class _CreateIssueScreenState extends State<CreateIssueScreen> {
                 onPlusTap: () {},
                 onProfileTap: () =>
                     Navigator.of(context).pushNamed(AppRoutes.profile),
-                onNotificationsTap: () =>
-                    Navigator.of(context).pushNamed(AppRoutes.notifications),
+                onSettingsTap: () =>
+                    Navigator.of(context).pushNamed(AppRoutes.settings),
               ),
             ),
         ],

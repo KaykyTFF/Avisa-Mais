@@ -112,6 +112,8 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        expect(find.byKey(const Key('history_hero_header')), findsOneWidget);
+        expect(find.textContaining('Bem-vindo de volta'), findsNothing);
         expect(find.text('Histórico de Demandas'), findsOneWidget);
         expect(find.text('Datashow quebrado'), findsOneWidget);
 

@@ -46,9 +46,9 @@ void main() {
     });
   });
 
-  group('Notifications & Profile->Settings Navigation Flow', () {
+  group('Notifications Header & Bottom Nav Settings Flow', () {
     testWidgets(
-      'swaps bottom nav Settings icon for Notifications with badge and opens Settings from Profile',
+      'uses white top-right bell for Notifications and Settings gear in bottom nav bar',
       (WidgetTester tester) async {
         final storage = InMemorySecureStorageService();
         final authRepo = InMemoryAuthRepository(
@@ -93,28 +93,34 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Bottom nav bar displays Notifications bell with badge 2 and no Settings gear
+        // Bottom nav bar displays Settings gear and no Notifications bell
         final navBarFinder = find.byType(AppBottomNavBar);
         expect(navBarFinder, findsOneWidget);
         expect(
-          find.descendant(of: navBarFinder, matching: find.byTooltip('Notificações')),
+          find.descendant(of: navBarFinder, matching: find.byTooltip('Configurações')),
           findsOneWidget,
         );
         expect(
-          find.descendant(of: navBarFinder, matching: find.byTooltip('Configurações')),
+          find.descendant(of: navBarFinder, matching: find.byTooltip('Notificações')),
           findsNothing,
         );
-        expect(
-          find.descendant(of: navBarFinder, matching: find.text('2')),
-          findsOneWidget,
-        );
 
-        // Open Notifications tab
-        await tester.tap(
-          find.descendant(of: navBarFinder, matching: find.byTooltip('Notificações')),
+        // Top-right hero notification button renders white bell icon
+        final topBellFinder = find.byKey(const Key('feed_notifications_button'));
+        expect(topBellFinder, findsOneWidget);
+        final bellIcon = tester.widget<Icon>(
+          find.descendant(
+            of: topBellFinder,
+            matching: find.byIcon(Icons.notifications_none_rounded),
+          ),
         );
+        expect(bellIcon.color, equals(Colors.white));
+
+        // Open Notifications via top-right bell
+        await tester.tap(topBellFinder);
         await tester.pumpAndSettle();
 
+        expect(find.byKey(const Key('notifications_hero_header')), findsOneWidget);
         expect(find.text('Notificações'), findsOneWidget);
         expect(find.text('Status da ocorrência atualizado'), findsOneWidget);
         expect(find.text('Marcar todas'), findsOneWidget);
@@ -126,24 +132,21 @@ void main() {
         expect(find.byType(IssueDetailScreen), findsOneWidget);
         expect(deps.notificationsViewModel.unreadCount, equals(1));
 
-        // Return to Notifications tab and mark all read
+        // Return Home, reopen Notifications via top bell, and mark all read
         await tester.tap(
-          find.descendant(of: navBarFinder, matching: find.byTooltip('Notificações')),
+          find.descendant(of: navBarFinder, matching: find.byTooltip('Início')),
         );
+        await tester.pumpAndSettle();
+        await tester.tap(topBellFinder);
         await tester.pumpAndSettle();
         await tester.tap(find.text('Marcar todas'));
         await tester.pumpAndSettle();
         expect(deps.notificationsViewModel.unreadCount, equals(0));
 
-        // Open Profile tab -> Settings button opens SettingsScreen
+        // Open Settings directly from bottom nav bar
         await tester.tap(
-          find.descendant(of: navBarFinder, matching: find.byTooltip('Perfil')),
+          find.descendant(of: navBarFinder, matching: find.byTooltip('Configurações')),
         );
-        await tester.pumpAndSettle();
-
-        expect(find.text('Configurações'), findsOneWidget);
-        await tester.ensureVisible(find.text('Configurações'));
-        await tester.tap(find.text('Configurações'));
         await tester.pumpAndSettle();
 
         expect(find.byType(SettingsScreen), findsOneWidget);

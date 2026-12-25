@@ -282,8 +282,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     onPlusTap: () =>
                         Navigator.of(context).pushNamed(AppRoutes.createIssue),
                     onProfileTap: () {},
-                    onNotificationsTap: () => Navigator.of(context)
-                        .pushReplacementNamed(AppRoutes.notifications),
+                    onSettingsTap: () => Navigator.of(context)
+                        .pushReplacementNamed(AppRoutes.settings),
                   ),
                 ),
             ],

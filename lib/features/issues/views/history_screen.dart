@@ -6,7 +6,7 @@ import '../../../core/di/app_dependencies.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../routes/app_routes.dart';
 import '../../../widgets/app_bottom_nav_bar.dart';
-import '../../../widgets/app_header_bar.dart';
+import '../../../widgets/app_hero_header.dart';
 import '../widgets/history/history_empty_state.dart';
 import '../widgets/history/history_filters.dart';
 import '../widgets/history/history_issue_card.dart';
@@ -17,6 +17,8 @@ class HistoryScreen extends StatefulWidget {
   final VoidCallback? onBackToHome;
   final ValueChanged<String>? onOpenIssue;
   final VoidCallback? onOpenCreateIssue;
+  final VoidCallback? onNotificationsTap;
+  final int unreadNotificationsCount;
 
   const HistoryScreen({
     super.key,
@@ -24,6 +26,8 @@ class HistoryScreen extends StatefulWidget {
     this.onBackToHome,
     this.onOpenIssue,
     this.onOpenCreateIssue,
+    this.onNotificationsTap,
+    this.unreadNotificationsCount = 0,
   });
 
   @override
@@ -80,6 +84,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
     }
   }
 
+  void _openNotifications() {
+    if (widget.onNotificationsTap != null) {
+      widget.onNotificationsTap!();
+    } else {
+      Navigator.of(context).pushNamed(AppRoutes.notifications);
+    }
+  }
+
   void _resetFilters() {
     _searchDebounce?.cancel();
     _searchController.clear();
@@ -91,7 +103,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
     return Scaffold(
       backgroundColor:
           widget.isEmbedded ? Colors.transparent : AppColors.backgroundLight,
-      appBar: widget.isEmbedded ? null : const AppHeaderBar(),
       body: Stack(
         children: [
           ListenableBuilder(
@@ -109,31 +120,37 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   ),
                   slivers: [
                     SliverToBoxAdapter(
+                      child: AppHeroHeader(
+                        key: const Key('history_hero_header'),
+                        trailing: AppHeroNotificationButton(
+                          unreadCount: widget.unreadNotificationsCount,
+                          onTap: _openNotifications,
+                        ),
+                        body: _buildHeaderTitle(items.length),
+                        floatingBottom: HistorySearchSortBar(
+                          controller: _searchController,
+                          currentSort: _historyViewModel.sort,
+                          onSortChanged: _historyViewModel.setSort,
+                        ),
+                      ),
+                    ),
+                    SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                        padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _buildHeader(items.length),
-                            const SizedBox(height: 16),
                             HistoryMetricsRow(
                               total: metrics.total,
                               resolved: metrics.resolved,
                               pending: metrics.pending,
                               votes: metrics.totalUpvotes,
                             ),
-                            const SizedBox(height: 18),
-                            HistorySearchSortBar(
-                              controller: _searchController,
-                              currentSort: _historyViewModel.sort,
-                              onSortChanged: _historyViewModel.setSort,
-                            ),
-                            const SizedBox(height: 14),
+                            const SizedBox(height: 16),
                             HistoryFilterChips(
                               currentFilter: _historyViewModel.filter,
                               onFilterChanged: _historyViewModel.setFilter,
                             ),
-                            const SizedBox(height: 16),
                           ],
                         ),
                       ),
@@ -159,8 +176,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 onPlusTap: _openCreateIssue,
                 onProfileTap: () => Navigator.of(context)
                     .pushReplacementNamed(AppRoutes.profile),
-                onNotificationsTap: () => Navigator.of(context)
-                    .pushReplacementNamed(AppRoutes.notifications),
+                onSettingsTap: () => Navigator.of(context)
+                    .pushReplacementNamed(AppRoutes.settings),
               ),
             ),
         ],
@@ -168,15 +185,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
-  Widget _buildHeader(int visibleCount) {
+  Widget _buildHeaderTitle(int visibleCount) {
     return Row(
       children: [
         IconButton(
           tooltip: 'Voltar',
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
           icon: const Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: AppColors.textDark,
-            size: 22,
+            color: Colors.white,
+            size: 20,
           ),
           splashRadius: 20,
           onPressed: () {
@@ -187,24 +206,24 @@ class _HistoryScreenState extends State<HistoryScreen> {
             }
           },
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 4),
         const Expanded(
           child: Text(
             'Histórico de Demandas',
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 22,
+              fontSize: 21,
               fontWeight: FontWeight.w900,
-              color: AppColors.textDark,
+              color: Colors.white,
               letterSpacing: -0.3,
             ),
           ),
         ),
         const SizedBox(width: 8),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
           decoration: BoxDecoration(
-            color: AppColors.primaryYellow,
+            color: Colors.white.withValues(alpha: 0.24),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Text(

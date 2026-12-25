@@ -1,0 +1,147 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../core/theme/app_colors.dart';
+import '../core/theme/app_spacing.dart';
+import 'app_logo.dart';
+
+/// Cabeçalho amarelo arredondado compartilhado entre as abas principais
+/// (Início, Histórico e Notificações), com suporte a conteúdo interno e
+/// widget flutuante sobreposto à borda inferior.
+class AppHeroHeader extends StatelessWidget {
+  final Widget? trailing;
+  final Widget? body;
+  final Widget? floatingBottom;
+  final double floatingOverlap;
+
+  const AppHeroHeader({
+    super.key,
+    this.trailing,
+    this.body,
+    this.floatingBottom,
+    this.floatingOverlap = 26,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final topPadding = MediaQuery.of(context).padding.top;
+    final hasFloating = floatingBottom != null;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            bottom: hasFloating ? floatingOverlap : 0,
+            child: Container(
+              decoration: const BoxDecoration(
+                color: AppColors.primaryYellow,
+                borderRadius: BorderRadius.vertical(
+                  bottom: Radius.circular(AppRadius.xxl),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              topPadding + 14,
+              20,
+              hasFloating ? 0 : 18,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    const AppLogo(size: 46),
+                    ?trailing,
+                  ],
+                ),
+                if (body != null) ...[
+                  const SizedBox(height: 14),
+                  body!,
+                ],
+                if (floatingBottom != null) ...[
+                  const SizedBox(height: 16),
+                  floatingBottom!,
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Botão circular de notificações usado no canto superior direito do [AppHeroHeader].
+class AppHeroNotificationButton extends StatelessWidget {
+  final int unreadCount;
+  final VoidCallback? onTap;
+  final Key? buttonKey;
+
+  const AppHeroNotificationButton({
+    super.key,
+    this.unreadCount = 0,
+    this.onTap,
+    this.buttonKey,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: onTap != null,
+      label: unreadCount > 0
+          ? 'Notificações ($unreadCount não lidas)'
+          : 'Notificações',
+      child: Material(
+        color: Colors.white.withValues(alpha: 0.24),
+        shape: const CircleBorder(),
+        child: InkWell(
+          key: buttonKey,
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                const Icon(
+                  Icons.notifications_none_rounded,
+                  color: Colors.white,
+                  size: 24,
+                ),
+                if (unreadCount > 0)
+                  Positioned(
+                    right: 10,
+                    top: 10,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: AppColors.error,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.primaryYellow,
+                          width: 1.2,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

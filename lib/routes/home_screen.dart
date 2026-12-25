@@ -10,6 +10,7 @@ import '../features/issues/views/issue_detail_screen.dart';
 import '../features/issues/widgets/feed/issues_feed_view.dart';
 import '../features/notifications/views/notifications_screen.dart';
 import '../features/profile/views/profile_screen.dart';
+import '../features/settings/views/settings_screen.dart';
 import '../widgets/app_bottom_nav_bar.dart';
 import '../widgets/app_header_bar.dart';
 
@@ -89,7 +90,8 @@ class _HomeScreenState extends State<HomeScreen> {
       AppNavTab.history => 1,
       AppNavTab.create => 2,
       AppNavTab.profile => 3,
-      AppNavTab.notifications => 4,
+      AppNavTab.settings => 4,
+      AppNavTab.notifications => 5,
       AppNavTab.none => 0,
     };
   }
@@ -97,8 +99,10 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final canPop = _selectedIssueId == null && _currentTab == AppNavTab.home;
-    final showDefaultHeader =
-        _selectedIssueId != null || _currentTab != AppNavTab.home;
+    final usesHeroHeader = _selectedIssueId == null &&
+        (_currentTab == AppNavTab.home ||
+            _currentTab == AppNavTab.history ||
+            _currentTab == AppNavTab.notifications);
 
     return PopScope(
       canPop: canPop,
@@ -112,7 +116,7 @@ class _HomeScreenState extends State<HomeScreen> {
       },
       child: Scaffold(
         backgroundColor: AppColors.backgroundLight,
-        appBar: showDefaultHeader ? const AppHeaderBar() : null,
+        appBar: usesHeroHeader ? null : const AppHeaderBar(),
         body: ListenableBuilder(
           listenable: Listenable.merge([
             _authViewModel,
@@ -153,6 +157,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         onOpenIssue: (id) =>
                             setState(() => _selectedIssueId = id),
                         onOpenCreateIssue: () => _selectTab(AppNavTab.create),
+                        onNotificationsTap: () =>
+                            _selectTab(AppNavTab.notifications),
+                        unreadNotificationsCount:
+                            _notificationsViewModel.unreadCount,
                       ),
                       CreateIssueScreen(
                         isEmbedded: true,
@@ -166,6 +174,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       ProfileScreen(
                         initialName: resolvedUserName,
+                        isEmbedded: true,
+                        onBackToHome: () => _selectTab(AppNavTab.home),
+                      ),
+                      SettingsScreen(
                         isEmbedded: true,
                         onBackToHome: () => _selectTab(AppNavTab.home),
                       ),
@@ -185,14 +197,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     currentTab: _selectedIssueId != null
                         ? AppNavTab.none
                         : _currentTab,
-                    unreadNotificationsCount:
-                        _notificationsViewModel.unreadCount,
                     onHomeTap: () => _selectTab(AppNavTab.home),
                     onHistoryTap: () => _selectTab(AppNavTab.history),
                     onPlusTap: () => _selectTab(AppNavTab.create),
                     onProfileTap: () => _selectTab(AppNavTab.profile),
-                    onNotificationsTap: () =>
-                        _selectTab(AppNavTab.notifications),
+                    onSettingsTap: () => _selectTab(AppNavTab.settings),
                   ),
                 ),
               ],
