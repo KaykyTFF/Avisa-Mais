@@ -23,7 +23,7 @@ class SettingsInstitutionalSection extends StatelessWidget {
                 context,
                 title: 'Termos de Uso A+ IFPI',
                 content:
-                    'O aplicativo A+ IFPI é uma plataforma oficial destinada exclusivamente à comunicação de demandas estruturais e de convivência dentro dos campi do Instituto Federal do Piauí.\n\nTodo relato deve ser verídico e respeitar as normas da comunidade acadêmica.',
+                    'O aplicativo A+ IFPI é uma plataforma destinada exclusivamente à comunicação de demandas estruturais e de convivência dentro dos campi do Instituto Federal do Piauí.\n\nTodo relato deve ser verídico e respeitar as normas da comunidade acadêmica.',
               ),
             ),
             const Divider(height: 1, indent: 60),

@@ -9,6 +9,7 @@ import '../../../routes/app_routes.dart';
 import '../../../widgets/app_bottom_nav_bar.dart';
 import '../../../widgets/app_hero_header.dart';
 import '../widgets/settings/change_password_dialog.dart';
+import '../widgets/settings/settings_account_actions.dart';
 import '../widgets/settings/settings_components.dart';
 import '../widgets/settings/settings_dialogs.dart';
 import '../widgets/settings/settings_institutional_section.dart';
@@ -126,6 +127,42 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  void _handleSuspendAccount() {
+    showSuspendAccountDialog(
+      context: context,
+      onConfirm: () async {
+        final ok = await _authViewModel.suspendAccount();
+        if (!mounted) return;
+        if (!ok) {
+          if (_authViewModel.error != null) {
+            ErrorFeedback.showSnackBar(context, _authViewModel.error!);
+          }
+          return;
+        }
+        Navigator.of(context)
+            .pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
+      },
+    );
+  }
+
+  void _handleDeleteAccount() {
+    showDeleteAccountDialog(
+      context: context,
+      onConfirm: () async {
+        final ok = await _authViewModel.deleteAccount();
+        if (!mounted) return;
+        if (!ok) {
+          if (_authViewModel.error != null) {
+            ErrorFeedback.showSnackBar(context, _authViewModel.error!);
+          }
+          return;
+        }
+        Navigator.of(context)
+            .pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
+      },
+    );
+  }
+
   void _handleBack() {
     if (widget.isEmbedded && widget.onBackToHome != null) {
       widget.onBackToHome!();
@@ -224,35 +261,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                               const SizedBox(height: 22),
                               const SettingsInstitutionalSection(),
-                              const SizedBox(height: 28),
-                              OutlinedButton.icon(
-                                onPressed: _handleLogout,
-                                icon: const Icon(
-                                  Icons.logout_rounded,
-                                  color: Colors.redAccent,
-                                ),
-                                label: Text(
-                                  _authViewModel.isLoggedIn
-                                      ? 'Encerrar Sessão'
-                                      : 'Voltar para tela de Login',
-                                  style: const TextStyle(
-                                    color: Colors.redAccent,
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                style: OutlinedButton.styleFrom(
-                                  side: const BorderSide(
-                                    color: Color(0xFFFECACA),
-                                    width: 1.5,
-                                  ),
-                                  backgroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(18),
-                                  ),
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 14),
-                                ),
+                              const SizedBox(height: 24),
+                              SettingsAccountActions(
+                                isLoggedIn: _authViewModel.isLoggedIn,
+                                isBusy: _authViewModel.isLoading,
+                                onLogout: _handleLogout,
+                                onSuspendAccount: _handleSuspendAccount,
+                                onDeleteAccount: _handleDeleteAccount,
                               ),
                             ],
                           ),

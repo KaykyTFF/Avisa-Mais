@@ -112,6 +112,20 @@ class UserRemoteService {
     );
   }
 
+  Future<void> suspendAccount() async {
+    await _http.postJson(
+      ApiEndpoints.currentUserSuspend,
+      authenticated: true,
+    );
+  }
+
+  Future<void> deleteAccount() async {
+    await _http.deleteVoid(
+      ApiEndpoints.currentUser,
+      authenticated: true,
+    );
+  }
+
   Future<List<CampusModel>> fetchCampuses() async {
     final response = await _http.getJson(
       ApiEndpoints.campuses,

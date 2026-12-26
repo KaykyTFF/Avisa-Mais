@@ -122,6 +122,18 @@ class HttpAuthRepository implements AuthRepository {
       });
 
   @override
+  Future<void> suspendAccount() => _guard(() async {
+        await _userRemote.suspendAccount();
+        await clearLocalSession();
+      });
+
+  @override
+  Future<void> deleteAccount() => _guard(() async {
+        await _userRemote.deleteAccount();
+        await clearLocalSession();
+      });
+
+  @override
   Future<void> clearLocalSession() async {
     try {
       await _storage.clearTokens();
@@ -205,32 +217,16 @@ class HttpAuthRepository implements AuthRepository {
       });
 
   @override
-  Future<void> changePassword({
-    required String currentPassword,
-    required String newPassword,
-  }) =>
-      _guard(() => _userRemote.changePassword(
-            currentPassword: currentPassword,
-            newPassword: newPassword,
-          ));
+  Future<void> changePassword({required String currentPassword, required String newPassword}) =>
+      _guard(() => _userRemote.changePassword(currentPassword: currentPassword, newPassword: newPassword));
 
   @override
-  Future<String> requestPasswordReset(String email) => _postMessage(
-        ApiEndpoints.authForgotPassword,
-        <String, dynamic>{'email': email.trim().toLowerCase()},
-      );
+  Future<String> requestPasswordReset(String email) =>
+      _postMessage(ApiEndpoints.authForgotPassword, {'email': email.trim().toLowerCase()});
 
   @override
-  Future<String> confirmPasswordReset({
-    required String email,
-    required String code,
-    required String newPassword,
-  }) =>
-      _postMessage(ApiEndpoints.authResetPassword, <String, dynamic>{
-        'email': email.trim().toLowerCase(),
-        'code': code.trim(),
-        'newPassword': newPassword,
-      });
+  Future<String> confirmPasswordReset({required String email, required String code, required String newPassword}) =>
+      _postMessage(ApiEndpoints.authResetPassword, {'email': email.trim().toLowerCase(), 'code': code.trim(), 'newPassword': newPassword});
 
   @override
   Future<List<CampusModel>> fetchCampuses() => _guard(_userRemote.fetchCampuses);

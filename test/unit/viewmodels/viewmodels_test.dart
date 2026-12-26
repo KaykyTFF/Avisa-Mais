@@ -103,6 +103,12 @@ class _FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> suspendAccount() => logout();
+
+  @override
+  Future<void> deleteAccount() => logout();
+
+  @override
   Future<void> clearLocalSession() async {
     _loggedIn = false;
     _user = null;

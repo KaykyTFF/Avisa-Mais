@@ -26,6 +26,8 @@ abstract interface class AuthRepository {
   Future<String> resendEmailOtp(String email);
   Future<UserModel> login(String email, String password);
   Future<void> logout();
+  Future<void> suspendAccount();
+  Future<void> deleteAccount();
   Future<void> clearLocalSession();
   Future<UserModel?> restoreSession();
   Future<UserModel> fetchCurrentUser();
@@ -116,15 +118,11 @@ class InMemoryAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<UserModel> verifyEmailOtp({
-    required String email,
-    required String code,
-  }) =>
+  Future<UserModel> verifyEmailOtp({required String email, required String code}) =>
       login(email, 'verified-otp-session');
 
   @override
-  Future<String> resendEmailOtp(String email) async =>
-      'Novo código enviado para $email.';
+  Future<String> resendEmailOtp(String email) async => 'Novo código enviado para $email.';
 
   @override
   Future<UserModel> login(String email, String password) async {
@@ -163,6 +161,16 @@ class InMemoryAuthRepository implements AuthRepository {
     } catch (error) {
       throw AppException.fromError(error);
     }
+  }
+
+  @override
+  Future<void> suspendAccount() => logout();
+
+  @override
+  Future<void> deleteAccount() async {
+    final uid = _currentUser?.id;
+    if (uid != null) await _photoService.clearLocalAvatar(uid);
+    await logout();
   }
 
   @override
@@ -263,16 +271,14 @@ class InMemoryAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<String> requestPasswordReset(String email) async =>
-      'Código de recuperação enviado.';
+  Future<String> requestPasswordReset(String email) async => 'Código de recuperação enviado.';
 
   @override
   Future<String> confirmPasswordReset({
     required String email,
     required String code,
     required String newPassword,
-  }) async =>
-      'Senha redefinida com sucesso.';
+  }) async => 'Senha redefinida com sucesso.';
 
   @override
   Future<List<CampusModel>> fetchCampuses() async => _defaultCampuses;

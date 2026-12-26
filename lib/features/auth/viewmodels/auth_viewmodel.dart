@@ -58,6 +58,16 @@ class AuthViewModel extends SafeChangeNotifier {
         return null;
       });
 
+  Future<bool> suspendAccount() => _runGuarded(() async {
+        await _repository.suspendAccount();
+        return null;
+      });
+
+  Future<bool> deleteAccount() => _runGuarded(() async {
+        await _repository.deleteAccount();
+        return null;
+      });
+
   Future<void> enterAsGuest() async {
     await _repository.clearLocalSession();
     _emit(const ViewState<UserModel?>.initial(data: null));
