@@ -100,7 +100,9 @@ class AppDependencies {
     final resolvedCommentRepo = commentRepository ??
         (useRemoteApi
             ? HttpCommentRepository(apiClient: resolvedApiClient)
-            : InMemoryCommentRepository());
+            : InMemoryCommentRepository(
+                currentUserProvider: () => resolvedAuthRepo.currentUser,
+              ));
 
     final resolvedVoteRepo = voteRepository ??
         (useRemoteApi ? HttpVoteRepository(apiClient: resolvedApiClient) : null);

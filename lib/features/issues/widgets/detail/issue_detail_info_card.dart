@@ -10,23 +10,19 @@ class IssueDetailInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceSubtle,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.borderLight, width: 1),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             issue.title,
             style: const TextStyle(
-              fontSize: 22,
+              fontSize: 21,
               fontWeight: FontWeight.w900,
               color: AppColors.textDark,
-              letterSpacing: -0.2,
+              letterSpacing: -0.3,
+              height: 1.2,
             ),
           ),
           const SizedBox(height: 6),
@@ -34,7 +30,7 @@ class IssueDetailInfoCard extends StatelessWidget {
             children: [
               const Icon(
                 Icons.location_on_outlined,
-                size: 16,
+                size: 15,
                 color: AppColors.primaryYellowDark,
               ),
               const SizedBox(width: 4),
@@ -57,7 +53,7 @@ class IssueDetailInfoCard extends StatelessWidget {
               children: [
                 const Icon(
                   Icons.person_outline_rounded,
-                  size: 16,
+                  size: 15,
                   color: AppColors.textLight,
                 ),
                 const SizedBox(width: 4),
@@ -75,14 +71,12 @@ class IssueDetailInfoCard extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 12),
-          const Divider(height: 1, color: AppColors.borderLight),
-          const SizedBox(height: 12),
           Text(
             issue.description ?? 'Nenhuma observação adicional informada.',
             style: const TextStyle(
               fontSize: 14,
               color: Color(0xFF4B5563),
-              height: 1.4,
+              height: 1.45,
               fontWeight: FontWeight.w500,
             ),
           ),

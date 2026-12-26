@@ -47,10 +47,12 @@ class IssueCommentsSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _buildHeader(),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
+        _buildComposer(),
+        const SizedBox(height: 12),
         if (isLoading && comments.isEmpty)
           const Padding(
-            padding: EdgeInsets.symmetric(vertical: 28),
+            padding: EdgeInsets.symmetric(vertical: 24),
             child: Center(
               child: CircularProgressIndicator(color: AppColors.primaryYellow),
             ),
@@ -60,47 +62,65 @@ class IssueCommentsSection extends StatelessWidget {
         else if (comments.isEmpty)
           _buildEmptyBox()
         else
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: comments.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 10),
-            itemBuilder: (_, index) {
-              final comment = comments[index];
-              final isMine =
-                  currentUserId != null && comment.authorId == currentUserId;
-              return IssueChatBubble(
-                comment: comment,
-                isMine: isMine,
-                canDelete: _canDelete(comment),
-                isDeleting: deletingCommentId == comment.id,
-                onDelete: onDeleteComment != null
-                    ? () => onDeleteComment!(comment)
-                    : null,
-              );
-            },
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceSubtle,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppColors.borderLight),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < comments.length; i++) ...[
+                  if (i > 0)
+                    const Divider(height: 1, color: AppColors.borderLight),
+                  IssueChatBubble(
+                    comment: comments[i],
+                    isMine: currentUserId != null &&
+                        comments[i].authorId == currentUserId,
+                    canDelete: _canDelete(comments[i]),
+                    isDeleting: deletingCommentId == comments[i].id,
+                    onDelete: onDeleteComment != null
+                        ? () => onDeleteComment!(comments[i])
+                        : null,
+                  ),
+                ],
+              ],
+            ),
           ),
-        const SizedBox(height: 18),
-        _buildComposer(),
       ],
     );
   }
 
   Widget _buildHeader() {
+    final countLabel = comments.length == 1
+        ? '1 comentário'
+        : '${comments.length} comentários';
+
     return Row(
       children: [
-        const Icon(
-          Icons.forum_rounded,
-          color: AppColors.primaryYellowDark,
-          size: 20,
+        Container(
+          width: 30,
+          height: 30,
+          decoration: BoxDecoration(
+            color: AppColors.primaryYellowSoft,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          alignment: Alignment.center,
+          child: const Icon(
+            Icons.mode_comment_outlined,
+            color: AppColors.textWarmBrown,
+            size: 16,
+          ),
         ),
         const SizedBox(width: 8),
         const Expanded(
           child: Text(
-            'Chat da Ocorrência',
+            'Comentários',
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 16,
+              fontSize: 15.5,
               fontWeight: FontWeight.w800,
               color: AppColors.textDark,
             ),
@@ -108,29 +128,29 @@ class IssueCommentsSection extends StatelessWidget {
         ),
         if (onRefresh != null)
           IconButton(
-            tooltip: 'Atualizar chat',
+            tooltip: 'Atualizar comentários',
             icon: const Icon(
               Icons.refresh_rounded,
-              size: 19,
+              size: 18,
               color: AppColors.textMuted,
             ),
-            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
             padding: EdgeInsets.zero,
             onPressed: isLoading ? null : onRefresh,
           ),
         const SizedBox(width: 4),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
           decoration: BoxDecoration(
             color: AppColors.primaryYellowSoft,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Text(
-            '${comments.length} msgs',
+            countLabel,
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: 11.5,
               fontWeight: FontWeight.w700,
-              color: AppColors.primaryYellowDark,
+              color: AppColors.textWarmBrown,
             ),
           ),
         ),
@@ -140,7 +160,7 @@ class IssueCommentsSection extends StatelessWidget {
 
   Widget _buildEmptyBox() {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 14),
       decoration: BoxDecoration(
         color: AppColors.surfaceSubtle,
         borderRadius: BorderRadius.circular(16),
@@ -148,23 +168,15 @@ class IssueCommentsSection extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Icon(
-            Icons.chat_bubble_outline_rounded,
-            size: 38,
-            color: Colors.grey.shade400,
-          ),
+          Icon(Icons.mode_comment_outlined, size: 28, color: Colors.grey.shade400),
           const SizedBox(height: 8),
           Text(
-            'Nenhuma mensagem no chat ainda.',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: Colors.grey.shade600,
-            ),
+            'Nenhum comentário ainda.',
+            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Colors.grey.shade700),
           ),
           const SizedBox(height: 2),
           Text(
-            'Seja o primeiro a enviar uma atualização!',
+            'Seja o primeiro a comentar nesta ocorrência!',
             style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
           ),
         ],
@@ -183,13 +195,9 @@ class IssueCommentsSection extends StatelessWidget {
       child: Column(
         children: [
           Text(
-            errorMessage ?? 'Não foi possível carregar o chat.',
+            errorMessage ?? 'Não foi possível carregar os comentários.',
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF991B1B),
-            ),
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF991B1B)),
           ),
           if (onRefresh != null) ...[
             const SizedBox(height: 8),
@@ -212,21 +220,17 @@ class IssueCommentsSection extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 8, left: 4),
             child: Text(
-              'Faça login para enviar mensagens no chat.',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: Colors.grey.shade600,
-              ),
+              'Faça login para comentar nesta ocorrência.',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey.shade600),
             ),
           ),
         Container(
           decoration: BoxDecoration(
             color: AppColors.surfaceSubtle,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: AppColors.borderLight, width: 1.2),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.borderLight),
           ),
-          padding: const EdgeInsets.only(left: 16, right: 6, top: 4, bottom: 4),
+          padding: const EdgeInsets.only(left: 14, right: 6, top: 4, bottom: 4),
           child: Row(
             children: [
               Expanded(
@@ -235,19 +239,13 @@ class IssueCommentsSection extends StatelessWidget {
                   enabled: !isSending,
                   textCapitalization: TextCapitalization.sentences,
                   textInputAction: TextInputAction.send,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: AppColors.textDark,
-                  ),
+                  style: const TextStyle(fontSize: 13.5, color: AppColors.textDark),
                   decoration: const InputDecoration(
-                    hintText: 'Escreva uma mensagem no chat...',
-                    hintStyle: TextStyle(
-                      color: AppColors.textLight,
-                      fontSize: 13,
-                    ),
+                    hintText: 'Escreva um comentário...',
+                    hintStyle: TextStyle(color: AppColors.textLight, fontSize: 13),
                     border: InputBorder.none,
                     isDense: true,
-                    contentPadding: EdgeInsets.symmetric(vertical: 10),
+                    contentPadding: EdgeInsets.symmetric(vertical: 9),
                   ),
                   onSubmitted: (_) {
                     if (!isSending) onSendComment();
@@ -255,30 +253,26 @@ class IssueCommentsSection extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              Material(
-                color: isSending
-                    ? AppColors.primaryYellow.withValues(alpha: 0.6)
-                    : AppColors.primaryYellow,
-                shape: const CircleBorder(),
-                child: InkWell(
-                  onTap: isSending ? null : onSendComment,
-                  customBorder: const CircleBorder(),
-                  child: Padding(
-                    padding: const EdgeInsets.all(10),
-                    child: isSending
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(
-                            Icons.send_rounded,
-                            color: Colors.white,
-                            size: 20,
-                          ),
+              Tooltip(
+                message: 'Publicar comentário',
+                child: Material(
+                  color: isSending
+                      ? AppColors.primaryYellow.withValues(alpha: 0.6)
+                      : AppColors.primaryYellow,
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    onTap: isSending ? null : onSendComment,
+                    customBorder: const CircleBorder(),
+                    child: Padding(
+                      padding: const EdgeInsets.all(8.5),
+                      child: isSending
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            )
+                          : const Icon(Icons.send_rounded, color: Colors.white, size: 18),
+                    ),
                   ),
                 ),
               ),

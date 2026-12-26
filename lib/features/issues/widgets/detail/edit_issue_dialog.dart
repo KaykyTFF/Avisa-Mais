@@ -18,13 +18,13 @@ bool canUserManageIssue(IssueModel issue, {required bool isLoggedIn, UserModel? 
   return isAuthor && isPending;
 }
 
-/// Exibe confirmação padronizada antes de excluir um comentário do chat.
+/// Exibe confirmação padronizada antes de excluir um comentário da ocorrência.
 Future<bool> showDeleteCommentDialog(BuildContext context) async {
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('Excluir mensagem'),
-      content: const Text('Deseja remover esta mensagem do chat da ocorrência?'),
+      title: const Text('Excluir comentário'),
+      content: const Text('Deseja remover este comentário da ocorrência?'),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(false),

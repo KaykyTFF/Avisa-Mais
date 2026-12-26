@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../data/models/issue_model.dart';
 
 class IssueDetailVoteBar extends StatelessWidget {
@@ -21,128 +22,64 @@ class IssueDetailVoteBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final netScore = issue.upvotes - issue.downvotes;
-    final votePillBg = issue.userUpvoted
-        ? AppColors.voteUpBg
-        : (issue.userDownvoted
-            ? AppColors.voteDownBg
-            : AppColors.surfaceSubtle);
-    final votePillBorder = issue.userUpvoted
-        ? AppColors.voteUp.withValues(alpha: 0.35)
-        : (issue.userDownvoted
-            ? AppColors.voteDown.withValues(alpha: 0.35)
-            : AppColors.borderLight);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppColors.cardBackground,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.borderLight, width: 1.1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+    return Row(
+      children: [
+        _DetailVotePill(
+          tooltip: 'Upvote',
+          icon: Icons.arrow_upward_rounded,
+          count: issue.upvotes,
+          isActive: issue.userUpvoted,
+          activeBg: AppColors.voteUpBgActive,
+          activeForeground: AppColors.voteUp,
+          onTap: isVoting ? null : onUpvote,
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        _DetailVotePill(
+          tooltip: 'Downvote',
+          icon: Icons.arrow_downward_rounded,
+          count: issue.downvotes,
+          isActive: issue.userDownvoted,
+          activeBg: AppColors.voteDownBgActive,
+          activeForeground: AppColors.voteDown,
+          onTap: isVoting ? null : onDownvote,
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: AppColors.inputBackground,
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+            border: Border.all(color: AppColors.borderLight),
           ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            decoration: BoxDecoration(
-              color: votePillBg,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: votePillBorder),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  tooltip: 'Upvote',
-                  splashRadius: 20,
-                  icon: Icon(
-                    Icons.arrow_upward_rounded,
-                    size: 22,
-                    color: issue.userUpvoted
-                        ? AppColors.voteUp
-                        : AppColors.textMuted,
-                  ),
-                  onPressed: isVoting ? null : onUpvote,
-                ),
-                Text(
-                  '$netScore',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w900,
-                    color: issue.userUpvoted
-                        ? AppColors.voteUp
-                        : (issue.userDownvoted
-                            ? AppColors.voteDown
-                            : AppColors.textDark),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Downvote',
-                  splashRadius: 20,
-                  icon: Icon(
-                    Icons.arrow_downward_rounded,
-                    size: 22,
-                    color: issue.userDownvoted
-                        ? AppColors.voteDown
-                        : AppColors.textMuted,
-                  ),
-                  onPressed: isVoting ? null : onDownvote,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceSubtle,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.borderLight),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(
-                    Icons.mode_comment_outlined,
-                    size: 18,
-                    color: AppColors.textMuted,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    '$commentsCount',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textDark,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.surfaceSubtle,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.borderLight),
-            ),
-            child: IconButton(
-              tooltip: 'Compartilhar',
-              splashRadius: 20,
-              icon: const Icon(
-                Icons.share_outlined,
-                size: 20,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.mode_comment_outlined,
+                size: 13.5,
                 color: AppColors.textMuted,
               ),
-              onPressed: () {
+              const SizedBox(width: 4),
+              Text(
+                '$commentsCount',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textMuted,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const Spacer(),
+        Tooltip(
+          message: 'Compartilhar',
+          child: Material(
+            color: AppColors.inputBackground,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text('Link da ocorrência copiado!'),
@@ -150,9 +87,92 @@ class IssueDetailVoteBar extends StatelessWidget {
                   ),
                 );
               },
+              child: Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.borderLight),
+                ),
+                alignment: Alignment.center,
+                child: const Icon(
+                  Icons.share_outlined,
+                  size: 15,
+                  color: AppColors.textMuted,
+                ),
+              ),
             ),
           ),
-        ],
+        ),
+      ],
+    );
+  }
+}
+
+class _DetailVotePill extends StatelessWidget {
+  final String tooltip;
+  final IconData icon;
+  final int count;
+  final bool isActive;
+  final Color activeBg;
+  final Color activeForeground;
+  final VoidCallback? onTap;
+
+  const _DetailVotePill({
+    required this.tooltip,
+    required this.icon,
+    required this.count,
+    required this.isActive,
+    required this.activeBg,
+    required this.activeForeground,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final fgColor = isActive ? activeForeground : AppColors.textMuted;
+
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        selected: isActive,
+        label: '$tooltip ($count)',
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: isActive ? activeBg : AppColors.inputBackground,
+                borderRadius: BorderRadius.circular(AppRadius.xl),
+                border: Border.all(
+                  color: isActive
+                      ? activeForeground.withValues(alpha: 0.45)
+                      : AppColors.borderLight,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 13.5, color: fgColor),
+                  const SizedBox(width: 4),
+                  Text(
+                    '$count',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: isActive ? FontWeight.w800 : FontWeight.w700,
+                      color: fgColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

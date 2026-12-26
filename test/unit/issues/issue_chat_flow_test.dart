@@ -53,7 +53,7 @@ void main() {
             secureStorage: InMemorySecureStorageService(),
             issueRepository: InMemoryIssueRepository(seedDefaults: true),
             commentRepository: InMemoryCommentRepository(
-              seedDefaults: false,
+              seedDefaults: true,
               defaultAuthorId: 'usr_01',
               defaultUserName: 'Kayky Rocha',
             ),
@@ -68,11 +68,14 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Chat da Ocorrência'), findsOneWidget);
+        expect(find.text('Comentários'), findsOneWidget);
+        expect(find.text('2 comentários'), findsOneWidget);
+        expect(find.byIcon(Icons.image_not_supported_outlined), findsOneWidget);
+        expect(find.text('Oficial'), findsNothing);
 
         final inputFinder = find.widgetWithText(
           TextField,
-          'Escreva uma mensagem no chat...',
+          'Escreva um comentário...',
         );
         await tester.ensureVisible(inputFinder);
         await tester.enterText(inputFinder, 'O projetor voltou a funcionar!');
@@ -83,8 +86,9 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('O projetor voltou a funcionar!'), findsOneWidget);
+        expect(find.text('3 comentários'), findsOneWidget);
 
-        final deleteBtn = find.byTooltip('Excluir mensagem');
+        final deleteBtn = find.byTooltip('Excluir comentário');
         await tester.ensureVisible(deleteBtn);
         await tester.tap(deleteBtn);
         await tester.pumpAndSettle();
@@ -93,6 +97,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('O projetor voltou a funcionar!'), findsNothing);
+        expect(find.text('2 comentários'), findsOneWidget);
       },
     );
 
@@ -120,7 +125,7 @@ void main() {
 
         final inputFinder = find.widgetWithText(
           TextField,
-          'Escreva uma mensagem no chat...',
+          'Escreva um comentário...',
         );
         await tester.ensureVisible(inputFinder);
         await tester.enterText(inputFinder, 'Texto que não deve se perder');

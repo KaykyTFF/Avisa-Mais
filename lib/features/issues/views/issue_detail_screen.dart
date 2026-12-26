@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../../../core/di/app_dependencies.dart';
@@ -44,7 +42,6 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
   final _authViewModel = AppDependencies.instance.authViewModel;
   final TextEditingController _commentController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
-  Timer? _chatPollTimer;
 
   @override
   void initState() {
@@ -52,10 +49,6 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _loadAll();
-    });
-    _chatPollTimer = Timer.periodic(const Duration(seconds: 6), (_) {
-      if (!mounted) return;
-      unawaited(_chatViewModel.loadComments(widget.issueId, silent: true));
     });
   }
 
@@ -72,7 +65,6 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
 
   @override
   void dispose() {
-    _chatPollTimer?.cancel();
     _commentController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -131,15 +123,6 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
 
     _commentController.clear();
     FocusScope.of(context).unfocus();
-
-    Future<void>.delayed(const Duration(milliseconds: 200), () {
-      if (!mounted || !_scrollController.hasClients) return;
-      _scrollController.animateTo(
-        _scrollController.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOut,
-      );
-    });
   }
 
   Future<void> _confirmDeleteComment(CommentModel comment) async {
@@ -238,7 +221,7 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                         isLoading: _issueViewModel.isLoadingDetail,
                         children: [
                           IssueDetailPhoto(issue: issue),
-                          const SizedBox(height: 18),
+                          const SizedBox(height: 16),
                           IssueDetailInfoCard(issue: issue),
                           const SizedBox(height: 14),
                           IssueDetailVoteBar(
@@ -248,8 +231,11 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                             onUpvote: () => _handleVote(issue.id, isUpvote: true),
                             onDownvote: () => _handleVote(issue.id, isUpvote: false),
                           ),
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 16),
+                            child: Divider(height: 1, color: AppColors.borderLight),
+                          ),
                           if (statusHistory.isNotEmpty || canChangeStatus) ...[
-                            const SizedBox(height: 18),
                             IssueStatusTimeline(
                               entries: statusHistory,
                               canChangeStatus: canChangeStatus,
@@ -259,8 +245,8 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                                 viewModel: _statusViewModel,
                               ),
                             ),
+                            const SizedBox(height: 18),
                           ],
-                          const SizedBox(height: 24),
                           IssueCommentsSection(
                             comments: comments,
                             commentController: _commentController,

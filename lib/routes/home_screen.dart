@@ -72,32 +72,74 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _selectTab(AppNavTab tab) {
+    if (_selectedIssueId == null && _currentTab == tab) return;
     setState(() {
       _selectedIssueId = null;
       _currentTab = tab;
     });
-    if (tab == AppNavTab.history) {
-      unawaited(_historyViewModel.loadHistory());
-    } else if (tab == AppNavTab.notifications && _authViewModel.isLoggedIn) {
-      unawaited(_notificationsViewModel.loadNotifications());
-    }
   }
 
-  int _getTabIndex(AppNavTab tab) {
-    return switch (tab) {
-      AppNavTab.home => 0,
-      AppNavTab.history => 1,
-      AppNavTab.create => 2,
-      AppNavTab.profile => 3,
-      AppNavTab.settings => 4,
-      AppNavTab.notifications => 5,
-      AppNavTab.none => 0,
+  Widget _buildActiveOverlay({
+    required String resolvedUserName,
+    required int unreadCount,
+  }) {
+    if (_selectedIssueId != null) {
+      return IssueDetailScreen(
+        key: ValueKey('issue_detail_${_selectedIssueId!}'),
+        issueId: _selectedIssueId!,
+        isEmbedded: true,
+        onBack: () => setState(() => _selectedIssueId = null),
+        onNotificationsTap: () => _selectTab(AppNavTab.notifications),
+        unreadNotificationsCount: unreadCount,
+      );
+    }
+
+    return switch (_currentTab) {
+      AppNavTab.history => HistoryScreen(
+          isEmbedded: true,
+          onBackToHome: () => _selectTab(AppNavTab.home),
+          onOpenIssue: (id) => setState(() => _selectedIssueId = id),
+          onOpenCreateIssue: () => _selectTab(AppNavTab.create),
+          onNotificationsTap: () => _selectTab(AppNavTab.notifications),
+          unreadNotificationsCount: unreadCount,
+        ),
+      AppNavTab.create => CreateIssueScreen(
+          isEmbedded: true,
+          onBackToHome: () => _selectTab(AppNavTab.home),
+          onIssueCreated: (_) {
+            unawaited(_historyViewModel.loadHistory());
+            _selectTab(AppNavTab.home);
+          },
+          onOpenIssue: (id) => setState(() => _selectedIssueId = id),
+          onNotificationsTap: () => _selectTab(AppNavTab.notifications),
+          unreadNotificationsCount: unreadCount,
+        ),
+      AppNavTab.profile => ProfileScreen(
+          initialName: resolvedUserName,
+          isEmbedded: true,
+          onBackToHome: () => _selectTab(AppNavTab.home),
+          onNotificationsTap: () => _selectTab(AppNavTab.notifications),
+          unreadNotificationsCount: unreadCount,
+        ),
+      AppNavTab.settings => SettingsScreen(
+          isEmbedded: true,
+          onBackToHome: () => _selectTab(AppNavTab.home),
+          onNotificationsTap: () => _selectTab(AppNavTab.notifications),
+          unreadNotificationsCount: unreadCount,
+        ),
+      AppNavTab.notifications => NotificationsScreen(
+          isEmbedded: true,
+          onBackToHome: () => _selectTab(AppNavTab.home),
+          onOpenIssue: (id) => setState(() => _selectedIssueId = id),
+        ),
+      AppNavTab.home || AppNavTab.none => const SizedBox.shrink(),
     };
   }
 
   @override
   Widget build(BuildContext context) {
     final canPop = _selectedIssueId == null && _currentTab == AppNavTab.home;
+    final showHomeFeed = _selectedIssueId == null && _currentTab == AppNavTab.home;
 
     return PopScope(
       canPop: canPop,
@@ -123,76 +165,30 @@ class _HomeScreenState extends State<HomeScreen> {
             final unreadCount = _notificationsViewModel.unreadCount;
 
             return Stack(
+              fit: StackFit.expand,
               children: [
-                if (_selectedIssueId != null)
-                  IssueDetailScreen(
-                    issueId: _selectedIssueId!,
-                    isEmbedded: true,
-                    onBack: () => setState(() => _selectedIssueId = null),
-                    onNotificationsTap: () =>
-                        _selectTab(AppNavTab.notifications),
-                    unreadNotificationsCount: unreadCount,
-                  )
-                else
-                  IndexedStack(
-                    index: _getTabIndex(_currentTab),
-                    children: [
-                      IssuesFeedView(
-                        userName: resolvedUserName,
-                        viewModel: _viewModel,
-                        searchController: _searchController,
-                        unreadNotificationsCount: unreadCount,
-                        onOpenIssue: (id) =>
-                            setState(() => _selectedIssueId = id),
-                        onViewAll: () => _selectTab(AppNavTab.history),
-                        onNotificationsTap: () =>
-                            _selectTab(AppNavTab.notifications),
-                      ),
-                      HistoryScreen(
-                        isEmbedded: true,
-                        onBackToHome: () => _selectTab(AppNavTab.home),
-                        onOpenIssue: (id) =>
-                            setState(() => _selectedIssueId = id),
-                        onOpenCreateIssue: () => _selectTab(AppNavTab.create),
-                        onNotificationsTap: () =>
-                            _selectTab(AppNavTab.notifications),
-                        unreadNotificationsCount: unreadCount,
-                      ),
-                      CreateIssueScreen(
-                        isEmbedded: true,
-                        onBackToHome: () => _selectTab(AppNavTab.home),
-                        onIssueCreated: (_) {
-                          unawaited(_historyViewModel.loadHistory());
-                          _selectTab(AppNavTab.home);
-                        },
-                        onOpenIssue: (id) =>
-                            setState(() => _selectedIssueId = id),
-                        onNotificationsTap: () =>
-                            _selectTab(AppNavTab.notifications),
-                        unreadNotificationsCount: unreadCount,
-                      ),
-                      ProfileScreen(
-                        initialName: resolvedUserName,
-                        isEmbedded: true,
-                        onBackToHome: () => _selectTab(AppNavTab.home),
-                        onNotificationsTap: () =>
-                            _selectTab(AppNavTab.notifications),
-                        unreadNotificationsCount: unreadCount,
-                      ),
-                      SettingsScreen(
-                        isEmbedded: true,
-                        onBackToHome: () => _selectTab(AppNavTab.home),
-                        onNotificationsTap: () =>
-                            _selectTab(AppNavTab.notifications),
-                        unreadNotificationsCount: unreadCount,
-                      ),
-                      NotificationsScreen(
-                        isEmbedded: true,
-                        onBackToHome: () => _selectTab(AppNavTab.home),
-                        onOpenIssue: (id) =>
-                            setState(() => _selectedIssueId = id),
-                      ),
-                    ],
+                Offstage(
+                  offstage: !showHomeFeed,
+                  child: TickerMode(
+                    enabled: showHomeFeed,
+                    child: IssuesFeedView(
+                      userName: resolvedUserName,
+                      viewModel: _viewModel,
+                      searchController: _searchController,
+                      unreadNotificationsCount: unreadCount,
+                      onOpenIssue: (id) => setState(() => _selectedIssueId = id),
+                      onViewAll: () => _selectTab(AppNavTab.history),
+                      onNotificationsTap: () =>
+                          _selectTab(AppNavTab.notifications),
+                    ),
+                  ),
+                ),
+                if (!showHomeFeed)
+                  Positioned.fill(
+                    child: _buildActiveOverlay(
+                      resolvedUserName: resolvedUserName,
+                      unreadCount: unreadCount,
+                    ),
                   ),
                 Positioned(
                   left: 0,
