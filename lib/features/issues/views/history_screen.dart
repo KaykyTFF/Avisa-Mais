@@ -14,6 +14,7 @@ import '../widgets/history/history_metrics_row.dart';
 
 class HistoryScreen extends StatefulWidget {
   final bool isEmbedded;
+  final bool showHeroHeader;
   final VoidCallback? onBackToHome;
   final ValueChanged<String>? onOpenIssue;
   final VoidCallback? onOpenCreateIssue;
@@ -23,6 +24,7 @@ class HistoryScreen extends StatefulWidget {
   const HistoryScreen({
     super.key,
     this.isEmbedded = false,
+    this.showHeroHeader = true,
     this.onBackToHome,
     this.onOpenIssue,
     this.onOpenCreateIssue,
@@ -69,10 +71,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
     if (widget.isEmbedded && widget.onOpenIssue != null) {
       widget.onOpenIssue!(issueId);
     } else {
-      Navigator.of(context).pushNamed(
-        AppRoutes.issueDetail,
-        arguments: issueId,
-      );
+      Navigator.of(context)
+          .pushNamed(AppRoutes.issueDetail, arguments: issueId);
     }
   }
 
@@ -101,8 +101,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor:
-          widget.isEmbedded ? Colors.transparent : AppColors.backgroundLight,
+      backgroundColor: widget.isEmbedded
+          ? Colors.transparent
+          : AppColors.backgroundLight,
       body: Stack(
         children: [
           ListenableBuilder(
@@ -110,55 +111,59 @@ class _HistoryScreenState extends State<HistoryScreen> {
             builder: (context, _) {
               final metrics = _historyViewModel.metrics;
 
-              return RefreshIndicator(
-                color: AppColors.primaryYellow,
-                onRefresh: _historyViewModel.loadHistory,
-                child: CustomScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(
-                    parent: BouncingScrollPhysics(),
+              return Column(
+                children: [
+                  if (widget.showHeroHeader)
+                    AppHeroHeader(
+                      key: const Key('history_hero_header'),
+                      trailing: AppHeroNotificationButton(
+                        unreadCount: widget.unreadNotificationsCount,
+                        onTap: _openNotifications,
+                      ),
+                    ),
+                  Expanded(
+                    child: RefreshIndicator(
+                      color: AppColors.primaryYellow,
+                      onRefresh: _historyViewModel.loadHistory,
+                      child: CustomScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(
+                          parent: BouncingScrollPhysics(),
+                        ),
+                        slivers: [
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _buildPageTitle(),
+                                  const SizedBox(height: 14),
+                                  HistorySearchSortBar(
+                                    controller: _searchController,
+                                    currentSort: _historyViewModel.sort,
+                                    onSortChanged: _historyViewModel.setSort,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  HistoryMetricsRow(
+                                    total: metrics.total,
+                                    resolved: metrics.resolved,
+                                    pending: metrics.pending,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  HistoryFilterChips(
+                                    currentFilter: _historyViewModel.filter,
+                                    onFilterChanged: _historyViewModel.setFilter,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          _buildContentSliver(),
+                        ],
+                      ),
+                    ),
                   ),
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: AppHeroHeader(
-                        key: const Key('history_hero_header'),
-                        trailing: AppHeroNotificationButton(
-                          unreadCount: widget.unreadNotificationsCount,
-                          onTap: _openNotifications,
-                        ),
-                      ),
-                    ),
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildPageTitle(),
-                            const SizedBox(height: 14),
-                            HistorySearchSortBar(
-                              controller: _searchController,
-                              currentSort: _historyViewModel.sort,
-                              onSortChanged: _historyViewModel.setSort,
-                            ),
-                            const SizedBox(height: 16),
-                            HistoryMetricsRow(
-                              total: metrics.total,
-                              resolved: metrics.resolved,
-                              pending: metrics.pending,
-                              votes: metrics.totalUpvotes,
-                            ),
-                            const SizedBox(height: 16),
-                            HistoryFilterChips(
-                              currentFilter: _historyViewModel.filter,
-                              onFilterChanged: _historyViewModel.setFilter,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    _buildContentSliver(),
-                  ],
-                ),
+                ],
               );
             },
           ),
@@ -169,16 +174,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
               bottom: 0,
               child: AppBottomNavBar(
                 currentTab: AppNavTab.history,
-                onHomeTap: () => Navigator.of(context).pushNamedAndRemoveUntil(
-                  AppRoutes.home,
-                  (route) => false,
-                ),
+                onHomeTap: () => Navigator.of(context)
+                    .pushNamedAndRemoveUntil(AppRoutes.home, (route) => false),
                 onHistoryTap: () {},
                 onPlusTap: _openCreateIssue,
-                onProfileTap: () => Navigator.of(context)
-                    .pushReplacementNamed(AppRoutes.profile),
-                onSettingsTap: () => Navigator.of(context)
-                    .pushReplacementNamed(AppRoutes.settings),
+                onProfileTap: () =>
+                    Navigator.of(context)
+                        .pushReplacementNamed(AppRoutes.profile),
+                onSettingsTap: () =>
+                    Navigator.of(context)
+                        .pushReplacementNamed(AppRoutes.settings),
               ),
             ),
         ],
@@ -217,8 +222,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         child: HistoryStatusBanner(
           icon: Icons.lock_outline_rounded,
           title: 'Faça login para ver suas atividades',
-          subtitle:
-              'Entre na sua conta para acompanhar as ocorrências que você criou ou apoiou.',
+          subtitle: 'Entre na sua conta para acompanhar as ocorrências que você criou ou apoiou.',
           actionLabel: 'Ver todas',
           onAction: _resetFilters,
         ),
@@ -230,7 +234,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
         child: HistoryStatusBanner(
           icon: Icons.cloud_off_rounded,
           title: 'Não foi possível carregar o histórico',
-          subtitle: _historyViewModel.errorMessage ??
+          subtitle:
+              _historyViewModel.errorMessage ??
               'Verifique sua conexão e tente novamente.',
           actionLabel: 'Tentar novamente',
           onAction: _historyViewModel.loadHistory,

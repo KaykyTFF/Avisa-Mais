@@ -13,6 +13,7 @@ import '../widgets/create/create_issue_form.dart';
 
 class CreateIssueScreen extends StatefulWidget {
   final bool isEmbedded;
+  final bool showHeroHeader;
   final VoidCallback? onBackToHome;
   final ValueChanged<IssueModel>? onIssueCreated;
   final ValueChanged<String>? onOpenIssue;
@@ -22,6 +23,7 @@ class CreateIssueScreen extends StatefulWidget {
   const CreateIssueScreen({
     super.key,
     this.isEmbedded = false,
+    this.showHeroHeader = true,
     this.onBackToHome,
     this.onIssueCreated,
     this.onOpenIssue,
@@ -194,27 +196,27 @@ class _CreateIssueScreenState extends State<CreateIssueScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor:
-          widget.isEmbedded ? Colors.transparent : AppColors.backgroundGray,
+          widget.isEmbedded ? Colors.transparent : AppColors.backgroundLight,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Positioned.fill(child: Container(color: AppColors.backgroundGray)),
-          ListenableBuilder(
-            listenable: _issueViewModel,
-            builder: (context, _) => SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.only(bottom: 100),
-              child: Column(
-                children: [
-                  AppHeroHeader(
-                    key: const Key('create_issue_hero_header'),
-                    trailing: AppHeroNotificationButton(
-                      unreadCount: widget.unreadNotificationsCount,
-                      onTap: _openNotifications,
-                    ),
+          Positioned.fill(child: Container(color: AppColors.backgroundLight)),
+          Column(
+            children: [
+              if (widget.showHeroHeader)
+                AppHeroHeader(
+                  key: const Key('create_issue_hero_header'),
+                  trailing: AppHeroNotificationButton(
+                    unreadCount: widget.unreadNotificationsCount,
+                    onTap: _openNotifications,
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                ),
+              Expanded(
+                child: ListenableBuilder(
+                  listenable: _issueViewModel,
+                  builder: (context, _) => SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 100),
                     child: Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 440),
@@ -276,9 +278,9 @@ class _CreateIssueScreenState extends State<CreateIssueScreen> {
                       ),
                     ),
                   ),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
           if (!widget.isEmbedded)
             Positioned(

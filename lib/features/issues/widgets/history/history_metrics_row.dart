@@ -6,14 +6,12 @@ class HistoryMetricsRow extends StatelessWidget {
   final int total;
   final int resolved;
   final int pending;
-  final int votes;
 
   const HistoryMetricsRow({
     super.key,
     required this.total,
     required this.resolved,
     required this.pending,
-    required this.votes,
   });
 
   @override
@@ -46,16 +44,6 @@ class HistoryMetricsRow extends StatelessWidget {
             value: '$pending',
             icon: Icons.hourglass_top_rounded,
             color: AppColors.textYellowLink,
-            bgColor: AppColors.primaryYellowSoft,
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _MetricTile(
-            label: 'Apoios',
-            value: '$votes',
-            icon: Icons.arrow_upward_rounded,
-            color: AppColors.textWarmBrown,
             bgColor: AppColors.primaryYellowSoft,
           ),
         ),

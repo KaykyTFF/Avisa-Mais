@@ -181,47 +181,35 @@ class HistoryFilterChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      physics: const BouncingScrollPhysics(),
-      child: Row(
-        children: [
-          _FilterChipItem(
+    return Row(
+      children: [
+        Expanded(
+          child: _FilterChipItem(
             label: 'Todas',
             icon: Icons.list_alt_rounded,
             isSelected: currentFilter == HistoryFilter.all,
             onTap: () => onFilterChanged(HistoryFilter.all),
           ),
-          const SizedBox(width: 8),
-          _FilterChipItem(
-            label: 'Minhas Atividades',
-            icon: Icons.person_outline_rounded,
-            isSelected: currentFilter == HistoryFilter.myIssues,
-            onTap: () => onFilterChanged(HistoryFilter.myIssues),
-          ),
-          const SizedBox(width: 8),
-          _FilterChipItem(
-            label: 'Em andamento',
-            icon: Icons.autorenew_rounded,
-            isSelected: currentFilter == HistoryFilter.inProgress,
-            onTap: () => onFilterChanged(HistoryFilter.inProgress),
-          ),
-          const SizedBox(width: 8),
-          _FilterChipItem(
-            label: 'Resolvidas',
-            icon: Icons.check_circle_outline_rounded,
-            isSelected: currentFilter == HistoryFilter.resolved,
-            onTap: () => onFilterChanged(HistoryFilter.resolved),
-          ),
-          const SizedBox(width: 8),
-          _FilterChipItem(
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _FilterChipItem(
             label: 'Pendentes',
             icon: Icons.hourglass_empty_rounded,
             isSelected: currentFilter == HistoryFilter.pending,
             onTap: () => onFilterChanged(HistoryFilter.pending),
           ),
-        ],
-      ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _FilterChipItem(
+            label: 'Resolvidas',
+            icon: Icons.check_circle_outline_rounded,
+            isSelected: currentFilter == HistoryFilter.resolved,
+            onTap: () => onFilterChanged(HistoryFilter.resolved),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -245,7 +233,8 @@ class _FilterChipItem extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        alignment: Alignment.center,
         decoration: BoxDecoration(
           color: isSelected ? AppColors.primaryYellow : AppColors.cardBackground,
           borderRadius: BorderRadius.circular(20),
@@ -254,24 +243,27 @@ class _FilterChipItem extends StatelessWidget {
             width: 1,
           ),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 15,
-              color: isSelected ? Colors.white : AppColors.textMuted,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                color: isSelected ? Colors.white : AppColors.textDark,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 14,
+                color: isSelected ? Colors.white : AppColors.textMuted,
               ),
-            ),
-          ],
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                  color: isSelected ? Colors.white : AppColors.textDark,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

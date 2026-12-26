@@ -12,6 +12,7 @@ import '../features/notifications/views/notifications_screen.dart';
 import '../features/profile/views/profile_screen.dart';
 import '../features/settings/views/settings_screen.dart';
 import '../widgets/app_bottom_nav_bar.dart';
+import '../widgets/app_hero_header.dart';
 
 /// Shell principal de navegação por abas do aplicativo (compositor de features).
 class HomeScreen extends StatefulWidget {
@@ -88,6 +89,7 @@ class _HomeScreenState extends State<HomeScreen> {
         key: ValueKey('issue_detail_${_selectedIssueId!}'),
         issueId: _selectedIssueId!,
         isEmbedded: true,
+        showHeroHeader: false,
         onBack: () => setState(() => _selectedIssueId = null),
         onNotificationsTap: () => _selectTab(AppNavTab.notifications),
         unreadNotificationsCount: unreadCount,
@@ -97,6 +99,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return switch (_currentTab) {
       AppNavTab.history => HistoryScreen(
           isEmbedded: true,
+          showHeroHeader: false,
           onBackToHome: () => _selectTab(AppNavTab.home),
           onOpenIssue: (id) => setState(() => _selectedIssueId = id),
           onOpenCreateIssue: () => _selectTab(AppNavTab.create),
@@ -105,6 +108,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       AppNavTab.create => CreateIssueScreen(
           isEmbedded: true,
+          showHeroHeader: false,
           onBackToHome: () => _selectTab(AppNavTab.home),
           onIssueCreated: (_) {
             unawaited(_historyViewModel.loadHistory());
@@ -117,18 +121,21 @@ class _HomeScreenState extends State<HomeScreen> {
       AppNavTab.profile => ProfileScreen(
           initialName: resolvedUserName,
           isEmbedded: true,
+          showHeroHeader: false,
           onBackToHome: () => _selectTab(AppNavTab.home),
           onNotificationsTap: () => _selectTab(AppNavTab.notifications),
           unreadNotificationsCount: unreadCount,
         ),
       AppNavTab.settings => SettingsScreen(
           isEmbedded: true,
+          showHeroHeader: false,
           onBackToHome: () => _selectTab(AppNavTab.home),
           onNotificationsTap: () => _selectTab(AppNavTab.notifications),
           unreadNotificationsCount: unreadCount,
         ),
       AppNavTab.notifications => NotificationsScreen(
           isEmbedded: true,
+          showHeroHeader: false,
           onBackToHome: () => _selectTab(AppNavTab.home),
           onOpenIssue: (id) => setState(() => _selectedIssueId = id),
         ),
@@ -139,7 +146,10 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final canPop = _selectedIssueId == null && _currentTab == AppNavTab.home;
-    final showHomeFeed = _selectedIssueId == null && _currentTab == AppNavTab.home;
+    final showHomeFeed =
+        _selectedIssueId == null && _currentTab == AppNavTab.home;
+    final isOnNotifications =
+        _selectedIssueId == null && _currentTab == AppNavTab.notifications;
 
     return PopScope(
       canPop: canPop,
@@ -160,8 +170,9 @@ class _HomeScreenState extends State<HomeScreen> {
           ]),
           builder: (context, _) {
             final activeName = _authViewModel.currentUser?.name.trim() ?? '';
-            final resolvedUserName =
-                activeName.isNotEmpty ? activeName : widget.userName;
+            final resolvedUserName = activeName.isNotEmpty
+                ? activeName
+                : widget.userName;
             final unreadCount = _notificationsViewModel.unreadCount;
 
             return Stack(
@@ -176,7 +187,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       viewModel: _viewModel,
                       searchController: _searchController,
                       unreadNotificationsCount: unreadCount,
-                      onOpenIssue: (id) => setState(() => _selectedIssueId = id),
+                      onOpenIssue: (id) =>
+                          setState(() => _selectedIssueId = id),
                       onViewAll: () => _selectTab(AppNavTab.history),
                       onNotificationsTap: () =>
                           _selectTab(AppNavTab.notifications),
@@ -185,9 +197,24 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 if (!showHomeFeed)
                   Positioned.fill(
-                    child: _buildActiveOverlay(
-                      resolvedUserName: resolvedUserName,
-                      unreadCount: unreadCount,
+                    child: Column(
+                      children: [
+                        AppHeroHeader(
+                          key: const Key('shared_hero_header'),
+                          trailing: AppHeroNotificationButton(
+                            unreadCount: unreadCount,
+                            onTap: isOnNotifications
+                                ? null
+                                : () => _selectTab(AppNavTab.notifications),
+                          ),
+                        ),
+                        Expanded(
+                          child: _buildActiveOverlay(
+                            resolvedUserName: resolvedUserName,
+                            unreadCount: unreadCount,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 Positioned(

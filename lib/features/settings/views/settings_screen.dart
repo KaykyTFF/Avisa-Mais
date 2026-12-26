@@ -16,6 +16,7 @@ import '../widgets/settings/settings_preferences_section.dart';
 
 class SettingsScreen extends StatefulWidget {
   final bool isEmbedded;
+  final bool showHeroHeader;
   final VoidCallback? onBackToHome;
   final VoidCallback? onNotificationsTap;
   final int unreadNotificationsCount;
@@ -23,6 +24,7 @@ class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
     this.isEmbedded = false,
+    this.showHeroHeader = true,
     this.onBackToHome,
     this.onNotificationsTap,
     this.unreadNotificationsCount = 0,
@@ -155,11 +157,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               final campus =
                   rawCampus.isNotEmpty ? rawCampus : 'Não selecionado';
 
-              return SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.only(bottom: 110),
-                child: Column(
-                  children: [
+              return Column(
+                children: [
+                  if (widget.showHeroHeader)
                     AppHeroHeader(
                       key: const Key('settings_hero_header'),
                       trailing: AppHeroNotificationButton(
@@ -167,8 +167,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         onTap: _openNotifications,
                       ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 110),
                       child: Center(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 520),
@@ -257,8 +259,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               );
             },
           ),

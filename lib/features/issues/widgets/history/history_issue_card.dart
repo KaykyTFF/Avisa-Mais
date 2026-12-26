@@ -13,21 +13,6 @@ class HistoryIssueCard extends StatelessWidget {
     required this.onTap,
   });
 
-  String get _shortCode {
-    final cleaned = item.id.replaceAll('-', '').trim();
-    if (cleaned.length <= 8) return cleaned.toUpperCase();
-    return cleaned.substring(0, 8).toUpperCase();
-  }
-
-  String? get _formattedDate {
-    final date = item.createdAt?.toLocal();
-    if (date == null) return null;
-    final dd = date.day.toString().padLeft(2, '0');
-    final mm = date.month.toString().padLeft(2, '0');
-    final yyyy = date.year.toString();
-    return '$dd/$mm/$yyyy';
-  }
-
   @override
   Widget build(BuildContext context) {
     final lower = item.status.toLowerCase();
@@ -63,31 +48,16 @@ class HistoryIssueCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryYellowSoft,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(
-                        Icons.school_rounded,
-                        size: 14,
-                        color: AppColors.textYellowLink,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        _formattedDate != null
-                            ? '#$_shortCode • $_formattedDate'
-                            : 'Ocorrência #$_shortCode',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        item.title,
                         style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textMuted,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textDark,
+                          letterSpacing: -0.2,
                         ),
                       ),
                     ),
@@ -112,17 +82,7 @@ class HistoryIssueCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  item.title,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textDark,
-                    letterSpacing: -0.2,
-                  ),
-                ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
                 Row(
                   children: [
                     const Icon(

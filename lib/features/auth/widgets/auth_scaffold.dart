@@ -44,86 +44,96 @@ class AuthScaffold extends StatelessWidget {
                   child: Column(
                     children: [
                       // 1. Topo Amarelo com Listras Diagonais Suaves e Logo Centralizada
-                      SizedBox(
-                        width: double.infinity,
-                        height: topPadding + 160,
-                        child: Stack(
-                          children: [
-                            // Fundo com listras diagonais suaves (tom sobre tom)
-                            Positioned.fill(
-                              child: CustomPaint(
-                                painter: _DiagonalStripesPainter(
-                                  baseColor: primaryYellow,
-                                  stripeColor: Colors.white.withValues(alpha: 0.08),
-                                  stripeWidth: 52.0,
-                                  gap: 64.0,
-                                  angleDegrees: 30.0,
+                      RepaintBoundary(
+                        child: SizedBox(
+                          width: double.infinity,
+                          height: topPadding + 160,
+                          child: Stack(
+                            children: [
+                              // Fundo com listras diagonais suaves (tom sobre tom)
+                              Positioned.fill(
+                                child: CustomPaint(
+                                  isComplex: true,
+                                  willChange: false,
+                                  painter: _DiagonalStripesPainter(
+                                    baseColor: primaryYellow,
+                                    stripeColor:
+                                        Colors.white.withValues(alpha: 0.08),
+                                    stripeWidth: 52.0,
+                                    gap: 64.0,
+                                    angleDegrees: 30.0,
+                                  ),
                                 ),
                               ),
-                            ),
 
-                            // Logo centralizada no cabeçalho
-                            Positioned(
-                              top: topPadding + 16,
-                              left: 0,
-                              right: 0,
-                              child: const Center(
-                                child: AppLogo(size: 110),
-                              ),
-                            ),
-
-                            // Botão Voltar circular elegante
-                            if (showBackButton)
+                              // Logo centralizada no cabeçalho
                               Positioned(
-                                top: topPadding + 14,
-                                left: 16,
-                                child: Material(
-                                  color: Colors.transparent,
-                                  child: InkWell(
-                                    onTap: onBackPressed ?? () => Navigator.of(context).maybePop(),
-                                    borderRadius: BorderRadius.circular(24),
-                                    child: Container(
-                                      width: 42,
-                                      height: 42,
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        shape: BoxShape.circle,
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: Colors.black.withValues(alpha: 0.08),
-                                            blurRadius: 10,
-                                            offset: const Offset(0, 3),
-                                          ),
-                                        ],
-                                      ),
-                                      alignment: Alignment.center,
-                                      child: const Icon(
-                                        Icons.arrow_back_ios_new_rounded,
-                                        size: 18,
-                                        color: AppColors.textDark,
+                                top: topPadding + 16,
+                                left: 0,
+                                right: 0,
+                                child: const Center(
+                                  child: AppLogo(size: 110),
+                                ),
+                              ),
+
+                              // Botão Voltar circular elegante
+                              if (showBackButton)
+                                Positioned(
+                                  top: topPadding + 14,
+                                  left: 16,
+                                  child: Material(
+                                    color: Colors.transparent,
+                                    child: InkWell(
+                                      onTap: onBackPressed ??
+                                          () => Navigator.of(context).maybePop(),
+                                      borderRadius: BorderRadius.circular(24),
+                                      child: Container(
+                                        width: 42,
+                                        height: 42,
+                                        decoration: BoxDecoration(
+                                          color: Colors.white,
+                                          shape: BoxShape.circle,
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: Colors.black
+                                                  .withValues(alpha: 0.08),
+                                              blurRadius: 10,
+                                              offset: const Offset(0, 3),
+                                            ),
+                                          ],
+                                        ),
+                                        alignment: Alignment.center,
+                                        child: const Icon(
+                                          Icons.arrow_back_ios_new_rounded,
+                                          size: 18,
+                                          color: AppColors.textDark,
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
 
                       // 2. Card Branco com Bordas Superiores Arredondadas (estilo moderno)
                       Expanded(
-                        child: Container(
-                          width: double.infinity,
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.only(
-                              topLeft: Radius.circular(32),
-                              topRight: Radius.circular(32),
+                        child: RepaintBoundary(
+                          child: Container(
+                            width: double.infinity,
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.only(
+                                topLeft: Radius.circular(32),
+                                topRight: Radius.circular(32),
+                              ),
                             ),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(26, 28, 26, 28),
-                            child: child,
+                            child: Padding(
+                              padding:
+                                  const EdgeInsets.fromLTRB(26, 28, 26, 28),
+                              child: child,
+                            ),
                           ),
                         ),
                       ),

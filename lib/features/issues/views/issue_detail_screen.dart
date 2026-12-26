@@ -18,6 +18,7 @@ import '../widgets/detail/issue_status_timeline.dart';
 class IssueDetailScreen extends StatefulWidget {
   final String issueId;
   final bool isEmbedded;
+  final bool showHeroHeader;
   final VoidCallback? onBack;
   final VoidCallback? onNotificationsTap;
   final int unreadNotificationsCount;
@@ -26,6 +27,7 @@ class IssueDetailScreen extends StatefulWidget {
     super.key,
     required this.issueId,
     this.isEmbedded = false,
+    this.showHeroHeader = true,
     this.onBack,
     this.onNotificationsTap,
     this.unreadNotificationsCount = 0,
@@ -199,97 +201,92 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                 user: currentUser,
               );
 
-              return RefreshIndicator(
-                color: AppColors.primaryYellow,
-                onRefresh: _loadAll,
-                child: SingleChildScrollView(
-                  controller: _scrollController,
-                  physics: const AlwaysScrollableScrollPhysics(
-                    parent: BouncingScrollPhysics(),
-                  ),
-                  padding: const EdgeInsets.only(bottom: 110),
-                  child: Column(
-                    children: [
-                      AppHeroHeader(
-                        key: const Key('issue_detail_hero_header'),
-                        trailing: AppHeroNotificationButton(
-                          unreadCount: widget.unreadNotificationsCount,
-                          onTap: _openNotifications,
-                        ),
+              return Column(
+                children: [
+                  if (widget.showHeroHeader)
+                    AppHeroHeader(
+                      key: const Key('issue_detail_hero_header'),
+                      trailing: AppHeroNotificationButton(
+                        unreadCount: widget.unreadNotificationsCount,
+                        onTap: _openNotifications,
                       ),
-                      IssueDetailContentCard(
-                        titleRow: AppPageTitleRow(
-                          title: 'Ocorrência',
-                          onBack: _navigateBack,
-                          trailing: canManage
-                              ? IssueDetailOptionsMenu(
-                                  isBusy: _issueViewModel.isSubmitting ||
-                                      _issueViewModel.isDeleting,
-                                  onEdit: () => openEditIssueDialog(
-                                    context,
-                                    issue: issue,
-                                    viewModel: _issueViewModel,
-                                  ),
-                                  onDelete: () => _confirmDeleteIssue(issue),
-                                )
-                              : null,
+                    ),
+                  Expanded(
+                    child: RefreshIndicator(
+                      color: AppColors.primaryYellow,
+                      onRefresh: _loadAll,
+                      child: SingleChildScrollView(
+                        controller: _scrollController,
+                        physics: const AlwaysScrollableScrollPhysics(
+                          parent: BouncingScrollPhysics(),
                         ),
-                        isLoading: _issueViewModel.isLoadingDetail,
-                        children: [
-                          IssueDetailPhoto(issue: issue),
-                          const SizedBox(height: 16),
-                          IssueDetailInfoCard(issue: issue),
-                          const SizedBox(height: 14),
-                          IssueDetailVoteBar(
-                            issue: issue,
-                            commentsCount: comments.length,
-                            isVoting: _issueViewModel.isVoting(issue.id),
-                            onUpvote: () => _handleVote(issue.id, isUpvote: true),
-                            onDownvote: () => _handleVote(issue.id, isUpvote: false),
-                          ),
-                          const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 16),
-                            child: Divider(height: 1, color: AppColors.borderLight),
-                          ),
-                          if (statusHistory.isNotEmpty || canChangeStatus) ...[
-                            IssueStatusTimeline(
-                              entries: statusHistory,
-                              canChangeStatus: canChangeStatus,
-                              onChangeStatus: () => openChangeIssueStatusDialog(
-                                context,
-                                issue: issue,
-                                viewModel: _statusViewModel,
-                              ),
-                            ),
-                            const SizedBox(height: 18),
-                          ],
-                          IssueCommentsSection(
-                            comments: comments,
-                            commentController: _commentController,
-                            commentFocusNode: _commentFocusNode,
-                            replyingTo: _replyingTo,
-                            issueAuthorName: issue.authorName,
-                            onReplyComment: _startReply,
-                            onCancelReply: () => setState(() => _replyingTo = null),
-                            onSendComment: _sendComment,
-                            onRefresh: () =>
-                                _chatViewModel.loadComments(widget.issueId),
-                            onDeleteComment: _confirmDeleteComment,
-                            currentUserId: currentUser?.id,
-                            currentUserRole: currentUser?.role,
-                            isLoggedIn: _authViewModel.isLoggedIn,
-                            isLoading: _chatViewModel.isLoading,
-                            isSending: _chatViewModel.isSending,
-                            deletingCommentId: _chatViewModel.deletingCommentId,
-                            errorMessage: _chatViewModel.state.hasError
-                                ? _chatViewModel.errorMessage
+                        padding: const EdgeInsets.only(bottom: 110),
+                        child: IssueDetailContentCard(
+                          titleRow: AppPageTitleRow(
+                            title: 'Ocorrência',
+                            onBack: _navigateBack,
+                            trailing: canManage
+                                ? IssueDetailOptionsMenu(
+                                    isBusy: _issueViewModel.isSubmitting || _issueViewModel.isDeleting,
+                                    onEdit: () => openEditIssueDialog(context, issue: issue, viewModel: _issueViewModel),
+                                    onDelete: () => _confirmDeleteIssue(issue),
+                                  )
                                 : null,
                           ),
-                        ],
+                          isLoading: _issueViewModel.isLoadingDetail,
+                          children: [
+                            IssueDetailPhoto(issue: issue),
+                            const SizedBox(height: 16),
+                            IssueDetailInfoCard(issue: issue),
+                            const SizedBox(height: 14),
+                            IssueDetailVoteBar(
+                              issue: issue,
+                              commentsCount: comments.length,
+                              isVoting: _issueViewModel.isVoting(issue.id),
+                              onUpvote: () => _handleVote(issue.id, isUpvote: true),
+                              onDownvote: () => _handleVote(issue.id, isUpvote: false),
+                            ),
+                            const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 16),
+                              child: Divider(height: 1, color: AppColors.borderLight),
+                            ),
+                            if (statusHistory.isNotEmpty || canChangeStatus) ...[
+                              IssueStatusTimeline(
+                                entries: statusHistory,
+                                canChangeStatus: canChangeStatus,
+                                onChangeStatus: () => openChangeIssueStatusDialog(
+                                  context,
+                                  issue: issue,
+                                  viewModel: _statusViewModel,
+                                ),
+                              ),
+                              const SizedBox(height: 18),
+                            ],
+                            IssueCommentsSection(
+                              comments: comments,
+                              commentController: _commentController,
+                              commentFocusNode: _commentFocusNode,
+                              replyingTo: _replyingTo,
+                              issueAuthorName: issue.authorName,
+                              onReplyComment: _startReply,
+                              onCancelReply: () => setState(() => _replyingTo = null),
+                              onSendComment: _sendComment,
+                              onRefresh: () => _chatViewModel.loadComments(widget.issueId),
+                              onDeleteComment: _confirmDeleteComment,
+                              currentUserId: currentUser?.id,
+                              currentUserRole: currentUser?.role,
+                              isLoggedIn: _authViewModel.isLoggedIn,
+                              isLoading: _chatViewModel.isLoading,
+                              isSending: _chatViewModel.isSending,
+                              deletingCommentId: _chatViewModel.deletingCommentId,
+                              errorMessage: _chatViewModel.state.hasError ? _chatViewModel.errorMessage : null,
+                            ),
+                          ],
+                        ),
                       ),
-                    ],
+                    ),
                   ),
-                ),
+                ],
               );
             },
           ),

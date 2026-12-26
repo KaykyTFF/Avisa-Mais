@@ -15,12 +15,14 @@ import '../widgets/notification_tile_card.dart';
 /// Tela de notificações exibindo avisos de status, comentários e apoios em ocorrências.
 class NotificationsScreen extends StatefulWidget {
   final bool isEmbedded;
+  final bool showHeroHeader;
   final VoidCallback? onBackToHome;
   final ValueChanged<String>? onOpenIssue;
 
   const NotificationsScreen({
     super.key,
     this.isEmbedded = false,
+    this.showHeroHeader = true,
     this.onBackToHome,
     this.onOpenIssue,
   });
@@ -95,54 +97,59 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           return Stack(
             fit: StackFit.expand,
             children: [
-              RefreshIndicator(
-                color: AppColors.primaryYellow,
-                onRefresh: () async {
-                  if (isLoggedIn) {
-                    await _notificationsViewModel.loadNotifications();
-                  }
-                },
-                child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(
-                    parent: BouncingScrollPhysics(),
-                  ),
-                  padding: const EdgeInsets.only(bottom: 110),
-                  children: [
+              Column(
+                children: [
+                  if (widget.showHeroHeader)
                     AppHeroHeader(
                       key: const Key('notifications_hero_header'),
-                      trailing: AppHeroNotificationButton(unreadCount: unreadCount),
+                      trailing:
+                          AppHeroNotificationButton(unreadCount: unreadCount),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 520),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              _buildPageTitle(unreadCount, isLoggedIn),
-                              const SizedBox(height: 14),
-                              if (isLoggedIn) ...[
-                                _buildFilterRow(),
-                                const SizedBox(height: 16),
-                                _buildBodyContent(items),
-                              ] else ...[
-                                const SizedBox(height: 28),
-                                NotificationGuestStateView(
-                                  onLoginTap: () => Navigator.of(context)
-                                      .pushNamedAndRemoveUntil(
-                                        AppRoutes.login,
-                                        (route) => false,
-                                      ),
-                                ),
-                              ],
-                            ],
-                          ),
+                  Expanded(
+                    child: RefreshIndicator(
+                      color: AppColors.primaryYellow,
+                      onRefresh: () async {
+                        if (isLoggedIn) {
+                          await _notificationsViewModel.loadNotifications();
+                        }
+                      },
+                      child: ListView(
+                        physics: const AlwaysScrollableScrollPhysics(
+                          parent: BouncingScrollPhysics(),
                         ),
+                        padding: const EdgeInsets.fromLTRB(20, 14, 20, 110),
+                        children: [
+                          Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 520),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _buildPageTitle(unreadCount, isLoggedIn),
+                                  const SizedBox(height: 14),
+                                  if (isLoggedIn) ...[
+                                    _buildFilterRow(),
+                                    const SizedBox(height: 16),
+                                    _buildBodyContent(items),
+                                  ] else ...[
+                                    const SizedBox(height: 28),
+                                    NotificationGuestStateView(
+                                      onLoginTap: () => Navigator.of(context)
+                                          .pushNamedAndRemoveUntil(
+                                            AppRoutes.login,
+                                            (route) => false,
+                                          ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
               if (!widget.isEmbedded)
                 Positioned(

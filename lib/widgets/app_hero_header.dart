@@ -26,56 +26,62 @@ class AppHeroHeader extends StatelessWidget {
     final topPadding = MediaQuery.of(context).padding.top;
     final hasFloating = floatingBottom != null;
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
-      ),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned.fill(
-            bottom: hasFloating ? floatingOverlap : 0,
-            child: Container(
-              decoration: const BoxDecoration(
-                color: AppColors.primaryYellow,
-                borderRadius: BorderRadius.vertical(
-                  bottom: Radius.circular(AppRadius.xxl),
+    return RepaintBoundary(
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.light,
+          statusBarBrightness: Brightness.dark,
+        ),
+        child: ColoredBox(
+          color: AppColors.backgroundLight,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                bottom: hasFloating ? floatingOverlap : 0,
+                child: const DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryYellow,
+                    borderRadius: BorderRadius.vertical(
+                      bottom: Radius.circular(AppRadius.xxl),
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              20,
-              topPadding + 14,
-              20,
-              hasFloating ? 0 : 18,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.center,
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  topPadding + 14,
+                  20,
+                  hasFloating ? 0 : 18,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const AppLogo(size: 46),
-                    ?trailing,
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        const AppLogo(size: 46),
+                        ?trailing,
+                      ],
+                    ),
+                    if (body != null) ...[
+                      const SizedBox(height: 14),
+                      body!,
+                    ],
+                    if (floatingBottom != null) ...[
+                      const SizedBox(height: 16),
+                      floatingBottom!,
+                    ],
                   ],
                 ),
-                if (body != null) ...[
-                  const SizedBox(height: 14),
-                  body!,
-                ],
-                if (floatingBottom != null) ...[
-                  const SizedBox(height: 16),
-                  floatingBottom!,
-                ],
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

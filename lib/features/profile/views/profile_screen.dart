@@ -14,6 +14,7 @@ class ProfileScreen extends StatefulWidget {
   final String initialName;
   final String initialEmail;
   final bool isEmbedded;
+  final bool showHeroHeader;
   final VoidCallback? onBackToHome;
   final VoidCallback? onNotificationsTap;
   final int unreadNotificationsCount;
@@ -23,6 +24,7 @@ class ProfileScreen extends StatefulWidget {
     this.initialName = 'Convidado',
     this.initialEmail = '',
     this.isEmbedded = false,
+    this.showHeroHeader = true,
     this.onBackToHome,
     this.onNotificationsTap,
     this.unreadNotificationsCount = 0,
@@ -137,7 +139,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor:
-          widget.isEmbedded ? Colors.transparent : AppColors.backgroundGray,
+          widget.isEmbedded ? Colors.transparent : AppColors.backgroundLight,
       body: ListenableBuilder(
         listenable: _authViewModel,
         builder: (context, _) {
@@ -157,13 +159,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
             fit: StackFit.expand,
             children: [
               Positioned.fill(
-                child: Container(color: AppColors.backgroundGray),
+                child: Container(color: AppColors.backgroundLight),
               ),
-              SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.only(bottom: 100),
-                child: Column(
-                  children: [
+              Column(
+                children: [
+                  if (widget.showHeroHeader)
                     AppHeroHeader(
                       key: const Key('profile_hero_header'),
                       trailing: AppHeroNotificationButton(
@@ -171,8 +171,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         onTap: _openNotifications,
                       ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 100),
                       child: Center(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 440),
@@ -266,8 +268,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
               if (!widget.isEmbedded)
                 Positioned(

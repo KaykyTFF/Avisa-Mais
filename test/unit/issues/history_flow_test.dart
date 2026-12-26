@@ -121,6 +121,9 @@ void main() {
         expect(find.byKey(const Key('history_hero_header')), findsOneWidget);
         expect(find.textContaining('Bem-vindo de volta'), findsNothing);
         expect(find.text('Histórico de Demandas'), findsOneWidget);
+        expect(find.text('Apoios'), findsNothing);
+        expect(find.text('Minhas Atividades'), findsNothing);
+        expect(find.text('Em andamento'), findsNothing);
         expect(find.text('Datashow quebrado'), findsOneWidget);
 
         // Abre menu de ordenação e valida as 4 opções
