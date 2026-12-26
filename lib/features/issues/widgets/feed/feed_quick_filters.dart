@@ -135,8 +135,8 @@ class _QuickStatusPill extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: 12.5,
-              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-              color: AppColors.textDark,
+              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w700,
+              color: isSelected ? Colors.white : AppColors.textYellowLink,
             ),
           ),
         ),

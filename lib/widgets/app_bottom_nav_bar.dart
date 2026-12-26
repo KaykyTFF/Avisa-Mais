@@ -137,13 +137,9 @@ class AppBottomNavBar extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: AppColors.primaryYellow,
                   shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.65),
-                    width: 3,
-                  ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.16),
+                      color: Colors.black.withValues(alpha: 0.18),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),

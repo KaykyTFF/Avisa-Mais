@@ -29,32 +29,6 @@ class IssueCard extends StatelessWidget {
         .join(' • ');
   }
 
-  IconData _resolveCategoryIcon(String title) {
-    final lower = title.toLowerCase();
-    if (lower.contains('datashow') || lower.contains('projetor')) {
-      return Icons.videocam_outlined;
-    }
-    if (lower.contains('ar condicionado') ||
-        lower.contains('ar-condicionado') ||
-        lower.contains('climatiza')) {
-      return Icons.ac_unit_rounded;
-    }
-    if (lower.contains('chão') ||
-        lower.contains('sujo') ||
-        lower.contains('limpeza')) {
-      return Icons.cleaning_services_outlined;
-    }
-    if (lower.contains('lâmpada') ||
-        lower.contains('lampada') ||
-        lower.contains('luz')) {
-      return Icons.lightbulb_outline_rounded;
-    }
-    if (lower.contains('tomada') || lower.contains('energia')) {
-      return Icons.power_outlined;
-    }
-    return Icons.report_problem_outlined;
-  }
-
   @override
   Widget build(BuildContext context) {
     final isResolved = issue.status.toLowerCase().startsWith('resolv');
@@ -81,10 +55,7 @@ class IssueCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              _IssueAvatar(
-                imageUrl: issue.imageUrl,
-                fallbackIcon: _resolveCategoryIcon(issue.title),
-              ),
+              _IssueAvatar(imageUrl: issue.imageUrl),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -127,9 +98,7 @@ class IssueCard extends StatelessWidget {
                                 count: issue.upvotes,
                                 isActive: issue.userUpvoted,
                                 activeBg: AppColors.voteUpBgActive,
-                                inactiveBg: AppColors.voteUpBg,
-                                borderColor: AppColors.voteUpBorder,
-                                foregroundColor: AppColors.voteUpFg,
+                                activeForeground: AppColors.voteUpFg,
                                 semanticLabel: 'Apoiar ocorrência',
                                 onTap: isVoting ? null : onUpvote,
                               ),
@@ -138,9 +107,7 @@ class IssueCard extends StatelessWidget {
                                 count: issue.downvotes,
                                 isActive: issue.userDownvoted,
                                 activeBg: AppColors.voteDownBgActive,
-                                inactiveBg: AppColors.voteDownBg,
-                                borderColor: AppColors.voteDownBorder,
-                                foregroundColor: AppColors.voteDownFg,
+                                activeForeground: AppColors.voteDownFg,
                                 semanticLabel: 'Discordar da ocorrência',
                                 onTap: isVoting ? null : onDownvote,
                               ),
@@ -184,20 +151,16 @@ class IssueCard extends StatelessWidget {
 
 class _IssueAvatar extends StatelessWidget {
   final String? imageUrl;
-  final IconData fallbackIcon;
 
-  const _IssueAvatar({
-    required this.imageUrl,
-    required this.fallbackIcon,
-  });
+  const _IssueAvatar({required this.imageUrl});
 
   @override
   Widget build(BuildContext context) {
-    final fallback = Center(
+    const fallback = Center(
       child: Icon(
-        fallbackIcon,
-        size: 26,
-        color: AppColors.textDark.withValues(alpha: 0.72),
+        Icons.image_not_supported_outlined,
+        size: 24,
+        color: AppColors.textLight,
       ),
     );
 
@@ -224,9 +187,7 @@ class _VotePill extends StatelessWidget {
   final int count;
   final bool isActive;
   final Color activeBg;
-  final Color inactiveBg;
-  final Color borderColor;
-  final Color foregroundColor;
+  final Color activeForeground;
   final String semanticLabel;
   final VoidCallback? onTap;
 
@@ -235,15 +196,15 @@ class _VotePill extends StatelessWidget {
     required this.count,
     required this.isActive,
     required this.activeBg,
-    required this.inactiveBg,
-    required this.borderColor,
-    required this.foregroundColor,
+    required this.activeForeground,
     required this.semanticLabel,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final fgColor = isActive ? activeForeground : AppColors.textMuted;
+
     return Semantics(
       button: true,
       selected: isActive,
@@ -257,26 +218,26 @@ class _VotePill extends StatelessWidget {
             duration: const Duration(milliseconds: 160),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
-              color: isActive ? activeBg : inactiveBg,
+              color: isActive ? activeBg : AppColors.inputBackground,
               borderRadius: BorderRadius.circular(AppRadius.xl),
               border: Border.all(
                 color: isActive
-                    ? foregroundColor.withValues(alpha: 0.45)
-                    : borderColor,
+                    ? activeForeground.withValues(alpha: 0.45)
+                    : AppColors.borderLight,
                 width: 1,
               ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 13.5, color: foregroundColor),
+                Icon(icon, size: 13.5, color: fgColor),
                 const SizedBox(width: 4),
                 Text(
                   '$count',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: isActive ? FontWeight.w800 : FontWeight.w700,
-                    color: foregroundColor,
+                    color: fgColor,
                   ),
                 ),
               ],

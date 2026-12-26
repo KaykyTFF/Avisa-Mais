@@ -1,11 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../widgets/app_hero_header.dart';
+import '../../../../widgets/app_logo.dart';
+import 'feed_search_bar.dart';
 
-/// Cabeçalho amarelo arredondado da tela inicial com logo, botão de notificações,
-/// saudação do usuário e barra de busca flutuante sobreposta à borda inferior.
+/// Cabeçalho amarelo fixo (`SliverPersistentHeader`) da tela inicial.
+///
+/// Ao rolar para baixo, a saudação sobe suavemente e desaparece enquanto
+/// a barra de busca desliza para logo abaixo da logo e do sininho, sem usar
+/// `saveLayer`/`Opacity`, gradientes ou sombras dinâmicas por frame (evitando
+/// travamentos e perda de contexto WebGL no navegador).
 class FeedHeroHeader extends StatelessWidget {
   final String userName;
   final TextEditingController searchController;
@@ -30,160 +37,189 @@ class FeedHeroHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppHeroHeader(
-      trailing: AppHeroNotificationButton(
-        buttonKey: const Key('feed_notifications_button'),
-        unreadCount: unreadNotificationsCount,
-        onTap: onNotificationsTap,
-      ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Olá, $userName!',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.w900,
-              color: Colors.white,
-              letterSpacing: -0.4,
-              height: 1.15,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Bem-vindo de volta ao Avisa + IFPI',
-            style: TextStyle(
-              fontSize: 14,
-              color: Colors.white.withValues(alpha: 0.92),
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
-      floatingBottom: _FloatingSearchBar(
-        controller: searchController,
+    final topPadding = MediaQuery.of(context).padding.top;
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.4);
+
+    return SliverPersistentHeader(
+      pinned: true,
+      delegate: _FeedHeroHeaderDelegate(
+        userName: userName,
+        searchController: searchController,
         isFilterOpen: isFilterOpen,
         activeFilterCount: activeFilterCount,
+        unreadNotificationsCount: unreadNotificationsCount,
+        topPadding: topPadding,
+        textScale: textScale,
         onToggleFilters: onToggleFilters,
         onSearch: onSearch,
+        onNotificationsTap: onNotificationsTap,
       ),
     );
   }
 }
 
-class _FloatingSearchBar extends StatelessWidget {
-  final TextEditingController controller;
+class _FeedHeroHeaderDelegate extends SliverPersistentHeaderDelegate {
+  final String userName;
+  final TextEditingController searchController;
   final bool isFilterOpen;
   final int activeFilterCount;
+  final int unreadNotificationsCount;
+  final double topPadding;
+  final double textScale;
   final VoidCallback onToggleFilters;
   final VoidCallback onSearch;
+  final VoidCallback onNotificationsTap;
 
-  const _FloatingSearchBar({
-    required this.controller,
+  const _FeedHeroHeaderDelegate({
+    required this.userName,
+    required this.searchController,
     required this.isFilterOpen,
     required this.activeFilterCount,
+    required this.unreadNotificationsCount,
+    required this.topPadding,
+    required this.textScale,
     required this.onToggleFilters,
     required this.onSearch,
+    required this.onNotificationsTap,
   });
 
-  @override
-  Widget build(BuildContext context) {
-    final highlightFilter = isFilterOpen || activeFilterCount > 0;
+  static const double _searchOverlap = 26;
+  static const double _topRowHeight = 46;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.cardBackground,
-        borderRadius: BorderRadius.circular(AppRadius.xxl),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-        ],
-        border: Border.all(
-          color: isFilterOpen ? AppColors.primaryYellow : AppColors.borderLight,
-          width: isFilterOpen ? 1.4 : 1,
-        ),
+  @override
+  double get minExtent => topPadding + 124;
+
+  @override
+  double get maxExtent => topPadding + 144 + (58 * textScale);
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    final range = (maxExtent - minExtent).clamp(1.0, double.infinity);
+    final progress = (shrinkOffset / range).clamp(0.0, 1.0);
+    final greetingAlpha = (1.0 - (progress / 0.58)).clamp(0.0, 1.0);
+    final greetingTop = topPadding + 12 + _topRowHeight + 12 - (14.0 * progress);
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
       ),
-      child: Row(
+      child: Stack(
+        fit: StackFit.expand,
         children: [
-          IconButton(
-            tooltip: 'Pesquisar',
-            icon: const Icon(
-              Icons.search_rounded,
-              color: AppColors.textMuted,
-              size: 22,
-            ),
-            splashRadius: 20,
-            onPressed: onSearch,
+          // Fundo sólido atrás dos cantos arredondados amarelos (sem shader de gradiente)
+          const Positioned.fill(
+            bottom: _searchOverlap,
+            child: ColoredBox(color: AppColors.backgroundLight),
           ),
-          Expanded(
-            child: TextField(
-              controller: controller,
-              textInputAction: TextInputAction.search,
-              onSubmitted: (_) => onSearch(),
-              style: const TextStyle(fontSize: 14, color: AppColors.textDark),
-              decoration: const InputDecoration(
-                hintText: 'Buscar por setor ou problema...',
-                hintStyle: TextStyle(
-                  color: AppColors.textLight,
-                  fontSize: 13.5,
+          // Corpo amarelo arredondado sem sombra dinâmica por frame
+          const Positioned.fill(
+            bottom: _searchOverlap,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppColors.primaryYellow,
+                borderRadius: BorderRadius.vertical(
+                  bottom: Radius.circular(AppRadius.xxl),
                 ),
-                border: InputBorder.none,
-                isDense: true,
-                contentPadding: EdgeInsets.symmetric(vertical: 14),
               ),
             ),
           ),
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              IconButton(
-                key: const Key('feed_filter_button'),
-                tooltip: isFilterOpen ? 'Fechar filtros' : 'Abrir filtros',
-                icon: Icon(
-                  Icons.tune_rounded,
-                  color: highlightFilter
-                      ? AppColors.primaryYellowDark
-                      : AppColors.textMuted,
-                  size: 22,
-                ),
-                splashRadius: 20,
-                onPressed: onToggleFilters,
-              ),
-              if (activeFilterCount > 0)
-                Positioned(
-                  right: 6,
-                  top: 6,
-                  child: IgnorePointer(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 1,
-                      ),
-                      decoration: const BoxDecoration(
-                        color: AppColors.primaryYellow,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Text(
-                        '$activeFilterCount',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
+          // Saudação com fade direto na cor do texto (zero saveLayer/Opacity)
+          if (greetingAlpha > 0.02)
+            Positioned(
+              top: greetingTop,
+              left: 20,
+              right: 20,
+              child: IgnorePointer(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Olá, $userName!',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.textWarmBrown.withValues(
+                          alpha: greetingAlpha,
                         ),
+                        letterSpacing: -0.4,
+                        height: 1.15,
                       ),
                     ),
-                  ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Bem-vindo de volta ao Avisa + IFPI',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: AppColors.textYellowLink.withValues(
+                          alpha: greetingAlpha,
+                        ),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
-            ],
+              ),
+            ),
+          // Linha superior fixa (Logo + Notificações) isolada em RepaintBoundary
+          Positioned(
+            top: topPadding + 12,
+            left: 20,
+            right: 20,
+            height: _topRowHeight,
+            child: RepaintBoundary(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  const AppLogo(size: 46),
+                  AppHeroNotificationButton(
+                    buttonKey: const Key('feed_notifications_button'),
+                    unreadCount: unreadNotificationsCount,
+                    onTap: onNotificationsTap,
+                  ),
+                ],
+              ),
+            ),
           ),
-          const SizedBox(width: 4),
+          // Barra de busca fixa isolada em RepaintBoundary (sem recompilar sombra ao rolar)
+          Positioned(
+            left: 20,
+            right: 20,
+            bottom: 0,
+            child: RepaintBoundary(
+              child: FeedSearchBar(
+                controller: searchController,
+                isFilterOpen: isFilterOpen,
+                activeFilterCount: activeFilterCount,
+                onToggleFilters: onToggleFilters,
+                onSearch: onSearch,
+              ),
+            ),
+          ),
         ],
       ),
     );
+  }
+
+  @override
+  bool shouldRebuild(covariant _FeedHeroHeaderDelegate oldDelegate) {
+    return oldDelegate.userName != userName ||
+        oldDelegate.searchController != searchController ||
+        oldDelegate.isFilterOpen != isFilterOpen ||
+        oldDelegate.activeFilterCount != activeFilterCount ||
+        oldDelegate.unreadNotificationsCount != unreadNotificationsCount ||
+        oldDelegate.topPadding != topPadding ||
+        oldDelegate.textScale != textScale;
   }
 }

@@ -10,6 +10,7 @@ import 'package:a_plus/features/auth/views/login_screen.dart';
 import 'package:a_plus/features/auth/widgets/social_auth_buttons.dart';
 import 'package:a_plus/features/issues/viewmodels/issue_viewmodel.dart';
 import 'package:a_plus/features/issues/widgets/feed/issues_feed_view.dart';
+import 'package:a_plus/features/issues/widgets/issue_card.dart';
 import 'package:a_plus/features/profile/views/profile_screen.dart';
 import 'package:a_plus/widgets/app_header_bar.dart';
 import 'package:a_plus/widgets/app_primary_button.dart';
@@ -146,6 +147,17 @@ void main() {
       expect(find.byIcon(Icons.account_circle_outlined), findsNothing);
       expect(find.text('Ocorrências Recentes'), findsOneWidget);
       expect(find.text('Todos (${repo.totalCount})'), findsOneWidget);
+      final selectedChipText = tester.widget<Text>(
+        find.text('Todos (${repo.totalCount})'),
+      );
+      expect(selectedChipText.style?.color, equals(Colors.white));
+      final unselectedChipText = tester.widget<Text>(
+        find.text('Pendentes (${viewModel.pendingCount})'),
+      );
+      expect(
+        unselectedChipText.style?.color,
+        equals(AppColors.textYellowLink),
+      );
       expect(find.text('Datashow quebrado'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('feed_filter_button')));
@@ -172,6 +184,102 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Datashow quebrado'), findsOneWidget);
+
+      // Scroll down -> greeting disappears while header & search bar stay pinned and rise up
+      expect(find.text('Olá, Teste!'), findsOneWidget);
+      final initialSearchTop =
+          tester.getTopLeft(find.byKey(const Key('feed_search_bar'))).dy;
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -240));
+      await tester.pumpAndSettle();
+
+      final collapsedSearchTop =
+          tester.getTopLeft(find.byKey(const Key('feed_search_bar'))).dy;
+      expect(collapsedSearchTop, lessThan(initialSearchTop));
+      expect(find.byKey(const Key('feed_notifications_button')), findsOneWidget);
+      expect(find.byKey(const Key('feed_search_bar')), findsOneWidget);
+      expect(find.text('Olá, Teste!'), findsNothing);
+    });
+
+    testWidgets('IssueCard shows gray votes when unvoted and colored when voted', (
+      WidgetTester tester,
+    ) async {
+      const baseIssue = IssueModel(
+        id: 'v1',
+        title: 'Lâmpada piscando',
+        location: 'Lab 3 / Eletrotécnica',
+        status: 'Pendente',
+        upvotes: 4,
+        downvotes: 1,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: IssueCard(
+              issue: baseIssue,
+              onUpvote: () {},
+              onDownvote: () {},
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        find.byIcon(Icons.image_not_supported_outlined),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.arrow_upward_rounded)).color,
+        equals(AppColors.textMuted),
+      );
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.arrow_downward_rounded)).color,
+        equals(AppColors.textMuted),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: IssueCard(
+              issue: baseIssue.copyWith(userUpvoted: true),
+              onUpvote: () {},
+              onDownvote: () {},
+            ),
+          ),
+        ),
+      );
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.arrow_upward_rounded)).color,
+        equals(AppColors.voteUpFg),
+      );
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.arrow_downward_rounded)).color,
+        equals(AppColors.textMuted),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: IssueCard(
+              issue: baseIssue.copyWith(userDownvoted: true),
+              onUpvote: () {},
+              onDownvote: () {},
+            ),
+          ),
+        ),
+      );
+      expect(
+        find.byIcon(Icons.image_not_supported_outlined),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.arrow_upward_rounded)).color,
+        equals(AppColors.textMuted),
+      );
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.arrow_downward_rounded)).color,
+        equals(AppColors.voteDownFg),
+      );
     });
 
     testWidgets('ProfileScreen syncs reactively with logged-in user and profile edits', (

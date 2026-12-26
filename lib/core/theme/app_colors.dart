@@ -22,6 +22,7 @@ abstract final class AppColors {
   static const Color textMuted = Color(0xFF6B7280);
   static const Color textLight = Color(0xFF9CA3AF);
   static const Color textYellowLink = Color(0xFF967700);
+  static const Color textWarmBrown = Color(0xFF5C4300);
 
   // Bordas e divisores
   static const Color borderLight = Color(0xFFE5E7EB);

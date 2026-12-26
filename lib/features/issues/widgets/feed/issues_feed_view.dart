@@ -35,10 +35,27 @@ class IssuesFeedView extends StatefulWidget {
 }
 
 class _IssuesFeedViewState extends State<IssuesFeedView> {
+  final ScrollController _scrollController = ScrollController();
   bool _isFilterOpen = false;
 
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
   void _toggleFilters() {
-    setState(() => _isFilterOpen = !_isFilterOpen);
+    final nextOpen = !_isFilterOpen;
+    setState(() => _isFilterOpen = nextOpen);
+    if (nextOpen &&
+        _scrollController.hasClients &&
+        _scrollController.offset > 0) {
+      _scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+      );
+    }
   }
 
   void _resetAll() {
@@ -94,21 +111,20 @@ class _IssuesFeedViewState extends State<IssuesFeedView> {
           color: AppColors.primaryYellow,
           onRefresh: viewModel.refresh,
           child: CustomScrollView(
+            controller: _scrollController,
             physics: const AlwaysScrollableScrollPhysics(
               parent: BouncingScrollPhysics(),
             ),
             slivers: [
-              SliverToBoxAdapter(
-                child: FeedHeroHeader(
-                  userName: widget.userName,
-                  searchController: widget.searchController,
-                  isFilterOpen: _isFilterOpen,
-                  activeFilterCount: viewModel.activeFilterCount,
-                  unreadNotificationsCount: widget.unreadNotificationsCount,
-                  onToggleFilters: _toggleFilters,
-                  onSearch: () => viewModel.search(widget.searchController.text),
-                  onNotificationsTap: _handleNotificationsTap,
-                ),
+              FeedHeroHeader(
+                userName: widget.userName,
+                searchController: widget.searchController,
+                isFilterOpen: _isFilterOpen,
+                activeFilterCount: viewModel.activeFilterCount,
+                unreadNotificationsCount: widget.unreadNotificationsCount,
+                onToggleFilters: _toggleFilters,
+                onSearch: () => viewModel.search(widget.searchController.text),
+                onNotificationsTap: _handleNotificationsTap,
               ),
               SliverToBoxAdapter(
                 child: Padding(
