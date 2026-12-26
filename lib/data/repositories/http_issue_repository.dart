@@ -30,12 +30,10 @@ class HttpIssueRepository implements IssueRepository {
     final q = query.toLowerCase().trim();
     if (q.isEmpty) return List.unmodifiable(_issues);
     return List.unmodifiable(
-      _issues.where(
-        (i) =>
-            i.title.toLowerCase().contains(q) ||
-            i.location.toLowerCase().contains(q) ||
-            i.status.toLowerCase().contains(q),
-      ),
+      _issues.where((i) =>
+          i.title.toLowerCase().contains(q) ||
+          i.location.toLowerCase().contains(q) ||
+          i.status.toLowerCase().contains(q)),
     );
   }
 
@@ -58,11 +56,7 @@ class HttpIssueRepository implements IssueRepository {
             .whereType<Map<String, dynamic>>()
             .map((j) => _hydrateLocalPhoto(IssueModel.fromJson(j)))
             .toList(growable: false);
-        if (trimmed.isEmpty) {
-          _issues
-            ..clear()
-            ..addAll(parsed);
-        }
+        if (trimmed.isEmpty) _issues..clear()..addAll(parsed);
         return List.unmodifiable(parsed);
       });
 
@@ -119,13 +113,10 @@ class HttpIssueRepository implements IssueRepository {
       });
 
   @override
-  Future<List<IssueStatusHistoryModel>> fetchIssueStatusHistory(String issueId) =>
-      _guard(() async {
+  Future<List<IssueStatusHistoryModel>> fetchIssueStatusHistory(String issueId) => _guard(() async {
         final res = await _http.getJson(ApiEndpoints.issueHistory(issueId));
         final entries = res['entries'];
-        if (entries is! List<dynamic>) {
-          throw const FormatException('Missing entries in issue history.');
-        }
+        if (entries is! List<dynamic>) throw const FormatException('Missing entries in issue history.');
         return entries.whereType<Map<String, dynamic>>().map(IssueStatusHistoryModel.fromJson).toList(growable: false);
       });
 
@@ -143,16 +134,16 @@ class HttpIssueRepository implements IssueRepository {
     String? locationLabel,
     String? description,
     String? imageUrl,
+    List<String> imageUrls = const [],
   }) =>
       _guard(() async {
-        final trimmedImg = imageUrl?.trim();
-        final resolvedImageUrl = (trimmedImg != null && trimmedImg.isNotEmpty)
-            ? await MediaUploadService.uploadImageDataUri(
-                apiClient: _http,
-                endpoint: ApiEndpoints.uploadIssueImage,
-                dataUriOrUrl: trimmedImg,
-              )
-            : null;
+        final candidates = imageUrls.isNotEmpty ? imageUrls : [?imageUrl];
+        final uploadedUrls = await MediaUploadService.uploadImageBatch(
+          apiClient: _http,
+          endpoint: ApiEndpoints.uploadIssueImage,
+          candidates: candidates,
+          maxCount: IssueModel.maxPhotos,
+        );
         final res = await _http.postJson(
           ApiEndpoints.issues,
           body: <String, dynamic>{
@@ -160,11 +151,16 @@ class HttpIssueRepository implements IssueRepository {
             'campusId': campusId.trim(),
             'sectorId': sectorId.trim(),
             'description': (description ?? '').trim(),
-            'imageUrl': ?resolvedImageUrl,
+            'imageUrl': ?uploadedUrls.firstOrNull,
           },
           authenticated: true,
         );
-        final created = _hydrateLocalPhoto(IssueModel.fromJson(res));
+        var created = IssueModel.fromJson(res);
+        if (uploadedUrls.isNotEmpty) {
+          _photoService.saveLocalPhotos(created.id, uploadedUrls);
+          created = created.copyWith(imageUrl: uploadedUrls.first, imageUrls: uploadedUrls);
+        }
+        created = _hydrateLocalPhoto(created);
         _upsertIssue(created, insertAtTop: true);
         return created;
       });
@@ -202,33 +198,27 @@ class HttpIssueRepository implements IssueRepository {
       });
 
   @override
-  Future<List<CampusModel>> fetchCampuses() =>
-      _fetchPagedList(ApiEndpoints.campuses, CampusModel.fromJson);
+  Future<List<CampusModel>> fetchCampuses() => _fetchPagedList(ApiEndpoints.campuses, CampusModel.fromJson);
 
   @override
   Future<List<SectorModel>> fetchSectors(String campusId) =>
       _fetchPagedList(ApiEndpoints.campusSectors(campusId), SectorModel.fromJson);
 
-  Future<List<T>> _fetchPagedList<T>(
-    String endpoint,
-    T Function(Map<String, dynamic>) fromJson,
-  ) =>
+  Future<List<T>> _fetchPagedList<T>(String endpoint, T Function(Map<String, dynamic>) fromJson) =>
       _guard(() async {
-        final res = await _http.getJson(
-          endpoint,
-          queryParameters: const <String, String>{'page': '1', 'limit': '100'},
-        );
+        final res = await _http.getJson(endpoint, queryParameters: const {'page': '1', 'limit': '100'});
         final raw = res['data'];
         if (raw is! List<dynamic>) return <T>[];
         return raw.whereType<Map<String, dynamic>>().map(fromJson).toList(growable: false);
       });
 
   @override
-  Future<String?> pickIssuePhoto({required bool fromCamera}) => _guard(
-        () => _photoService.pickIssuePhotoDataUri(
-          fromCamera ? PhotoPickSource.camera : PhotoPickSource.gallery,
-        ),
-      );
+  Future<String?> pickIssuePhoto({required bool fromCamera}) =>
+      _guard(() => _photoService.pickIssuePhotoDataUri(fromCamera ? PhotoPickSource.camera : PhotoPickSource.gallery));
+
+  @override
+  Future<List<String>> pickMultipleIssuePhotos({int maxCount = IssueModel.maxPhotos}) =>
+      _guard(() => _photoService.pickMultipleIssuePhotosDataUris(maxCount: maxCount));
 
   @override
   void toggleUpvote(String id) => _updateVote(id, upvote: true);
@@ -253,18 +243,21 @@ class HttpIssueRepository implements IssueRepository {
   int get totalCount => _issues.length;
 
   IssueModel _hydrateLocalPhoto(IssueModel issue) {
-    if (issue.imageUrl != null && issue.imageUrl!.trim().isNotEmpty) return issue;
-    final local = _photoService.readLocalPhoto(issue.id);
-    return (local != null && local.isNotEmpty) ? issue.copyWith(imageUrl: local) : issue;
+    final localPhotos = _photoService.readLocalPhotos(issue.id);
+    if (localPhotos.isEmpty) return issue;
+    final merged = issue.galleryImages.length >= localPhotos.length ? issue.galleryImages : localPhotos;
+    return issue.copyWith(imageUrl: issue.imageUrl ?? merged.first, imageUrls: merged);
   }
 
   void _upsertIssue(IssueModel issue, {bool insertAtTop = false}) {
     final idx = _issues.indexWhere((e) => e.id == issue.id);
     if (idx >= 0) {
       _issues[idx] = issue;
-      return;
+    } else if (insertAtTop) {
+      _issues.insert(0, issue);
+    } else {
+      _issues.add(issue);
     }
-    insertAtTop ? _issues.insert(0, issue) : _issues.add(issue);
   }
 
   Future<T> _guard<T>(Future<T> Function() action) async {

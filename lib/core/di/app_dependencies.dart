@@ -151,13 +151,17 @@ class AppDependencies {
   static AppDependencies get instance {
     return _instance ??= AppDependencies.create(
       useRemoteApi: AppEnv.useRemoteApi,
+      issuePhotoService: DeviceIssuePhotoService(),
     );
   }
 
   /// Inicializa a composição no bootstrap (`main.dart`) ou em testes.
   static void initialize([AppDependencies? dependencies]) {
     _instance = dependencies ??
-        AppDependencies.create(useRemoteApi: AppEnv.useRemoteApi);
+        AppDependencies.create(
+          useRemoteApi: AppEnv.useRemoteApi,
+          issuePhotoService: DeviceIssuePhotoService(),
+        );
   }
 
   /// Limpa a instância ativa entre testes para evitar vazamento de estado.

@@ -10,6 +10,7 @@ import '../../../routes/app_routes.dart';
 import '../../../widgets/app_bottom_nav_bar.dart';
 import '../../../widgets/app_hero_header.dart';
 import '../widgets/create/create_issue_form.dart';
+import '../widgets/create/issue_photo_editor_dialog.dart';
 
 class CreateIssueScreen extends StatefulWidget {
   final bool isEmbedded;
@@ -43,7 +44,7 @@ class _CreateIssueScreenState extends State<CreateIssueScreen> {
   final _authViewModel = AppDependencies.instance.authViewModel;
 
   SectorModel? _selectedSector;
-  String? _photoDataUri;
+  final List<String> _photoDataUris = [];
 
   @override
   void initState() {
@@ -64,18 +65,42 @@ class _CreateIssueScreenState extends State<CreateIssueScreen> {
   }
 
   Future<void> _handlePickPhoto({required bool fromCamera}) async {
-    final dataUri = await _issueViewModel.pickIssuePhoto(
-      fromCamera: fromCamera,
-    );
+    final remaining = IssueModel.maxPhotos - _photoDataUris.length;
+    if (remaining <= 0) return;
+
+    final picked = fromCamera
+        ? [?await _issueViewModel.pickIssuePhoto(fromCamera: true)]
+        : await _issueViewModel.pickMultipleIssuePhotos(maxCount: remaining);
     if (!mounted) return;
-    if (dataUri != null) {
-      setState(() => _photoDataUri = dataUri);
+    if (picked.isEmpty) {
+      final err = _issueViewModel.error;
+      if (err != null) ErrorFeedback.showSnackBar(context, err);
       return;
     }
-    final err = _issueViewModel.error;
-    if (err != null) {
-      ErrorFeedback.showSnackBar(context, err);
+    if (picked.length == 1) {
+      final adjusted = await showIssuePhotoEditorDialog(context, imageDataUri: picked.first);
+      if (!mounted || adjusted == null) return;
+      setState(() => _photoDataUris.add(adjusted));
+      return;
     }
+    setState(() => _photoDataUris.addAll(picked.take(remaining)));
+  }
+
+  Future<void> _handleAdjustPhoto(int index) async {
+    if (index < 0 || index >= _photoDataUris.length) return;
+    final adjusted = await showIssuePhotoEditorDialog(context, imageDataUri: _photoDataUris[index]);
+    if (!mounted || adjusted == null) return;
+    setState(() => _photoDataUris[index] = adjusted);
+  }
+
+  void _handleRemovePhoto(int index) {
+    if (index < 0 || index >= _photoDataUris.length) return;
+    setState(() => _photoDataUris.removeAt(index));
+  }
+
+  void _handleSetCoverPhoto(int index) {
+    if (index <= 0 || index >= _photoDataUris.length) return;
+    setState(() => _photoDataUris.insert(0, _photoDataUris.removeAt(index)));
   }
 
   Future<void> _handleCampusSelected(CampusModel campus) async {
@@ -102,9 +127,8 @@ class _CreateIssueScreenState extends State<CreateIssueScreen> {
         .where((c) => c.id == campusId)
         .map((c) => c.name)
         .firstOrNull;
-    final locationLabel = campusName != null && campusName.isNotEmpty
-        ? '${sector.name} - $campusName'
-        : sector.name;
+    final locationLabel =
+        campusName != null && campusName.isNotEmpty ? '${sector.name} - $campusName' : sector.name;
 
     final created = await _issueViewModel.createIssue(
       title: _titleController.text.trim(),
@@ -112,17 +136,22 @@ class _CreateIssueScreenState extends State<CreateIssueScreen> {
       sectorId: sector.id,
       locationLabel: locationLabel,
       description: _descriptionController.text.trim(),
-      imageUrl: _photoDataUri,
+      imageUrl: _photoDataUris.firstOrNull,
+      imageUrls: List.unmodifiable(_photoDataUris),
     );
     if (!mounted) return;
-
     if (created == null) {
       final error = _issueViewModel.error;
       if (error != null) ErrorFeedback.showSnackBar(context, error);
       return;
     }
 
-    _resetForm();
+    _titleController.clear();
+    _descriptionController.clear();
+    setState(() {
+      _selectedSector = null;
+      _photoDataUris.clear();
+    });
     _showCreatedSnackBar(created);
 
     if (widget.onIssueCreated != null) {
@@ -132,15 +161,6 @@ class _CreateIssueScreenState extends State<CreateIssueScreen> {
     } else {
       Navigator.of(context).pop(created);
     }
-  }
-
-  void _resetForm() {
-    _titleController.clear();
-    _descriptionController.clear();
-    setState(() {
-      _selectedSector = null;
-      _photoDataUri = null;
-    });
   }
 
   void _showCreatedSnackBar(IssueModel created) {
@@ -165,10 +185,7 @@ class _CreateIssueScreenState extends State<CreateIssueScreen> {
             if (widget.onOpenIssue != null) {
               widget.onOpenIssue!(created.id);
             } else {
-              Navigator.of(context).pushNamed(
-                AppRoutes.issueDetail,
-                arguments: created.id,
-              );
+              Navigator.of(context).pushNamed(AppRoutes.issueDetail, arguments: created.id);
             }
           },
         ),
@@ -195,12 +212,11 @@ class _CreateIssueScreenState extends State<CreateIssueScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor:
-          widget.isEmbedded ? Colors.transparent : AppColors.backgroundLight,
+      backgroundColor: widget.isEmbedded ? Colors.transparent : AppColors.backgroundLight,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Positioned.fill(child: Container(color: AppColors.backgroundLight)),
+          const Positioned.fill(child: ColoredBox(color: AppColors.backgroundLight)),
           Column(
             children: [
               if (widget.showHeroHeader)
@@ -223,10 +239,7 @@ class _CreateIssueScreenState extends State<CreateIssueScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            AppPageTitleRow(
-                              title: 'Criar ocorrência',
-                              onBack: _handleBack,
-                            ),
+                            AppPageTitleRow(title: 'Criar ocorrência', onBack: _handleBack),
                             const SizedBox(height: 12),
                             Container(
                               decoration: BoxDecoration(
@@ -234,41 +247,33 @@ class _CreateIssueScreenState extends State<CreateIssueScreen> {
                                 borderRadius: BorderRadius.circular(28),
                                 boxShadow: [
                                   BoxShadow(
-                                    color:
-                                        Colors.black.withValues(alpha: 0.10),
+                                    color: Colors.black.withValues(alpha: 0.10),
                                     blurRadius: 28,
                                     offset: const Offset(0, 10),
                                   ),
                                 ],
                               ),
-                              padding:
-                                  const EdgeInsets.fromLTRB(22, 20, 22, 24),
+                              padding: const EdgeInsets.fromLTRB(22, 20, 22, 24),
                               child: CreateIssueForm(
                                 formKey: _formKey,
                                 titleController: _titleController,
                                 descriptionController: _descriptionController,
-                                photoDataUri: _photoDataUri,
+                                photoDataUris: _photoDataUris,
                                 campuses: _issueViewModel.campuses,
                                 sectors: _issueViewModel.sectors,
-                                selectedCampusId:
-                                    _issueViewModel.selectedCampusId,
+                                selectedCampusId: _issueViewModel.selectedCampusId,
                                 selectedSector: _selectedSector,
-                                isLoadingCatalog:
-                                    _issueViewModel.isLoadingCatalog,
+                                isLoadingCatalog: _issueViewModel.isLoadingCatalog,
                                 isSubmitting: _issueViewModel.isSubmitting,
-                                onPickCamera: () =>
-                                    _handlePickPhoto(fromCamera: true),
-                                onPickGallery: () =>
-                                    _handlePickPhoto(fromCamera: false),
-                                onRemovePhoto: () =>
-                                    setState(() => _photoDataUri = null),
+                                onPickCamera: () => _handlePickPhoto(fromCamera: true),
+                                onPickGallery: () => _handlePickPhoto(fromCamera: false),
+                                onAdjustPhoto: _handleAdjustPhoto,
+                                onRemovePhoto: _handleRemovePhoto,
+                                onSetCoverPhoto: _handleSetCoverPhoto,
                                 onCampusSelected: _handleCampusSelected,
-                                onSectorSelected: (sector) =>
-                                    setState(() => _selectedSector = sector),
-                                onRetryCatalog: () =>
-                                    _issueViewModel.loadCampusesAndSectors(
-                                  preferredCampusId:
-                                      _authViewModel.currentUser?.campusId,
+                                onSectorSelected: (sector) => setState(() => _selectedSector = sector),
+                                onRetryCatalog: () => _issueViewModel.loadCampusesAndSectors(
+                                  preferredCampusId: _authViewModel.currentUser?.campusId,
                                 ),
                                 onSubmit: _handleSubmit,
                               ),
@@ -289,17 +294,11 @@ class _CreateIssueScreenState extends State<CreateIssueScreen> {
               bottom: 0,
               child: AppBottomNavBar(
                 currentTab: AppNavTab.create,
-                onHomeTap: () => Navigator.of(context).pushNamedAndRemoveUntil(
-                  AppRoutes.home,
-                  (route) => false,
-                ),
-                onHistoryTap: () =>
-                    Navigator.of(context).pushNamed(AppRoutes.history),
+                onHomeTap: () => Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.home, (_) => false),
+                onHistoryTap: () => Navigator.of(context).pushNamed(AppRoutes.history),
                 onPlusTap: () {},
-                onProfileTap: () =>
-                    Navigator.of(context).pushNamed(AppRoutes.profile),
-                onSettingsTap: () =>
-                    Navigator.of(context).pushNamed(AppRoutes.settings),
+                onProfileTap: () => Navigator.of(context).pushNamed(AppRoutes.profile),
+                onSettingsTap: () => Navigator.of(context).pushNamed(AppRoutes.settings),
               ),
             ),
         ],

@@ -40,6 +40,21 @@ class IssueMutationCoordinator {
     }
   }
 
+  Future<List<String>> pickMultipleIssuePhotos({
+    required int maxCount,
+    required void Function(AppException?) onError,
+    required void Function() onNotify,
+  }) async {
+    onError(null);
+    try {
+      return await repository.pickMultipleIssuePhotos(maxCount: maxCount);
+    } catch (error) {
+      onError(AppException.fromError(error));
+      onNotify();
+      return const [];
+    }
+  }
+
   Future<IssueModel?> createIssue({
     required String title,
     required String campusId,
@@ -47,6 +62,7 @@ class IssueMutationCoordinator {
     String? locationLabel,
     String? description,
     String? imageUrl,
+    List<String> imageUrls = const [],
     required void Function(AppException?) onError,
     required void Function() onNotify,
     required void Function() onSuccess,
@@ -64,6 +80,7 @@ class IssueMutationCoordinator {
         locationLabel: locationLabel,
         description: description,
         imageUrl: imageUrl,
+        imageUrls: imageUrls,
       );
       isSubmitting = false;
       onSuccess();

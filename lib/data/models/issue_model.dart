@@ -1,4 +1,6 @@
 class IssueModel {
+  static const int maxPhotos = 5;
+
   final String id;
   final String title;
   final String location;
@@ -9,6 +11,7 @@ class IssueModel {
   final bool userDownvoted;
   final String? description;
   final String? imageUrl;
+  final List<String> imageUrls;
   final DateTime? createdAt;
   final String? campusId;
   final String? campusName;
@@ -29,6 +32,7 @@ class IssueModel {
     this.userDownvoted = false,
     this.description,
     this.imageUrl,
+    this.imageUrls = const [],
     this.createdAt,
     this.campusId,
     this.campusName,
@@ -41,6 +45,20 @@ class IssueModel {
 
   int get score => upvotes - downvotes;
 
+  /// Lista efetiva de fotos da ocorrência (até [maxPhotos]), combinando
+  /// `imageUrls` e `imageUrl` sem duplicatas.
+  List<String> get galleryImages {
+    final result = <String>[
+      for (final raw in imageUrls)
+        if (raw.trim().isNotEmpty) raw.trim(),
+    ];
+    final cover = imageUrl?.trim();
+    if (cover != null && cover.isNotEmpty && !result.contains(cover)) {
+      result.insert(0, cover);
+    }
+    return List.unmodifiable(result.take(maxPhotos));
+  }
+
   IssueModel copyWith({
     String? id,
     String? title,
@@ -52,6 +70,7 @@ class IssueModel {
     bool? userDownvoted,
     String? description,
     String? imageUrl,
+    List<String>? imageUrls,
     DateTime? createdAt,
     String? campusId,
     String? campusName,
@@ -72,6 +91,7 @@ class IssueModel {
       userDownvoted: userDownvoted ?? this.userDownvoted,
       description: description ?? this.description,
       imageUrl: imageUrl ?? this.imageUrl,
+      imageUrls: imageUrls ?? this.imageUrls,
       createdAt: createdAt ?? this.createdAt,
       campusId: campusId ?? this.campusId,
       campusName: campusName ?? this.campusName,
@@ -120,7 +140,9 @@ class IssueModel {
           userUpvoted: json['userUpvoted'] as bool? ?? false,
           userDownvoted: json['userDownvoted'] as bool? ?? false,
           description: _normalizeOptionalText(json['description']),
-          imageUrl: _normalizeOptionalText(json['imageUrl']),
+          imageUrl: _normalizeOptionalText(json['imageUrl']) ??
+              _parseImageUrls(json['imageUrls']).firstOrNull,
+          imageUrls: _parseImageUrls(json['imageUrls']),
           createdAt: json['createdAt'] is String
               ? DateTime.tryParse(json['createdAt'] as String)
               : null,
@@ -133,6 +155,20 @@ class IssueModel {
         ),
       _ => throw const FormatException('Invalid Issue JSON format.'),
     };
+  }
+
+  static List<String> _parseImageUrls(Object? raw) {
+    if (raw is! List<dynamic>) return const [];
+    final urls = <String>[];
+    for (final item in raw) {
+      if (item is! String) continue;
+      final clean = item.trim();
+      if (clean.isNotEmpty && !urls.contains(clean)) {
+        urls.add(clean);
+      }
+      if (urls.length >= maxPhotos) break;
+    }
+    return List.unmodifiable(urls);
   }
 
   static bool _isCanonicalStatus(String status) {
@@ -159,6 +195,7 @@ class IssueModel {
       'userDownvoted': userDownvoted,
       if (description != null) 'description': description,
       if (imageUrl != null) 'imageUrl': imageUrl,
+      if (imageUrls.isNotEmpty) 'imageUrls': imageUrls,
       if (createdAt != null) 'createdAt': createdAt!.toIso8601String(),
       if (campusId != null) 'campusId': campusId,
       if (campusName != null) 'campusName': campusName,

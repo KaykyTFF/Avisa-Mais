@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/issue_model.dart';
-import '../issue_image_view.dart';
+import 'issue_detail_photo_carousel.dart';
 
 export 'issue_detail_info_card.dart';
 
@@ -179,8 +179,8 @@ class IssueDetailPhoto extends StatelessWidget {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(20),
-            child: IssueImageView(
-              imageUrl: issue.imageUrl,
+            child: IssueDetailPhotoCarousel(
+              images: issue.galleryImages,
               fallback: _buildFallbackPlaceholder(),
             ),
           ),

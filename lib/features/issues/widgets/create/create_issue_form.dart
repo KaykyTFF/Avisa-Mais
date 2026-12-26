@@ -11,7 +11,7 @@ class CreateIssueForm extends StatelessWidget {
   final GlobalKey<FormState> formKey;
   final TextEditingController titleController;
   final TextEditingController descriptionController;
-  final String? photoDataUri;
+  final List<String> photoDataUris;
   final List<CampusModel> campuses;
   final List<SectorModel> sectors;
   final String? selectedCampusId;
@@ -20,7 +20,9 @@ class CreateIssueForm extends StatelessWidget {
   final bool isSubmitting;
   final VoidCallback onPickCamera;
   final VoidCallback onPickGallery;
-  final VoidCallback onRemovePhoto;
+  final ValueChanged<int> onAdjustPhoto;
+  final ValueChanged<int> onRemovePhoto;
+  final ValueChanged<int> onSetCoverPhoto;
   final ValueChanged<CampusModel> onCampusSelected;
   final ValueChanged<SectorModel> onSectorSelected;
   final VoidCallback onRetryCatalog;
@@ -31,7 +33,7 @@ class CreateIssueForm extends StatelessWidget {
     required this.formKey,
     required this.titleController,
     required this.descriptionController,
-    required this.photoDataUri,
+    required this.photoDataUris,
     required this.campuses,
     required this.sectors,
     required this.selectedCampusId,
@@ -40,7 +42,9 @@ class CreateIssueForm extends StatelessWidget {
     required this.isSubmitting,
     required this.onPickCamera,
     required this.onPickGallery,
+    required this.onAdjustPhoto,
     required this.onRemovePhoto,
+    required this.onSetCoverPhoto,
     required this.onCampusSelected,
     required this.onSectorSelected,
     required this.onRetryCatalog,
@@ -55,10 +59,12 @@ class CreateIssueForm extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           IssuePhotoPicker(
-            imageUrl: photoDataUri,
+            photoUrls: photoDataUris,
             onPickCamera: onPickCamera,
             onPickGallery: onPickGallery,
-            onRemove: onRemovePhoto,
+            onAdjustPhoto: onAdjustPhoto,
+            onRemovePhoto: onRemovePhoto,
+            onSetCoverPhoto: onSetCoverPhoto,
           ),
           const SizedBox(height: 20),
           const _FieldLabel('Título'),

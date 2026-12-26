@@ -153,6 +153,7 @@ class InMemoryIssueRepository implements IssueRepository {
     String? locationLabel,
     String? description,
     String? imageUrl,
+    List<String> imageUrls = const [],
   }) async {
     final trimmedTitle = title.trim();
     if (trimmedTitle.length < 3) {
@@ -161,6 +162,11 @@ class InMemoryIssueRepository implements IssueRepository {
       );
     }
     final cleanDesc = description?.trim() ?? '';
+    final photos = <String>[
+      ...imageUrls.map((e) => e.trim()).where((e) => e.isNotEmpty),
+      if (imageUrl != null && imageUrl.trim().isNotEmpty && !imageUrls.contains(imageUrl.trim()))
+        imageUrl.trim(),
+    ].take(IssueModel.maxPhotos).toList(growable: false);
     final created = IssueModel(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       title: trimmedTitle,
@@ -174,7 +180,8 @@ class InMemoryIssueRepository implements IssueRepository {
       authorId: 'usr_01',
       authorName: 'Aluno IFPI',
       description: cleanDesc.isNotEmpty ? cleanDesc : null,
-      imageUrl: imageUrl,
+      imageUrl: photos.firstOrNull,
+      imageUrls: photos,
       upvotes: 0,
       downvotes: 0,
       createdAt: DateTime.now().toUtc(),
@@ -237,6 +244,10 @@ class InMemoryIssueRepository implements IssueRepository {
   Future<String?> pickIssuePhoto({required bool fromCamera}) => _photoService.pickIssuePhotoDataUri(
         fromCamera ? PhotoPickSource.camera : PhotoPickSource.gallery,
       );
+
+  @override
+  Future<List<String>> pickMultipleIssuePhotos({int maxCount = IssueModel.maxPhotos}) =>
+      _photoService.pickMultipleIssuePhotosDataUris(maxCount: maxCount);
 
   @override
   void toggleUpvote(String id) => _applyVote(id, upvote: true);

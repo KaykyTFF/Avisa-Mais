@@ -126,6 +126,15 @@ class IssueViewModel extends SafeChangeNotifier {
         onNotify: safeNotifyListeners,
       );
 
+  Future<List<String>> pickMultipleIssuePhotos({
+    int maxCount = IssueModel.maxPhotos,
+  }) =>
+      _mutations.pickMultipleIssuePhotos(
+        maxCount: maxCount,
+        onError: (error) => _actionError = error,
+        onNotify: safeNotifyListeners,
+      );
+
   Future<IssueModel?> createIssue({
     required String title,
     required String campusId,
@@ -133,6 +142,7 @@ class IssueViewModel extends SafeChangeNotifier {
     String? locationLabel,
     String? description,
     String? imageUrl,
+    List<String> imageUrls = const [],
   }) =>
       _mutations.createIssue(
         title: title,
@@ -141,6 +151,7 @@ class IssueViewModel extends SafeChangeNotifier {
         locationLabel: locationLabel,
         description: description,
         imageUrl: imageUrl,
+        imageUrls: imageUrls,
         onError: (error) => _actionError = error,
         onNotify: safeNotifyListeners,
         onSuccess: _emitSuccess,

@@ -20,7 +20,9 @@ class _FakeApiClient implements ApiClientService {
   bool? lastDeleteAuth;
   String? lastMultipartPath;
   String? lastMultipartFilename;
+  int multipartCallCount = 0;
   Map<String, dynamic> multipartResponse = const {};
+  Map<String, dynamic> Function(int callIndex)? multipartResponseBuilder;
 
   @override
   Future<Map<String, dynamic>> getJson(
@@ -86,9 +88,10 @@ class _FakeApiClient implements ApiClientService {
     required String filename,
     bool authenticated = true,
   }) async {
+    multipartCallCount++;
     lastMultipartPath = path;
     lastMultipartFilename = filename;
-    return multipartResponse;
+    return multipartResponseBuilder?.call(multipartCallCount) ?? multipartResponse;
   }
 
   @override
@@ -326,5 +329,72 @@ void main() {
       expect(api.lastDeleteAuth, isTrue);
       expect(repo.getIssueById(issueId), isNull);
     });
+
+    test(
+      'uploads up to 5 issue photos, sends cover imageUrl, and hydrates multi-photo gallery',
+      () async {
+        final api = _FakeApiClient();
+        const samplePng = 'data:image/png;base64,iVBORw0KGgo=';
+        final photoService = InMemoryIssuePhotoService(
+          nextPickedDataUris: List.filled(6, samplePng),
+        );
+        final repo = HttpIssueRepository(
+          apiClient: api,
+          photoService: photoService,
+        );
+
+        api.multipartResponseBuilder = (i) => {
+              'url': 'http://localhost:9000/avisa-mais-media/issues/photo_$i.png',
+              'key': 'issues/photo_$i.png',
+              'contentType': 'image/png',
+              'sizeBytes': 8,
+            };
+
+        const apiIssueJson = <String, dynamic>{
+          'id': 'issue-multi-1',
+          'title': 'Telhado com goteira',
+          'description': 'Água escorrendo no corredor.',
+          'location': 'Bloco B - Campus Teresina Central',
+          'campusId': 'campus-1',
+          'sectorId': 'sector-1',
+          'status': 'PENDING',
+          'statusLabel': 'Pendente',
+          'upvotes': 0,
+          'downvotes': 0,
+          'imageUrl': 'http://localhost:9000/avisa-mais-media/issues/photo_1.png',
+          'createdAt': '2026-12-06T03:00:00Z',
+        };
+        api.postResponse = apiIssueJson;
+        api.getResponses[ApiEndpoints.issueById('issue-multi-1')] = apiIssueJson;
+
+        final picked = await repo.pickMultipleIssuePhotos();
+        expect(picked, hasLength(5));
+
+        final created = await repo.createIssue(
+          title: 'Telhado com goteira',
+          campusId: 'campus-1',
+          sectorId: 'sector-1',
+          description: 'Água escorrendo no corredor.',
+          imageUrl: picked.first,
+          imageUrls: picked,
+        );
+
+        expect(api.multipartCallCount, equals(5));
+        expect(
+          api.lastPostBody?['imageUrl'],
+          equals('http://localhost:9000/avisa-mais-media/issues/photo_1.png'),
+        );
+        expect(api.lastPostBody?.containsKey('imageUrls'), isFalse);
+        expect(created.galleryImages, hasLength(5));
+
+        final detail = await repo.fetchIssueById('issue-multi-1');
+        expect(detail, isNotNull);
+        expect(detail!.galleryImages, hasLength(5));
+        expect(
+          detail.galleryImages.last,
+          equals('http://localhost:9000/avisa-mais-media/issues/photo_5.png'),
+        );
+      },
+    );
   });
 }

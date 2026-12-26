@@ -37,6 +37,27 @@ abstract final class MediaUploadService {
     return uploadedUrl.trim();
   }
 
+  static Future<List<String>> uploadImageBatch({
+    required ApiClientService apiClient,
+    required String endpoint,
+    required List<String> candidates,
+    int maxCount = 5,
+  }) async {
+    final uploaded = <String>[];
+    for (final raw in candidates.take(maxCount)) {
+      final trimmed = raw.trim();
+      if (trimmed.isEmpty) continue;
+      uploaded.add(
+        await uploadImageDataUri(
+          apiClient: apiClient,
+          endpoint: endpoint,
+          dataUriOrUrl: trimmed,
+        ),
+      );
+    }
+    return List.unmodifiable(uploaded);
+  }
+
   static ({Uint8List bytes, String filename}) _decodeDataUri(String dataUri) {
     final match = _dataUriPattern.firstMatch(dataUri);
     if (match == null) {

@@ -1,193 +1,156 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../issue_image_view.dart';
+import '../../../../data/models/issue_model.dart';
+import 'issue_photo_picker_parts.dart';
 
-class IssuePhotoPicker extends StatelessWidget {
-  final String? imageUrl;
+class IssuePhotoPicker extends StatefulWidget {
+  final List<String> photoUrls;
+  final int maxPhotos;
   final VoidCallback onPickCamera;
   final VoidCallback onPickGallery;
-  final VoidCallback onRemove;
+  final ValueChanged<int> onAdjustPhoto;
+  final ValueChanged<int> onRemovePhoto;
+  final ValueChanged<int> onSetCoverPhoto;
 
   const IssuePhotoPicker({
     super.key,
-    required this.imageUrl,
+    required this.photoUrls,
+    this.maxPhotos = IssueModel.maxPhotos,
     required this.onPickCamera,
     required this.onPickGallery,
-    required this.onRemove,
+    required this.onAdjustPhoto,
+    required this.onRemovePhoto,
+    required this.onSetCoverPhoto,
   });
 
-  bool get _hasImage => imageUrl != null && imageUrl!.trim().isNotEmpty;
+  @override
+  State<IssuePhotoPicker> createState() => _IssuePhotoPickerState();
+}
 
-  void _openPickerModal(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'Adicionar foto do problema',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textDark,
-                ),
-              ),
-              const SizedBox(height: 18),
-              ListTile(
-                leading: const CircleAvatar(
-                  backgroundColor: AppColors.primaryYellowSoft,
-                  child: Icon(
-                    Icons.camera_alt_rounded,
-                    color: AppColors.primaryYellowDark,
-                  ),
-                ),
-                title: const Text(
-                  'Tirar foto com a câmera',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                  onPickCamera();
-                },
-              ),
-              ListTile(
-                leading: const CircleAvatar(
-                  backgroundColor: AppColors.primaryYellowSoft,
-                  child: Icon(
-                    Icons.photo_library_rounded,
-                    color: AppColors.primaryYellowDark,
-                  ),
-                ),
-                title: const Text(
-                  'Escolher da galeria',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                  onPickGallery();
-                },
-              ),
-              if (_hasImage)
-                ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFFEE2E2),
-                    child: Icon(Icons.delete_outline, color: Colors.redAccent),
-                  ),
-                  title: const Text(
-                    'Remover foto',
-                    style: TextStyle(
-                      color: Colors.redAccent,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  onTap: () {
-                    Navigator.of(ctx).pop();
-                    onRemove();
-                  },
-                ),
-            ],
-          ),
-        ),
-      ),
+class _IssuePhotoPickerState extends State<IssuePhotoPicker> {
+  int _selectedIndex = 0;
+
+  bool get _hasImages => widget.photoUrls.isNotEmpty;
+  bool get _canAddMore => widget.photoUrls.length < widget.maxPhotos;
+
+  int get _safeIndex =>
+      widget.photoUrls.isEmpty ? 0 : _selectedIndex.clamp(0, widget.photoUrls.length - 1);
+
+  void _openPicker(BuildContext context) {
+    if (!_canAddMore) return;
+    showIssuePhotoSourceDialog(
+      context,
+      remaining: widget.maxPhotos - widget.photoUrls.length,
+      onPickCamera: widget.onPickCamera,
+      onPickGallery: widget.onPickGallery,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => _openPickerModal(context),
+    final index = _safeIndex;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Text(
+              'Fotos (${widget.photoUrls.length}/${widget.maxPhotos})',
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textDark,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                _hasImages
+                    ? 'Toque em Ajustar para enquadrar'
+                    : 'Opcional • até ${widget.maxPhotos} fotos',
+                textAlign: TextAlign.end,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (!_hasImages)
+          _buildEmptyPlaceholder(context)
+        else ...[
+          IssuePhotoPreview(
+            imageUrl: widget.photoUrls[index],
+            isCover: index == 0,
+            onSetCover: () {
+              widget.onSetCoverPhoto(index);
+              setState(() => _selectedIndex = 0);
+            },
+            onAdjust: () => widget.onAdjustPhoto(index),
+            onRemove: () {
+              widget.onRemovePhoto(index);
+              if (_selectedIndex >= widget.photoUrls.length - 1) {
+                setState(() => _selectedIndex = 0);
+              }
+            },
+          ),
+          const SizedBox(height: 10),
+          IssuePhotoThumbStrip(
+            photoUrls: widget.photoUrls,
+            selectedIndex: index,
+            canAddMore: _canAddMore,
+            onSelect: (i) => setState(() => _selectedIndex = i),
+            onAddMore: () => _openPicker(context),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildEmptyPlaceholder(BuildContext context) {
+    return InkWell(
+      key: const Key('add_issue_photo_button'),
+      onTap: () => _openPicker(context),
+      borderRadius: BorderRadius.circular(20),
       child: Container(
-        height: 175,
+        height: 165,
         decoration: BoxDecoration(
-          color: _hasImage ? AppColors.primaryYellowSoft : const Color(0xFFEFEFEF),
+          color: AppColors.surfaceSubtle,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: _hasImage ? AppColors.primaryYellow : Colors.grey.shade300,
-            width: _hasImage ? 2 : 1.2,
+          border: Border.all(color: AppColors.borderLight, width: 1.2),
+        ),
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 58,
+                height: 58,
+                decoration: const BoxDecoration(
+                  color: AppColors.primaryYellowSoft,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.add_a_photo_rounded,
+                  color: AppColors.textYellowLink,
+                  size: 28,
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Adicionar fotos',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textDark),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Você pode adicionar até ${widget.maxPhotos} imagens',
+                style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+              ),
+            ],
           ),
         ),
-        child: _hasImage ? _buildImagePreview() : _buildEmptyPlaceholder(),
-      ),
-    );
-  }
-
-  Widget _buildImagePreview() {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(18),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          IssueImageView(
-            imageUrl: imageUrl,
-            fallback: _buildEmptyPlaceholder(),
-          ),
-          Positioned(
-            right: 10,
-            bottom: 10,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.65),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.edit_rounded, size: 14, color: Colors.white),
-                  SizedBox(width: 6),
-                  Text(
-                    'Alterar foto',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildEmptyPlaceholder() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              color: Colors.grey.shade400,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.add_a_photo_rounded,
-              color: Colors.white,
-              size: 34,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Adicionar foto',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: Colors.grey.shade700,
-            ),
-          ),
-        ],
       ),
     );
   }

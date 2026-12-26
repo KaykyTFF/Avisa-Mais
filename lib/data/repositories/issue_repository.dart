@@ -30,6 +30,7 @@ abstract interface class IssueRepository {
     String? locationLabel,
     String? description,
     String? imageUrl,
+    List<String> imageUrls = const [],
   });
   Future<IssueModel> updateIssue({
     required String id,
@@ -43,6 +44,9 @@ abstract interface class IssueRepository {
   Future<List<CampusModel>> fetchCampuses();
   Future<List<SectorModel>> fetchSectors(String campusId);
   Future<String?> pickIssuePhoto({required bool fromCamera});
+  Future<List<String>> pickMultipleIssuePhotos({
+    int maxCount = IssueModel.maxPhotos,
+  });
   void toggleUpvote(String id);
   void toggleDownvote(String id);
   List<CommentModel> getComments(String issueId);
