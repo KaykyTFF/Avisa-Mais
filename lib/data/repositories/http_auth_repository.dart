@@ -182,17 +182,29 @@ class HttpAuthRepository implements AuthRepository {
     String? avatarUrl,
   }) =>
       _guard(() async {
-        final updated = await _userRemote.patchCurrentUser(
-          name: name,
-          matricula: matricula,
-          campusName: campus,
-          campusId: campusId,
-          avatarUrl: avatarUrl,
-        );
+        final isDataUriAvatar =
+            avatarUrl != null && avatarUrl.trim().startsWith('data:image/');
+        final updated = isDataUriAvatar &&
+                name == null &&
+                matricula == null &&
+                campus == null &&
+                campusId == null
+            ? await _userRemote.saveAvatarDataUri(avatarUrl.trim())
+            : await _userRemote.patchCurrentUser(
+                name: name,
+                matricula: matricula,
+                campusName: campus,
+                campusId: campusId,
+                avatarUrl: avatarUrl,
+              );
         _currentUser = updated;
         _isLoggedIn = true;
         return updated;
       });
+
+  @override
+  Future<String?> selectProfilePhotoDataUri({required bool fromCamera}) =>
+      _guard(() => _userRemote.selectAvatarDataUri(fromCamera: fromCamera));
 
   @override
   Future<UserModel?> pickProfilePhoto({required bool fromCamera}) =>

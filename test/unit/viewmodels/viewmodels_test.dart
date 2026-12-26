@@ -154,6 +154,12 @@ class _FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<String?> selectProfilePhotoDataUri({required bool fromCamera}) async {
+    if (errorToThrow != null) throw errorToThrow!;
+    return 'data:image/png;base64,iVBORw0KGgo=';
+  }
+
+  @override
   Future<UserModel?> pickProfilePhoto({required bool fromCamera}) async {
     if (errorToThrow != null) throw errorToThrow!;
     if (_user == null) throw AppException.unauthorized();

@@ -41,6 +41,7 @@ abstract interface class AuthRepository {
     String? avatarUrl,
   });
 
+  Future<String?> selectProfilePhotoDataUri({required bool fromCamera});
   Future<UserModel?> pickProfilePhoto({required bool fromCamera});
   Future<UserModel> removeProfilePhoto();
 
@@ -226,6 +227,9 @@ class InMemoryAuthRepository implements AuthRepository {
   }) async {
     final user = _currentUser;
     if (user == null) throw AppException.unauthorized();
+    if (avatarUrl != null && avatarUrl.trim().isNotEmpty) {
+      await _photoService.saveLocalAvatar(user.id, avatarUrl.trim());
+    }
     _currentUser = user.copyWith(
       name: name,
       matricula: matricula,
@@ -237,12 +241,14 @@ class InMemoryAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<String?> selectProfilePhotoDataUri({required bool fromCamera}) =>
+      _photoService.pickPhotoDataUri(fromCamera ? PhotoPickSource.camera : PhotoPickSource.gallery);
+
+  @override
   Future<UserModel?> pickProfilePhoto({required bool fromCamera}) async {
     final user = _currentUser;
     if (user == null) throw AppException.unauthorized();
-    final picked = await _photoService.pickPhotoDataUri(
-      fromCamera ? PhotoPickSource.camera : PhotoPickSource.gallery,
-    );
+    final picked = await selectProfilePhotoDataUri(fromCamera: fromCamera);
     if (picked == null) return null;
     await _photoService.saveLocalAvatar(user.id, picked);
     _currentUser = user.copyWith(avatarUrl: picked);
@@ -259,14 +265,9 @@ class InMemoryAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> changePassword({
-    required String currentPassword,
-    required String newPassword,
-  }) async {
+  Future<void> changePassword({required String currentPassword, required String newPassword}) async {
     if (currentPassword == newPassword) {
-      throw AppException.validation(
-        details: const ['A nova senha deve ser diferente da senha atual.'],
-      );
+      throw AppException.validation(details: const ['A nova senha deve ser diferente da senha atual.']);
     }
   }
 

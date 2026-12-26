@@ -63,6 +63,7 @@ class InMemoryCommentRepository implements CommentRepository {
       authorId: activeUser?.id ?? _defaultAuthorId,
       userName: userName,
       userRole: userRole,
+      userAvatarUrl: activeUser?.avatarUrl,
       authorRole: activeUser?.role ?? (_defaultIsOfficial ? 'STAFF' : 'STUDENT'),
       content: cleaned,
       createdAt: DateTime.now().toUtc(),

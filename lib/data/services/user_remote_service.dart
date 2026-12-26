@@ -66,31 +66,39 @@ class UserRemoteService {
     return hydrateLocalAvatar(updated);
   }
 
+  Future<String?> selectAvatarDataUri({required bool fromCamera}) =>
+      _photoService.pickPhotoDataUri(
+        fromCamera ? PhotoPickSource.camera : PhotoPickSource.gallery,
+      );
+
+  Future<UserModel> saveAvatarDataUri(String dataUri) async {
+    var persistedAvatar = dataUri;
+    if (dataUri.startsWith('data:image/')) {
+      try {
+        persistedAvatar = await MediaUploadService.uploadImageDataUri(
+          apiClient: _http,
+          endpoint: ApiEndpoints.uploadAvatarImage,
+          dataUriOrUrl: dataUri,
+        );
+      } on AppException catch (error) {
+        if (error.statusCode != 404) rethrow;
+      }
+    }
+    final updated = await patchCurrentUser(avatarUrl: persistedAvatar);
+    await _photoService.saveLocalAvatar(
+      updated.id,
+      updated.avatarUrl ?? persistedAvatar,
+    );
+    return updated;
+  }
+
   Future<UserModel?> pickAndSaveAvatar({
     required UserModel currentUser,
     required bool fromCamera,
   }) async {
-    final source =
-        fromCamera ? PhotoPickSource.camera : PhotoPickSource.gallery;
-    final dataUri = await _photoService.pickPhotoDataUri(source);
+    final dataUri = await selectAvatarDataUri(fromCamera: fromCamera);
     if (dataUri == null) return null;
-
-    String persistedAvatar = dataUri;
-    try {
-      persistedAvatar = await MediaUploadService.uploadImageDataUri(
-        apiClient: _http,
-        endpoint: ApiEndpoints.uploadAvatarImage,
-        dataUriOrUrl: dataUri,
-      );
-    } on AppException catch (error) {
-      // Fallback para o contrato PATCH /api/v1/users/me com data URI validada
-      // quando o endpoint de Object Storage /api/v1/uploads/avatars ainda não está montado.
-      if (error.statusCode != 404) rethrow;
-    }
-
-    final updated = await patchCurrentUser(avatarUrl: persistedAvatar);
-    await _photoService.saveLocalAvatar(updated.id, updated.avatarUrl ?? persistedAvatar);
-    return updated;
+    return saveAvatarDataUri(dataUri);
   }
 
   Future<UserModel> clearAvatar(UserModel currentUser) async {

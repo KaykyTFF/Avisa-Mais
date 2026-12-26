@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -63,6 +66,7 @@ class IssueChatBubble extends StatelessWidget {
   final bool isMine;
   final bool canDelete;
   final bool isDeleting;
+  final String? avatarUrl;
   final String? defaultReplyTo;
   final VoidCallback? onReply;
   final VoidCallback? onDelete;
@@ -73,6 +77,7 @@ class IssueChatBubble extends StatelessWidget {
     required this.isMine,
     required this.canDelete,
     required this.isDeleting,
+    this.avatarUrl,
     this.defaultReplyTo,
     this.onReply,
     this.onDelete,
@@ -105,25 +110,16 @@ class IssueChatBubble extends StatelessWidget {
             ? defaultReplyTo!.trim()
             : null);
 
+    final resolvedAvatar = (avatarUrl?.trim().isNotEmpty ?? false)
+        ? avatarUrl!.trim()
+        : comment.userAvatarUrl?.trim();
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CircleAvatar(
-            radius: 17,
-            backgroundColor: isMine
-                ? AppColors.primaryYellowSoft
-                : AppColors.inputBackground,
-            child: Text(
-              initial,
-              style: TextStyle(
-                color: isMine ? AppColors.textWarmBrown : AppColors.textDark,
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
+          _CommentAvatar(initial: initial, isMine: isMine, avatarUrl: resolvedAvatar),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -205,27 +201,13 @@ class IssueChatBubble extends StatelessWidget {
                           onTap: onReply,
                           borderRadius: BorderRadius.circular(10),
                           child: const Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 2,
-                            ),
+                            padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(
-                                  Icons.reply_rounded,
-                                  size: 14,
-                                  color: AppColors.textMuted,
-                                ),
+                                Icon(Icons.reply_rounded, size: 14, color: AppColors.textMuted),
                                 SizedBox(width: 4),
-                                Text(
-                                  'Responder',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.textMuted,
-                                  ),
-                                ),
+                                Text('Responder', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.textMuted)),
                               ],
                             ),
                           ),
@@ -236,10 +218,7 @@ class IssueChatBubble extends StatelessWidget {
                             ? const SizedBox(
                                 width: 14,
                                 height: 14,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.redAccent,
-                                ),
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.redAccent),
                               )
                             : Tooltip(
                                 message: 'Excluir comentário',
@@ -248,11 +227,7 @@ class IssueChatBubble extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(10),
                                   child: const Padding(
                                     padding: EdgeInsets.all(3),
-                                    child: Icon(
-                                      Icons.delete_outline_rounded,
-                                      size: 16,
-                                      color: Colors.redAccent,
-                                    ),
+                                    child: Icon(Icons.delete_outline_rounded, size: 16, color: Colors.redAccent),
                                   ),
                                 ),
                               ),
@@ -265,6 +240,60 @@ class IssueChatBubble extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _CommentAvatar extends StatelessWidget {
+  final String initial;
+  final bool isMine;
+  final String? avatarUrl;
+
+  const _CommentAvatar({required this.initial, required this.isMine, this.avatarUrl});
+
+  Widget _fallback() => Center(
+        child: Text(
+          initial,
+          style: TextStyle(
+            color: isMine ? AppColors.textWarmBrown : AppColors.textDark,
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      );
+
+  Widget _buildImage(String raw) {
+    if (raw.startsWith('data:image/')) {
+      final comma = raw.indexOf(',');
+      if (comma > 0 && comma < raw.length - 1) {
+        try {
+          final Uint8List bytes = base64Decode(raw.substring(comma + 1));
+          return Image.memory(
+            bytes,
+            key: const Key('comment_avatar_image'),
+            width: 34,
+            height: 34,
+            fit: BoxFit.cover,
+            gaplessPlayback: true,
+            errorBuilder: (_, _, _) => _fallback(),
+          );
+        } catch (_) {
+          return _fallback();
+        }
+      }
+    }
+    return Image.network(raw, key: const Key('comment_avatar_image'), width: 34, height: 34, fit: BoxFit.cover, errorBuilder: (_, _, _) => _fallback());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = isMine ? AppColors.primaryYellowSoft : AppColors.inputBackground;
+    final clean = avatarUrl?.trim() ?? '';
+    return Container(
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+      child: ClipOval(child: clean.isNotEmpty ? _buildImage(clean) : _fallback()),
     );
   }
 }

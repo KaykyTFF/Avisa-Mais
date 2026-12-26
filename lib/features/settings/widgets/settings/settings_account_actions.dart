@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 
-/// Bloco de ações de conta em Configurações com botões sólidos:
-/// Encerrar Sessão, Suspender Conta e Excluir Conta.
+/// Bloco de ações de conta em Configurações:
+/// Encerrar Sessão (sólido) e ações secundárias vazadas com contorno fino
+/// (Suspender Conta e Excluir Conta).
 class SettingsAccountActions extends StatelessWidget {
   final bool isLoggedIn;
   final bool isBusy;
@@ -34,19 +35,21 @@ class SettingsAccountActions extends StatelessWidget {
         ),
         if (isLoggedIn) ...[
           const SizedBox(height: 10),
-          _SolidActionButton(
+          _OutlinedActionButton(
             key: const Key('settings_suspend_account_button'),
             icon: Icons.pause_circle_outline_rounded,
             label: 'Suspender Conta',
-            backgroundColor: AppColors.primaryYellow,
+            foregroundColor: AppColors.textDark,
+            borderColor: AppColors.textDark.withValues(alpha: 0.28),
             onPressed: isBusy ? null : onSuspendAccount,
           ),
           const SizedBox(height: 10),
-          _SolidActionButton(
+          _OutlinedActionButton(
             key: const Key('settings_delete_account_button'),
             icon: Icons.delete_forever_rounded,
             label: 'Excluir Conta',
-            backgroundColor: AppColors.error,
+            foregroundColor: AppColors.error,
+            borderColor: AppColors.error.withValues(alpha: 0.45),
             onPressed: isBusy ? null : onDeleteAccount,
           ),
         ],
@@ -73,13 +76,13 @@ class _SolidActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return ElevatedButton.icon(
       onPressed: onPressed,
-      icon: Icon(icon, size: 20, color: Colors.white),
+      icon: Icon(icon, size: 19, color: Colors.white),
       label: Text(
         label,
         style: const TextStyle(
           color: Colors.white,
-          fontSize: 15,
-          fontWeight: FontWeight.w800,
+          fontSize: 14.5,
+          fontWeight: FontWeight.w700,
         ),
       ),
       style: ElevatedButton.styleFrom(
@@ -87,9 +90,52 @@ class _SolidActionButton extends StatelessWidget {
         foregroundColor: Colors.white,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(16),
         ),
-        padding: const EdgeInsets.symmetric(vertical: 14),
+        padding: const EdgeInsets.symmetric(vertical: 13),
+      ),
+    );
+  }
+}
+
+class _OutlinedActionButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color foregroundColor;
+  final Color borderColor;
+  final VoidCallback? onPressed;
+
+  const _OutlinedActionButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.foregroundColor,
+    required this.borderColor,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon, size: 19, color: foregroundColor),
+      label: Text(
+        label,
+        style: TextStyle(
+          color: foregroundColor,
+          fontSize: 14.5,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      style: OutlinedButton.styleFrom(
+        backgroundColor: Colors.transparent,
+        foregroundColor: foregroundColor,
+        side: BorderSide(color: borderColor, width: 1),
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        padding: const EdgeInsets.symmetric(vertical: 13),
       ),
     );
   }

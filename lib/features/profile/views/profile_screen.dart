@@ -7,6 +7,7 @@ import '../../../data/models/user_model.dart';
 import '../../../routes/app_routes.dart';
 import '../../../widgets/app_bottom_nav_bar.dart';
 import '../../../widgets/app_hero_header.dart';
+import '../../../widgets/photo_crop_editor_dialog.dart';
 import '../widgets/profile/profile_identity_header.dart';
 import '../widgets/profile/profile_modals.dart';
 import '../widgets/profile/profile_stats_card.dart';
@@ -75,9 +76,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _pickPhoto({required bool fromCamera}) async {
-    final result = await _authViewModel.pickProfilePhoto(fromCamera: fromCamera);
-    if (!mounted || result == null) return;
-    if (result) {
+    final rawDataUri = await _authViewModel.selectProfilePhotoDataUri(
+      fromCamera: fromCamera,
+    );
+    if (!mounted) return;
+    if (rawDataUri == null) {
+      if (_authViewModel.error != null) {
+        ErrorFeedback.showSnackBar(context, _authViewModel.error!);
+      }
+      return;
+    }
+    await _adjustAndSaveAvatar(rawDataUri);
+  }
+
+  Future<void> _adjustAndSaveAvatar(String imageDataUri) async {
+    final adjusted = await showPhotoCropEditorDialog(
+      context,
+      imageDataUri: imageDataUri,
+      circularMask: true,
+      aspectRatio: 1.0,
+      title: 'Ajustar foto de perfil',
+    );
+    if (!mounted || adjusted == null) return;
+    final ok = await _authViewModel.updateProfile(avatarUrl: adjusted);
+    if (!mounted) return;
+    if (ok) {
       _showStatusSnack('Foto de perfil atualizada com sucesso!');
     } else if (_authViewModel.error != null) {
       ErrorFeedback.showSnackBar(context, _authViewModel.error!);
@@ -89,11 +112,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _showStatusSnack('Faça login na sua conta para alterar a foto de perfil.');
       return;
     }
+    final currentAvatar = _authViewModel.currentUser?.avatarUrl;
     showChangeProfilePhotoModal(
       context: context,
       hasPhoto: hasPhoto,
       onPickFromGallery: () => _pickPhoto(fromCamera: false),
       onPickFromCamera: () => _pickPhoto(fromCamera: true),
+      onAdjustCurrentPhoto: hasPhoto && currentAvatar != null
+          ? () => _adjustAndSaveAvatar(currentAvatar)
+          : null,
       onRemovePhoto: () async {
         final ok = await _authViewModel.removeProfilePhoto();
         if (!mounted) return;

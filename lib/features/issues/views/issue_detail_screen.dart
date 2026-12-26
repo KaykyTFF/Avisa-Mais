@@ -275,6 +275,7 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                               onDeleteComment: _confirmDeleteComment,
                               currentUserId: currentUser?.id,
                               currentUserRole: currentUser?.role,
+                              currentUserAvatarUrl: currentUser?.avatarUrl,
                               isLoggedIn: _authViewModel.isLoggedIn,
                               isLoading: _chatViewModel.isLoading,
                               isSending: _chatViewModel.isSending,

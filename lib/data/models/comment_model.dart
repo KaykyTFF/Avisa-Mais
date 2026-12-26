@@ -6,6 +6,7 @@ class CommentModel {
   final String? authorId;
   final String userName;
   final String userRole;
+  final String? userAvatarUrl;
   final String? authorRole;
   final String content;
   final DateTime createdAt;
@@ -17,6 +18,7 @@ class CommentModel {
     this.authorId,
     required this.userName,
     this.userRole = 'Aluno',
+    this.userAvatarUrl,
     this.authorRole,
     required this.content,
     required this.createdAt,
@@ -63,6 +65,7 @@ class CommentModel {
           authorId: json['authorId'] as String?,
           userName: userName,
           userRole: json['userRole'] as String? ?? 'Aluno',
+          userAvatarUrl: (json['userAvatarUrl'] ?? json['avatarUrl']) as String?,
           authorRole: json['authorRole'] as String?,
           content: content,
           createdAt: json['createdAt'] != null
@@ -81,6 +84,7 @@ class CommentModel {
       if (authorId != null) 'authorId': authorId,
       'userName': userName,
       'userRole': userRole,
+      if (userAvatarUrl != null) 'userAvatarUrl': userAvatarUrl,
       if (authorRole != null) 'authorRole': authorRole,
       'content': content,
       'createdAt': createdAt.toIso8601String(),

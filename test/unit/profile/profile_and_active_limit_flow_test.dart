@@ -4,6 +4,7 @@ import 'package:a_plus/data/repositories/auth_repository.dart';
 import 'package:a_plus/data/repositories/issue_repository.dart';
 import 'package:a_plus/data/services/profile_photo_service.dart';
 import 'package:a_plus/data/services/secure_storage_service.dart';
+import 'package:a_plus/features/issues/views/issue_detail_screen.dart';
 import 'package:a_plus/features/profile/views/profile_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,10 +59,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Railisa Reis'), findsOneWidget);
 
-      // Pick profile photo via dialog
+      // Pick profile photo via dialog -> opens circular crop editor -> tap Aplicar
       await tester.tap(find.byKey(const Key('profile_avatar_button')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Escolher da galeria'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ajustar foto de perfil'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('apply_photo_adjustment_button')));
       await tester.pumpAndSettle();
       expect(deps.authViewModel.currentUser?.avatarUrl, equals(tinyPng));
 
@@ -129,6 +134,37 @@ void main() {
         sectorId: 'c1_s1',
       );
       expect(allowed, isNotNull);
+
+      // Commenting on an issue renders the user's profile avatar photo
+      await tester.pumpWidget(
+        MaterialApp(
+          home: IssueDetailScreen(issueId: allowed!.id, isEmbedded: true),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final commentField = find.widgetWithText(
+        TextField,
+        'Escreva um comentário...',
+      );
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -400),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(commentField);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        commentField,
+        'Comentário com minha foto de perfil!',
+      );
+      final publishBtn = find.byTooltip('Publicar comentário');
+      await tester.ensureVisible(publishBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(publishBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Comentário com minha foto de perfil!'), findsOneWidget);
+      expect(find.byKey(const Key('comment_avatar_image')), findsOneWidget);
     },
   );
 }

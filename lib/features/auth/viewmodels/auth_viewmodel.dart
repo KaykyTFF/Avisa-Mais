@@ -119,6 +119,18 @@ class AuthViewModel extends SafeChangeNotifier {
         ),
       );
 
+  /// Seleciona a imagem crua da galeria/câmera para pré-ajuste no editor antes de salvar.
+  Future<String?> selectProfilePhotoDataUri({required bool fromCamera}) async {
+    try {
+      return await _repository.selectProfilePhotoDataUri(fromCamera: fromCamera);
+    } catch (error) {
+      _emit(
+        ViewState<UserModel?>.error(AppException.fromError(error), data: currentUser),
+      );
+      return null;
+    }
+  }
+
   /// Retorna `true` quando atualizou, `null` se o usuário cancelou e `false` em erro.
   Future<bool?> pickProfilePhoto({required bool fromCamera}) async {
     if (_state.isLoading) return null;

@@ -7,6 +7,7 @@ void showChangeProfilePhotoModal({
   required bool hasPhoto,
   required VoidCallback onPickFromGallery,
   required VoidCallback onPickFromCamera,
+  VoidCallback? onAdjustCurrentPhoto,
   required VoidCallback onRemovePhoto,
 }) {
   showDialog<void>(
@@ -82,6 +83,18 @@ void showChangeProfilePhotoModal({
                 },
               ),
               if (hasPhoto) ...[
+                if (onAdjustCurrentPhoto != null) ...[
+                  const SizedBox(height: 8),
+                  _ProfilePhotoOption(
+                    icon: Icons.crop_rotate_rounded,
+                    title: 'Ajustar foto atual',
+                    subtitle: 'Enquadrar, dar zoom ou girar',
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      onAdjustCurrentPhoto();
+                    },
+                  ),
+                ],
                 const SizedBox(height: 8),
                 _ProfilePhotoOption(
                   icon: Icons.delete_outline_rounded,

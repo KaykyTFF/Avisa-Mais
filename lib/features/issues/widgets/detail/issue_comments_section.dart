@@ -17,6 +17,7 @@ class IssueCommentsSection extends StatelessWidget {
   final ValueChanged<CommentModel>? onDeleteComment;
   final String? currentUserId;
   final String? currentUserRole;
+  final String? currentUserAvatarUrl;
   final bool isLoggedIn;
   final bool isLoading;
   final bool isSending;
@@ -37,6 +38,7 @@ class IssueCommentsSection extends StatelessWidget {
     this.onDeleteComment,
     this.currentUserId,
     this.currentUserRole,
+    this.currentUserAvatarUrl,
     this.isLoggedIn = true,
     this.isLoading = false,
     this.isSending = false,
@@ -82,6 +84,10 @@ class IssueCommentsSection extends StatelessWidget {
                   comment: comments[i],
                   isMine: currentUserId != null &&
                       comments[i].authorId == currentUserId,
+                  avatarUrl: (currentUserId != null &&
+                          comments[i].authorId == currentUserId)
+                      ? (currentUserAvatarUrl ?? comments[i].userAvatarUrl)
+                      : comments[i].userAvatarUrl,
                   canDelete: _canDelete(comments[i]),
                   isDeleting: deletingCommentId == comments[i].id,
                   defaultReplyTo: issueAuthorName,
