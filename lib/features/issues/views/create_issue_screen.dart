@@ -8,7 +8,7 @@ import '../../../data/models/issue_model.dart';
 import '../../../data/models/sector_model.dart';
 import '../../../routes/app_routes.dart';
 import '../../../widgets/app_bottom_nav_bar.dart';
-import '../../../widgets/app_header_bar.dart';
+import '../../../widgets/app_hero_header.dart';
 import '../widgets/create/create_issue_form.dart';
 
 class CreateIssueScreen extends StatefulWidget {
@@ -16,6 +16,8 @@ class CreateIssueScreen extends StatefulWidget {
   final VoidCallback? onBackToHome;
   final ValueChanged<IssueModel>? onIssueCreated;
   final ValueChanged<String>? onOpenIssue;
+  final VoidCallback? onNotificationsTap;
+  final int unreadNotificationsCount;
 
   const CreateIssueScreen({
     super.key,
@@ -23,6 +25,8 @@ class CreateIssueScreen extends StatefulWidget {
     this.onBackToHome,
     this.onIssueCreated,
     this.onOpenIssue,
+    this.onNotificationsTap,
+    this.unreadNotificationsCount = 0,
   });
 
   @override
@@ -178,12 +182,19 @@ class _CreateIssueScreenState extends State<CreateIssueScreen> {
     }
   }
 
+  void _openNotifications() {
+    if (widget.onNotificationsTap != null) {
+      widget.onNotificationsTap!();
+    } else {
+      Navigator.of(context).pushNamed(AppRoutes.notifications);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor:
           widget.isEmbedded ? Colors.transparent : AppColors.backgroundGray,
-      appBar: widget.isEmbedded ? null : const AppHeaderBar(),
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -192,49 +203,80 @@ class _CreateIssueScreenState extends State<CreateIssueScreen> {
             listenable: _issueViewModel,
             builder: (context, _) => SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 440),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.cardBackground,
-                      borderRadius: BorderRadius.circular(28),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.10),
-                          blurRadius: 28,
-                          offset: const Offset(0, 10),
-                        ),
-                      ],
-                    ),
-                    padding: const EdgeInsets.fromLTRB(22, 18, 22, 24),
-                    child: CreateIssueForm(
-                      formKey: _formKey,
-                      titleController: _titleController,
-                      descriptionController: _descriptionController,
-                      photoDataUri: _photoDataUri,
-                      campuses: _issueViewModel.campuses,
-                      sectors: _issueViewModel.sectors,
-                      selectedCampusId: _issueViewModel.selectedCampusId,
-                      selectedSector: _selectedSector,
-                      isLoadingCatalog: _issueViewModel.isLoadingCatalog,
-                      isSubmitting: _issueViewModel.isSubmitting,
-                      onBack: _handleBack,
-                      onPickCamera: () => _handlePickPhoto(fromCamera: true),
-                      onPickGallery: () => _handlePickPhoto(fromCamera: false),
-                      onRemovePhoto: () => setState(() => _photoDataUri = null),
-                      onCampusSelected: _handleCampusSelected,
-                      onSectorSelected: (sector) =>
-                          setState(() => _selectedSector = sector),
-                      onRetryCatalog: () => _issueViewModel
-                          .loadCampusesAndSectors(
-                        preferredCampusId: _authViewModel.currentUser?.campusId,
-                      ),
-                      onSubmit: _handleSubmit,
+              padding: const EdgeInsets.only(bottom: 100),
+              child: Column(
+                children: [
+                  AppHeroHeader(
+                    key: const Key('create_issue_hero_header'),
+                    trailing: AppHeroNotificationButton(
+                      unreadCount: widget.unreadNotificationsCount,
+                      onTap: _openNotifications,
                     ),
                   ),
-                ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 440),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            AppPageTitleRow(
+                              title: 'Criar ocorrência',
+                              onBack: _handleBack,
+                            ),
+                            const SizedBox(height: 12),
+                            Container(
+                              decoration: BoxDecoration(
+                                color: AppColors.cardBackground,
+                                borderRadius: BorderRadius.circular(28),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color:
+                                        Colors.black.withValues(alpha: 0.10),
+                                    blurRadius: 28,
+                                    offset: const Offset(0, 10),
+                                  ),
+                                ],
+                              ),
+                              padding:
+                                  const EdgeInsets.fromLTRB(22, 20, 22, 24),
+                              child: CreateIssueForm(
+                                formKey: _formKey,
+                                titleController: _titleController,
+                                descriptionController: _descriptionController,
+                                photoDataUri: _photoDataUri,
+                                campuses: _issueViewModel.campuses,
+                                sectors: _issueViewModel.sectors,
+                                selectedCampusId:
+                                    _issueViewModel.selectedCampusId,
+                                selectedSector: _selectedSector,
+                                isLoadingCatalog:
+                                    _issueViewModel.isLoadingCatalog,
+                                isSubmitting: _issueViewModel.isSubmitting,
+                                onPickCamera: () =>
+                                    _handlePickPhoto(fromCamera: true),
+                                onPickGallery: () =>
+                                    _handlePickPhoto(fromCamera: false),
+                                onRemovePhoto: () =>
+                                    setState(() => _photoDataUri = null),
+                                onCampusSelected: _handleCampusSelected,
+                                onSectorSelected: (sector) =>
+                                    setState(() => _selectedSector = sector),
+                                onRetryCatalog: () =>
+                                    _issueViewModel.loadCampusesAndSectors(
+                                  preferredCampusId:
+                                      _authViewModel.currentUser?.campusId,
+                                ),
+                                onSubmit: _handleSubmit,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

@@ -146,6 +146,13 @@ void main() {
       expect(find.byKey(const Key('feed_notifications_button')), findsOneWidget);
       expect(find.byIcon(Icons.account_circle_outlined), findsNothing);
       expect(find.text('Ocorrências Recentes'), findsOneWidget);
+      expect(find.text('Datashow quebrado'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('feed_filter_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Filtros'), findsOneWidget);
+      expect(find.text('Em andamento'), findsNothing);
       expect(find.text('Todos (${repo.totalCount})'), findsOneWidget);
       final selectedChipText = tester.widget<Text>(
         find.text('Todos (${repo.totalCount})'),
@@ -156,19 +163,12 @@ void main() {
       );
       expect(
         unselectedChipText.style?.color,
-        equals(AppColors.textYellowLink),
+        equals(AppColors.textDark),
       );
-      expect(find.text('Datashow quebrado'), findsOneWidget);
-
-      await tester.tap(find.byKey(const Key('feed_filter_button')));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Filtros'), findsOneWidget);
-      expect(find.text('Em andamento'), findsNothing);
       expect(find.byKey(const Key('feed_sector_dropdown')), findsOneWidget);
       expect(find.byKey(const Key('feed_sort_dropdown')), findsOneWidget);
 
-      await tester.tap(find.text('Resolvido').first);
+      await tester.tap(find.text('Resolvidos (${viewModel.resolvedCount})'));
       await tester.pumpAndSettle();
 
       expect(viewModel.statusFilter, equals(FeedStatusFilter.resolved));

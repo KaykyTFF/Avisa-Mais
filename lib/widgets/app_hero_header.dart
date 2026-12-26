@@ -5,9 +5,8 @@ import '../core/theme/app_colors.dart';
 import '../core/theme/app_spacing.dart';
 import 'app_logo.dart';
 
-/// Cabeçalho amarelo arredondado compartilhado entre as abas principais
-/// (Início, Histórico e Notificações), com suporte a conteúdo interno e
-/// widget flutuante sobreposto à borda inferior.
+/// Cabeçalho amarelo arredondado compartilhado entre as telas do aplicativo,
+/// com suporte a conteúdo interno e widget flutuante sobreposto à borda inferior.
 class AppHeroHeader extends StatelessWidget {
   final Widget? trailing;
   final Widget? body;
@@ -142,6 +141,58 @@ class AppHeroNotificationButton extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Linha de título padrão exibida logo abaixo do [AppHeroHeader], sobre o fundo
+/// claro da página, com botão voltar e texto em cor escura (`AppColors.textDark`).
+class AppPageTitleRow extends StatelessWidget {
+  final String title;
+  final VoidCallback onBack;
+  final Widget? trailing;
+
+  const AppPageTitleRow({
+    super.key,
+    required this.title,
+    required this.onBack,
+    this.trailing,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        IconButton(
+          tooltip: 'Voltar',
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: AppColors.textDark,
+            size: 20,
+          ),
+          splashRadius: 20,
+          onPressed: onBack,
+        ),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Text(
+            title,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 21,
+              fontWeight: FontWeight.w900,
+              color: AppColors.textDark,
+              letterSpacing: -0.3,
+            ),
+          ),
+        ),
+        if (trailing != null) ...[
+          const SizedBox(width: 8),
+          trailing!,
+        ],
+      ],
     );
   }
 }

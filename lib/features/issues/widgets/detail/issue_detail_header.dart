@@ -6,17 +6,13 @@ import '../issue_image_view.dart';
 
 export 'issue_detail_info_card.dart';
 
-class IssueDetailTopBar extends StatelessWidget {
-  final VoidCallback onBack;
-  final bool canManage;
+class IssueDetailOptionsMenu extends StatelessWidget {
   final bool isBusy;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
 
-  const IssueDetailTopBar({
+  const IssueDetailOptionsMenu({
     super.key,
-    required this.onBack,
-    this.canManage = false,
     this.isBusy = false,
     this.onEdit,
     this.onDelete,
@@ -24,86 +20,120 @@ class IssueDetailTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        IconButton(
-          tooltip: 'Voltar',
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: AppColors.textDark,
-            size: 24,
+    return PopupMenuButton<String>(
+      tooltip: 'Opções da ocorrência',
+      enabled: !isBusy,
+      icon: const Icon(
+        Icons.more_vert_rounded,
+        color: AppColors.textDark,
+        size: 22,
+      ),
+      onSelected: (value) {
+        if (value == 'edit') onEdit?.call();
+        if (value == 'delete') onDelete?.call();
+      },
+      itemBuilder: (_) => const [
+        PopupMenuItem<String>(
+          value: 'edit',
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.edit_outlined, size: 18),
+              SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  'Editar ocorrência',
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
           ),
-          splashRadius: 22,
-          onPressed: onBack,
         ),
-        const Expanded(
-          child: Text(
-            'Ocorrência',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w900,
-              color: AppColors.textDark,
-              letterSpacing: -0.3,
-            ),
+        PopupMenuItem<String>(
+          value: 'delete',
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.delete_outline_rounded,
+                size: 18,
+                color: Colors.redAccent,
+              ),
+              SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  'Excluir ocorrência',
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: Colors.redAccent),
+                ),
+              ),
+            ],
           ),
         ),
-        if (canManage)
-          PopupMenuButton<String>(
-            tooltip: 'Opções da ocorrência',
-            enabled: !isBusy,
-            icon: const Icon(
-              Icons.more_vert_rounded,
-              color: AppColors.textDark,
-              size: 24,
-            ),
-            onSelected: (value) {
-              if (value == 'edit') onEdit?.call();
-              if (value == 'delete') onDelete?.call();
-            },
-            itemBuilder: (_) => const [
-              PopupMenuItem<String>(
-                value: 'edit',
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.edit_outlined, size: 18),
-                    SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        'Editar ocorrência',
-                        overflow: TextOverflow.ellipsis,
-                      ),
+      ],
+    );
+  }
+}
+
+class IssueDetailContentCard extends StatelessWidget {
+  final Widget? titleRow;
+  final bool isLoading;
+  final List<Widget> children;
+
+  const IssueDetailContentCard({
+    super.key,
+    this.titleRow,
+    required this.isLoading,
+    required this.children,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (titleRow != null) ...[
+                titleRow!,
+                const SizedBox(height: 10),
+              ],
+              Container(
+                decoration: BoxDecoration(
+                  color: AppColors.cardBackground,
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(color: AppColors.borderLight),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.05),
+                      blurRadius: 18,
+                      offset: const Offset(0, 6),
                     ),
                   ],
                 ),
-              ),
-              PopupMenuItem<String>(
-                value: 'delete',
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+                padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(
-                      Icons.delete_outline_rounded,
-                      size: 18,
-                      color: Colors.redAccent,
-                    ),
-                    SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        'Excluir ocorrência',
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: Colors.redAccent),
+                    if (isLoading)
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 12),
+                        child: LinearProgressIndicator(
+                          color: AppColors.primaryYellow,
+                          minHeight: 2.5,
+                        ),
                       ),
-                    ),
+                    ...children,
                   ],
                 ),
               ),
             ],
-          )
-        else
-          const SizedBox(width: 48),
-      ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -18,7 +18,6 @@ class CreateIssueForm extends StatelessWidget {
   final SectorModel? selectedSector;
   final bool isLoadingCatalog;
   final bool isSubmitting;
-  final VoidCallback onBack;
   final VoidCallback onPickCamera;
   final VoidCallback onPickGallery;
   final VoidCallback onRemovePhoto;
@@ -39,7 +38,6 @@ class CreateIssueForm extends StatelessWidget {
     required this.selectedSector,
     required this.isLoadingCatalog,
     required this.isSubmitting,
-    required this.onBack,
     required this.onPickCamera,
     required this.onPickGallery,
     required this.onRemovePhoto,
@@ -56,34 +54,6 @@ class CreateIssueForm extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              IconButton(
-                tooltip: 'Voltar',
-                icon: const Icon(
-                  Icons.arrow_back_ios_new_rounded,
-                  color: AppColors.textDark,
-                  size: 22,
-                ),
-                splashRadius: 20,
-                onPressed: onBack,
-              ),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Text(
-                  'Criar ocorrência',
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.textDark,
-                    letterSpacing: -0.3,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
           IssuePhotoPicker(
             imageUrl: photoDataUri,
             onPickCamera: onPickCamera,

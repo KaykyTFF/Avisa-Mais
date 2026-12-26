@@ -130,6 +130,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(IssueDetailScreen), findsOneWidget);
+        expect(find.byKey(const Key('issue_detail_hero_header')), findsOneWidget);
         expect(deps.notificationsViewModel.unreadCount, equals(1));
 
         // Return Home, reopen Notifications via top bell, and mark all read
@@ -143,13 +144,27 @@ void main() {
         await tester.pumpAndSettle();
         expect(deps.notificationsViewModel.unreadCount, equals(0));
 
-        // Open Settings directly from bottom nav bar
+        // Open Settings directly from bottom nav bar and verify hero header
         await tester.tap(
           find.descendant(of: navBarFinder, matching: find.byTooltip('Configurações')),
         );
         await tester.pumpAndSettle();
 
         expect(find.byType(SettingsScreen), findsOneWidget);
+        expect(find.byKey(const Key('settings_hero_header')), findsOneWidget);
+
+        // Open Profile and Create tabs and verify hero header on all screens
+        await tester.tap(
+          find.descendant(of: navBarFinder, matching: find.byTooltip('Perfil')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('profile_hero_header')), findsOneWidget);
+
+        await tester.tap(
+          find.descendant(of: navBarFinder, matching: find.byIcon(Icons.add_rounded)),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('create_issue_hero_header')), findsOneWidget);
       },
     );
   });

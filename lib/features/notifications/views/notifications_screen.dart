@@ -111,16 +111,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     AppHeroHeader(
                       key: const Key('notifications_hero_header'),
                       trailing: AppHeroNotificationButton(unreadCount: unreadCount),
-                      body: _buildHeaderTitle(unreadCount, isLoggedIn),
                     ),
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
                       child: Center(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 520),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
+                              _buildPageTitle(unreadCount, isLoggedIn),
+                              const SizedBox(height: 14),
                               if (isLoggedIn) ...[
                                 _buildFilterRow(),
                                 const SizedBox(height: 16),
@@ -168,50 +169,30 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     );
   }
 
-  Widget _buildHeaderTitle(int unreadCount, bool isLoggedIn) {
-    return Row(
-      children: [
-        IconButton(
-          tooltip: 'Voltar',
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: Colors.white,
-            size: 20,
-          ),
-          splashRadius: 20,
-          onPressed: _handleBack,
-        ),
-        const SizedBox(width: 4),
-        const Expanded(
-          child: Text(
-            'Notificações',
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w900,
-              color: Colors.white,
-              letterSpacing: -0.3,
-            ),
-          ),
-        ),
-        if (isLoggedIn && unreadCount > 0)
-          TextButton(
-            onPressed: _notificationsViewModel.isMarkingAll ? null : _handleMarkAllRead,
-            style: TextButton.styleFrom(
-              backgroundColor: Colors.white.withValues(alpha: 0.22),
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+  Widget _buildPageTitle(int unreadCount, bool isLoggedIn) {
+    return AppPageTitleRow(
+      title: 'Notificações',
+      onBack: _handleBack,
+      trailing: isLoggedIn && unreadCount > 0
+          ? TextButton(
+              onPressed: _notificationsViewModel.isMarkingAll
+                  ? null
+                  : _handleMarkAllRead,
+              style: TextButton.styleFrom(
+                backgroundColor: AppColors.primaryYellowSoft,
+                foregroundColor: AppColors.textWarmBrown,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
               ),
-            ),
-            child: const Text(
-              'Marcar todas',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5),
-            ),
-          ),
-      ],
+              child: const Text(
+                'Marcar todas',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5),
+              ),
+            )
+          : null,
     );
   }
 

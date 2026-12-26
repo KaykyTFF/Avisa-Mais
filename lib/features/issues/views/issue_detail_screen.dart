@@ -9,7 +9,7 @@ import '../../../data/models/comment_model.dart';
 import '../../../data/models/issue_model.dart';
 import '../../../routes/app_routes.dart';
 import '../../../widgets/app_bottom_nav_bar.dart';
-import '../../../widgets/app_header_bar.dart';
+import '../../../widgets/app_hero_header.dart';
 import '../widgets/detail/change_status_dialog.dart';
 import '../widgets/detail/edit_issue_dialog.dart';
 import '../widgets/detail/issue_comments_section.dart';
@@ -21,12 +21,16 @@ class IssueDetailScreen extends StatefulWidget {
   final String issueId;
   final bool isEmbedded;
   final VoidCallback? onBack;
+  final VoidCallback? onNotificationsTap;
+  final int unreadNotificationsCount;
 
   const IssueDetailScreen({
     super.key,
     required this.issueId,
     this.isEmbedded = false,
     this.onBack,
+    this.onNotificationsTap,
+    this.unreadNotificationsCount = 0,
   });
 
   @override
@@ -148,6 +152,14 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
     }
   }
 
+  void _openNotifications() {
+    if (widget.onNotificationsTap != null) {
+      widget.onNotificationsTap!();
+    } else {
+      Navigator.of(context).pushNamed(AppRoutes.notifications);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final listenable = Listenable.merge([
@@ -159,7 +171,6 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
     return Scaffold(
       backgroundColor:
           widget.isEmbedded ? Colors.transparent : AppColors.backgroundLight,
-      appBar: widget.isEmbedded ? null : const AppHeaderBar(),
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -179,6 +190,11 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
               final comments = _chatViewModel.commentsFor(widget.issueId);
               final statusHistory = _issueViewModel.getStatusHistory(widget.issueId);
               final currentUser = _authViewModel.currentUser;
+              final canManage = canUserManageIssue(
+                issue,
+                isLoggedIn: _authViewModel.isLoggedIn,
+                user: currentUser,
+              );
               final canChangeStatus = canUserChangeIssueStatus(
                 isLoggedIn: _authViewModel.isLoggedIn,
                 user: currentUser,
@@ -192,100 +208,79 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                   physics: const AlwaysScrollableScrollPhysics(
                     parent: BouncingScrollPhysics(),
                   ),
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 460),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: AppColors.cardBackground,
-                          borderRadius: BorderRadius.circular(28),
-                          border: Border.all(color: AppColors.borderLight),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.05),
-                              blurRadius: 18,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
-                        ),
-                        padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            IssueDetailTopBar(
-                              canManage: canUserManageIssue(
-                                issue,
-                                isLoggedIn: _authViewModel.isLoggedIn,
-                                user: currentUser,
-                              ),
-                              isBusy: _issueViewModel.isSubmitting ||
-                                  _issueViewModel.isDeleting,
-                              onEdit: () => openEditIssueDialog(
-                                context,
-                                issue: issue,
-                                viewModel: _issueViewModel,
-                              ),
-                              onDelete: () => _confirmDeleteIssue(issue),
-                              onBack: _navigateBack,
-                            ),
-                            if (_issueViewModel.isLoadingDetail)
-                              const Padding(
-                                padding: EdgeInsets.only(top: 8),
-                                child: LinearProgressIndicator(
-                                  color: AppColors.primaryYellow,
-                                  minHeight: 2.5,
-                                ),
-                              ),
-                            const SizedBox(height: 14),
-                            IssueDetailPhoto(issue: issue),
-                            const SizedBox(height: 18),
-                            IssueDetailInfoCard(issue: issue),
-                            const SizedBox(height: 14),
-                            IssueDetailVoteBar(
-                              issue: issue,
-                              commentsCount: comments.length,
-                              isVoting: _issueViewModel.isVoting(issue.id),
-                              onUpvote: () =>
-                                  _handleVote(issue.id, isUpvote: true),
-                              onDownvote: () =>
-                                  _handleVote(issue.id, isUpvote: false),
-                            ),
-                            if (statusHistory.isNotEmpty || canChangeStatus) ...[
-                              const SizedBox(height: 18),
-                              IssueStatusTimeline(
-                                entries: statusHistory,
-                                canChangeStatus: canChangeStatus,
-                                onChangeStatus: () => openChangeIssueStatusDialog(
-                                  context,
-                                  issue: issue,
-                                  viewModel: _statusViewModel,
-                                ),
-                              ),
-                            ],
-                            const SizedBox(height: 24),
-                            IssueCommentsSection(
-                              comments: comments,
-                              commentController: _commentController,
-                              onSendComment: _sendComment,
-                              onRefresh: () =>
-                                  _chatViewModel.loadComments(widget.issueId),
-                              onDeleteComment: _confirmDeleteComment,
-                              currentUserId: currentUser?.id,
-                              currentUserRole: currentUser?.role,
-                              isLoggedIn: _authViewModel.isLoggedIn,
-                              isLoading: _chatViewModel.isLoading,
-                              isSending: _chatViewModel.isSending,
-                              deletingCommentId:
-                                  _chatViewModel.deletingCommentId,
-                              errorMessage: _chatViewModel.state.hasError
-                                  ? _chatViewModel.errorMessage
-                                  : null,
-                            ),
-                          ],
+                  padding: const EdgeInsets.only(bottom: 110),
+                  child: Column(
+                    children: [
+                      AppHeroHeader(
+                        key: const Key('issue_detail_hero_header'),
+                        trailing: AppHeroNotificationButton(
+                          unreadCount: widget.unreadNotificationsCount,
+                          onTap: _openNotifications,
                         ),
                       ),
-                    ),
+                      IssueDetailContentCard(
+                        titleRow: AppPageTitleRow(
+                          title: 'Ocorrência',
+                          onBack: _navigateBack,
+                          trailing: canManage
+                              ? IssueDetailOptionsMenu(
+                                  isBusy: _issueViewModel.isSubmitting ||
+                                      _issueViewModel.isDeleting,
+                                  onEdit: () => openEditIssueDialog(
+                                    context,
+                                    issue: issue,
+                                    viewModel: _issueViewModel,
+                                  ),
+                                  onDelete: () => _confirmDeleteIssue(issue),
+                                )
+                              : null,
+                        ),
+                        isLoading: _issueViewModel.isLoadingDetail,
+                        children: [
+                          IssueDetailPhoto(issue: issue),
+                          const SizedBox(height: 18),
+                          IssueDetailInfoCard(issue: issue),
+                          const SizedBox(height: 14),
+                          IssueDetailVoteBar(
+                            issue: issue,
+                            commentsCount: comments.length,
+                            isVoting: _issueViewModel.isVoting(issue.id),
+                            onUpvote: () => _handleVote(issue.id, isUpvote: true),
+                            onDownvote: () => _handleVote(issue.id, isUpvote: false),
+                          ),
+                          if (statusHistory.isNotEmpty || canChangeStatus) ...[
+                            const SizedBox(height: 18),
+                            IssueStatusTimeline(
+                              entries: statusHistory,
+                              canChangeStatus: canChangeStatus,
+                              onChangeStatus: () => openChangeIssueStatusDialog(
+                                context,
+                                issue: issue,
+                                viewModel: _statusViewModel,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 24),
+                          IssueCommentsSection(
+                            comments: comments,
+                            commentController: _commentController,
+                            onSendComment: _sendComment,
+                            onRefresh: () =>
+                                _chatViewModel.loadComments(widget.issueId),
+                            onDeleteComment: _confirmDeleteComment,
+                            currentUserId: currentUser?.id,
+                            currentUserRole: currentUser?.role,
+                            isLoggedIn: _authViewModel.isLoggedIn,
+                            isLoading: _chatViewModel.isLoading,
+                            isSending: _chatViewModel.isSending,
+                            deletingCommentId: _chatViewModel.deletingCommentId,
+                            errorMessage: _chatViewModel.state.hasError
+                                ? _chatViewModel.errorMessage
+                                : null,
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
               );

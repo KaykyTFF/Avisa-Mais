@@ -36,10 +36,6 @@ class FeedSearchBar extends StatelessWidget {
             offset: const Offset(0, 6),
           ),
         ],
-        border: Border.all(
-          color: isFilterOpen ? AppColors.primaryYellow : AppColors.borderLight,
-          width: isFilterOpen ? 1.4 : 1,
-        ),
       ),
       child: Row(
         children: [

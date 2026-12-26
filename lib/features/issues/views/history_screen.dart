@@ -126,20 +126,22 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           unreadCount: widget.unreadNotificationsCount,
                           onTap: _openNotifications,
                         ),
-                        body: _buildHeaderTitle(items.length),
-                        floatingBottom: HistorySearchSortBar(
-                          controller: _searchController,
-                          currentSort: _historyViewModel.sort,
-                          onSortChanged: _historyViewModel.setSort,
-                        ),
                       ),
                     ),
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+                        padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            _buildPageTitle(items.length),
+                            const SizedBox(height: 14),
+                            HistorySearchSortBar(
+                              controller: _searchController,
+                              currentSort: _historyViewModel.sort,
+                              onSortChanged: _historyViewModel.setSort,
+                            ),
+                            const SizedBox(height: 16),
                             HistoryMetricsRow(
                               total: metrics.total,
                               resolved: metrics.resolved,
@@ -185,57 +187,31 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
-  Widget _buildHeaderTitle(int visibleCount) {
-    return Row(
-      children: [
-        IconButton(
-          tooltip: 'Voltar',
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: Colors.white,
-            size: 20,
-          ),
-          splashRadius: 20,
-          onPressed: () {
-            if (widget.isEmbedded && widget.onBackToHome != null) {
-              widget.onBackToHome!();
-            } else {
-              Navigator.of(context).pop();
-            }
-          },
+  Widget _buildPageTitle(int visibleCount) {
+    return AppPageTitleRow(
+      title: 'Histórico de Demandas',
+      onBack: () {
+        if (widget.isEmbedded && widget.onBackToHome != null) {
+          widget.onBackToHome!();
+        } else {
+          Navigator.of(context).pop();
+        }
+      },
+      trailing: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        decoration: BoxDecoration(
+          color: AppColors.primaryYellowSoft,
+          borderRadius: BorderRadius.circular(12),
         ),
-        const SizedBox(width: 4),
-        const Expanded(
-          child: Text(
-            'Histórico de Demandas',
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 21,
-              fontWeight: FontWeight.w900,
-              color: Colors.white,
-              letterSpacing: -0.3,
-            ),
+        child: Text(
+          '$visibleCount',
+          style: const TextStyle(
+            color: AppColors.textWarmBrown,
+            fontSize: 12,
+            fontWeight: FontWeight.w900,
           ),
         ),
-        const SizedBox(width: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.24),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Text(
-            '$visibleCount',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 12,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 

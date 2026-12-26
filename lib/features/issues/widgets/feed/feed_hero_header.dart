@@ -85,6 +85,7 @@ class _FeedHeroHeaderDelegate extends SliverPersistentHeaderDelegate {
 
   static const double _searchOverlap = 26;
   static const double _topRowHeight = 46;
+  static const double _searchBarHeight = 48;
 
   @override
   double get minExtent => topPadding + 124;
@@ -101,7 +102,8 @@ class _FeedHeroHeaderDelegate extends SliverPersistentHeaderDelegate {
     final range = (maxExtent - minExtent).clamp(1.0, double.infinity);
     final progress = (shrinkOffset / range).clamp(0.0, 1.0);
     final greetingAlpha = (1.0 - (progress / 0.58)).clamp(0.0, 1.0);
-    final greetingTop = topPadding + 12 + _topRowHeight + 12 - (14.0 * progress);
+    final greetingAreaTop =
+        topPadding + 12 + _topRowHeight - (10.0 * progress);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -129,45 +131,53 @@ class _FeedHeroHeaderDelegate extends SliverPersistentHeaderDelegate {
               ),
             ),
           ),
-          // Saudação com fade direto na cor do texto (zero saveLayer/Opacity)
+          // Saudação centralizada verticalmente entre o topo e a barra de busca
           if (greetingAlpha > 0.02)
             Positioned(
-              top: greetingTop,
+              top: greetingAreaTop,
+              bottom: _searchBarHeight,
               left: 20,
               right: 20,
               child: IgnorePointer(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Olá, $userName!',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.textWarmBrown.withValues(
-                          alpha: greetingAlpha,
+                child: ClipRect(
+                  child: OverflowBox(
+                    alignment: Alignment.centerLeft,
+                    minHeight: 0,
+                    maxHeight: double.infinity,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Olá, $userName!',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 26,
+                            fontWeight: FontWeight.w900,
+                            color: AppColors.textWarmBrown.withValues(
+                              alpha: greetingAlpha,
+                            ),
+                            letterSpacing: -0.4,
+                            height: 1.15,
+                          ),
                         ),
-                        letterSpacing: -0.4,
-                        height: 1.15,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Bem-vindo de volta ao Avisa + IFPI',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: AppColors.textYellowLink.withValues(
-                          alpha: greetingAlpha,
+                        const SizedBox(height: 4),
+                        Text(
+                          'Bem-vindo de volta ao Avisa + IFPI',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppColors.textYellowLink.withValues(
+                              alpha: greetingAlpha,
+                            ),
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                        fontWeight: FontWeight.w600,
-                      ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),

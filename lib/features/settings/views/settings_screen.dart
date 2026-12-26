@@ -7,7 +7,7 @@ import '../../../core/errors/error_feedback.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../routes/app_routes.dart';
 import '../../../widgets/app_bottom_nav_bar.dart';
-import '../../../widgets/app_header_bar.dart';
+import '../../../widgets/app_hero_header.dart';
 import '../widgets/settings/change_password_dialog.dart';
 import '../widgets/settings/settings_components.dart';
 import '../widgets/settings/settings_dialogs.dart';
@@ -17,8 +17,16 @@ import '../widgets/settings/settings_preferences_section.dart';
 class SettingsScreen extends StatefulWidget {
   final bool isEmbedded;
   final VoidCallback? onBackToHome;
+  final VoidCallback? onNotificationsTap;
+  final int unreadNotificationsCount;
 
-  const SettingsScreen({super.key, this.isEmbedded = false, this.onBackToHome});
+  const SettingsScreen({
+    super.key,
+    this.isEmbedded = false,
+    this.onBackToHome,
+    this.onNotificationsTap,
+    this.unreadNotificationsCount = 0,
+  });
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -116,13 +124,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  void _handleBack() {
+    if (widget.isEmbedded && widget.onBackToHome != null) {
+      widget.onBackToHome!();
+    } else {
+      Navigator.of(context).pop();
+    }
+  }
+
+  void _openNotifications() {
+    if (widget.onNotificationsTap != null) {
+      widget.onNotificationsTap!();
+    } else {
+      Navigator.of(context).pushNamed(AppRoutes.notifications);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: widget.isEmbedded
           ? Colors.transparent
           : AppColors.backgroundLight,
-      appBar: widget.isEmbedded ? null : const AppHeaderBar(),
       body: Stack(
         children: [
           ListenableBuilder(
@@ -134,116 +157,107 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
               return SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 520),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            IconButton(
-                              tooltip: 'Voltar',
-                              icon: const Icon(
-                                Icons.arrow_back_ios_new_rounded,
-                                color: AppColors.textDark,
-                                size: 22,
-                              ),
-                              splashRadius: 20,
-                              onPressed: () {
-                                if (widget.isEmbedded &&
-                                    widget.onBackToHome != null) {
-                                  widget.onBackToHome!();
-                                } else {
-                                  Navigator.of(context).pop();
-                                }
-                              },
-                            ),
-                            const SizedBox(width: 8),
-                            const Text(
-                              'Configurações',
-                              style: TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w900,
-                                color: AppColors.textDark,
-                                letterSpacing: -0.3,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
-                        const SettingsSectionHeader(title: 'CONTA & CAMPUS'),
-                        const SizedBox(height: 10),
-                        SettingsGroupCard(
-                          children: [
-                            SettingsTileItem(
-                              icon: Icons.school_outlined,
-                              title: 'Campus Atual',
-                              subtitle: campus,
-                              onTap: () => _handleSelectCampus(campus),
-                            ),
-                            const Divider(height: 1, indent: 60),
-                            SettingsTileItem(
-                              icon: Icons.lock_reset_rounded,
-                              title: 'Alterar Senha de Acesso',
-                              subtitle: 'Atualizar suas credenciais acadêmicas',
-                              onTap: _handleChangePassword,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 22),
-                        SettingsPreferencesSection(
-                          notifyNewIssues: _notifyNewIssues,
-                          notifyStatusChange: _notifyStatusChange,
-                          notifyComments: _notifyComments,
-                          dataSaver: _dataSaver,
-                          soundAndVibration: _soundAndVibration,
-                          onNotifyNewIssuesChanged: (val) =>
-                              setState(() => _notifyNewIssues = val),
-                          onNotifyStatusChangeChanged: (val) =>
-                              setState(() => _notifyStatusChange = val),
-                          onNotifyCommentsChanged: (val) =>
-                              setState(() => _notifyComments = val),
-                          onDataSaverChanged: (val) =>
-                              setState(() => _dataSaver = val),
-                          onSoundAndVibrationChanged: (val) =>
-                              setState(() => _soundAndVibration = val),
-                        ),
-                        const SizedBox(height: 22),
-                        const SettingsInstitutionalSection(),
-                        const SizedBox(height: 28),
-                        OutlinedButton.icon(
-                          onPressed: _handleLogout,
-                          icon: const Icon(
-                            Icons.logout_rounded,
-                            color: Colors.redAccent,
-                          ),
-                          label: Text(
-                            _authViewModel.isLoggedIn
-                                ? 'Encerrar Sessão'
-                                : 'Voltar para tela de Login',
-                            style: const TextStyle(
-                              color: Colors.redAccent,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            side: const BorderSide(
-                              color: Color(0xFFFECACA),
-                              width: 1.5,
-                            ),
-                            backgroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(18),
-                            ),
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                          ),
-                        ),
-                      ],
+                padding: const EdgeInsets.only(bottom: 110),
+                child: Column(
+                  children: [
+                    AppHeroHeader(
+                      key: const Key('settings_hero_header'),
+                      trailing: AppHeroNotificationButton(
+                        unreadCount: widget.unreadNotificationsCount,
+                        onTap: _openNotifications,
+                      ),
                     ),
-                  ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 520),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              AppPageTitleRow(
+                                title: 'Configurações',
+                                onBack: _handleBack,
+                              ),
+                              const SizedBox(height: 14),
+                              const SettingsSectionHeader(
+                                title: 'CONTA & CAMPUS',
+                              ),
+                              const SizedBox(height: 10),
+                              SettingsGroupCard(
+                                children: [
+                                  SettingsTileItem(
+                                    icon: Icons.school_outlined,
+                                    title: 'Campus Atual',
+                                    subtitle: campus,
+                                    onTap: () => _handleSelectCampus(campus),
+                                  ),
+                                  const Divider(height: 1, indent: 60),
+                                  SettingsTileItem(
+                                    icon: Icons.lock_reset_rounded,
+                                    title: 'Alterar Senha de Acesso',
+                                    subtitle:
+                                        'Atualizar suas credenciais acadêmicas',
+                                    onTap: _handleChangePassword,
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 22),
+                              SettingsPreferencesSection(
+                                notifyNewIssues: _notifyNewIssues,
+                                notifyStatusChange: _notifyStatusChange,
+                                notifyComments: _notifyComments,
+                                dataSaver: _dataSaver,
+                                soundAndVibration: _soundAndVibration,
+                                onNotifyNewIssuesChanged: (val) =>
+                                    setState(() => _notifyNewIssues = val),
+                                onNotifyStatusChangeChanged: (val) =>
+                                    setState(() => _notifyStatusChange = val),
+                                onNotifyCommentsChanged: (val) =>
+                                    setState(() => _notifyComments = val),
+                                onDataSaverChanged: (val) =>
+                                    setState(() => _dataSaver = val),
+                                onSoundAndVibrationChanged: (val) =>
+                                    setState(() => _soundAndVibration = val),
+                              ),
+                              const SizedBox(height: 22),
+                              const SettingsInstitutionalSection(),
+                              const SizedBox(height: 28),
+                              OutlinedButton.icon(
+                                onPressed: _handleLogout,
+                                icon: const Icon(
+                                  Icons.logout_rounded,
+                                  color: Colors.redAccent,
+                                ),
+                                label: Text(
+                                  _authViewModel.isLoggedIn
+                                      ? 'Encerrar Sessão'
+                                      : 'Voltar para tela de Login',
+                                  style: const TextStyle(
+                                    color: Colors.redAccent,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  side: const BorderSide(
+                                    color: Color(0xFFFECACA),
+                                    width: 1.5,
+                                  ),
+                                  backgroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(18),
+                                  ),
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 14),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               );
             },

@@ -12,7 +12,6 @@ import '../features/notifications/views/notifications_screen.dart';
 import '../features/profile/views/profile_screen.dart';
 import '../features/settings/views/settings_screen.dart';
 import '../widgets/app_bottom_nav_bar.dart';
-import '../widgets/app_header_bar.dart';
 
 /// Shell principal de navegação por abas do aplicativo (compositor de features).
 class HomeScreen extends StatefulWidget {
@@ -99,10 +98,6 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final canPop = _selectedIssueId == null && _currentTab == AppNavTab.home;
-    final usesHeroHeader = _selectedIssueId == null &&
-        (_currentTab == AppNavTab.home ||
-            _currentTab == AppNavTab.history ||
-            _currentTab == AppNavTab.notifications);
 
     return PopScope(
       canPop: canPop,
@@ -116,7 +111,6 @@ class _HomeScreenState extends State<HomeScreen> {
       },
       child: Scaffold(
         backgroundColor: AppColors.backgroundLight,
-        appBar: usesHeroHeader ? null : const AppHeaderBar(),
         body: ListenableBuilder(
           listenable: Listenable.merge([
             _authViewModel,
@@ -126,6 +120,7 @@ class _HomeScreenState extends State<HomeScreen> {
             final activeName = _authViewModel.currentUser?.name.trim() ?? '';
             final resolvedUserName =
                 activeName.isNotEmpty ? activeName : widget.userName;
+            final unreadCount = _notificationsViewModel.unreadCount;
 
             return Stack(
               children: [
@@ -134,6 +129,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     issueId: _selectedIssueId!,
                     isEmbedded: true,
                     onBack: () => setState(() => _selectedIssueId = null),
+                    onNotificationsTap: () =>
+                        _selectTab(AppNavTab.notifications),
+                    unreadNotificationsCount: unreadCount,
                   )
                 else
                   IndexedStack(
@@ -143,8 +141,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         userName: resolvedUserName,
                         viewModel: _viewModel,
                         searchController: _searchController,
-                        unreadNotificationsCount:
-                            _notificationsViewModel.unreadCount,
+                        unreadNotificationsCount: unreadCount,
                         onOpenIssue: (id) =>
                             setState(() => _selectedIssueId = id),
                         onViewAll: () => _selectTab(AppNavTab.history),
@@ -159,8 +156,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         onOpenCreateIssue: () => _selectTab(AppNavTab.create),
                         onNotificationsTap: () =>
                             _selectTab(AppNavTab.notifications),
-                        unreadNotificationsCount:
-                            _notificationsViewModel.unreadCount,
+                        unreadNotificationsCount: unreadCount,
                       ),
                       CreateIssueScreen(
                         isEmbedded: true,
@@ -171,15 +167,24 @@ class _HomeScreenState extends State<HomeScreen> {
                         },
                         onOpenIssue: (id) =>
                             setState(() => _selectedIssueId = id),
+                        onNotificationsTap: () =>
+                            _selectTab(AppNavTab.notifications),
+                        unreadNotificationsCount: unreadCount,
                       ),
                       ProfileScreen(
                         initialName: resolvedUserName,
                         isEmbedded: true,
                         onBackToHome: () => _selectTab(AppNavTab.home),
+                        onNotificationsTap: () =>
+                            _selectTab(AppNavTab.notifications),
+                        unreadNotificationsCount: unreadCount,
                       ),
                       SettingsScreen(
                         isEmbedded: true,
                         onBackToHome: () => _selectTab(AppNavTab.home),
+                        onNotificationsTap: () =>
+                            _selectTab(AppNavTab.notifications),
+                        unreadNotificationsCount: unreadCount,
                       ),
                       NotificationsScreen(
                         isEmbedded: true,

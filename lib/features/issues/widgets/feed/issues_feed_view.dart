@@ -8,7 +8,6 @@ import '../issue_card.dart';
 import 'feed_active_filters_bar.dart';
 import 'feed_filter_dropdown.dart';
 import 'feed_hero_header.dart';
-import 'feed_quick_filters.dart';
 
 class IssuesFeedView extends StatefulWidget {
   final String userName;
@@ -103,9 +102,6 @@ class _IssuesFeedViewState extends State<IssuesFeedView> {
         final issues = viewModel.issues;
         final hasAnyFilterOrSearch =
             viewModel.hasActiveFilters || viewModel.searchQuery.trim().isNotEmpty;
-        final hasExtraCollapsedFilters = !_isFilterOpen &&
-            (viewModel.sectorFilter != null ||
-                viewModel.sortOrder != FeedSortOrder.recent);
 
         return RefreshIndicator(
           color: AppColors.primaryYellow,
@@ -135,6 +131,9 @@ class _IssuesFeedViewState extends State<IssuesFeedView> {
                       FeedFilterDropdown(
                         isExpanded: _isFilterOpen,
                         selectedStatus: viewModel.statusFilter,
+                        totalCount: viewModel.totalCount,
+                        pendingCount: viewModel.pendingCount,
+                        resolvedCount: viewModel.resolvedCount,
                         selectedSector: viewModel.sectorFilter,
                         selectedSort: viewModel.sortOrder,
                         availableSectors: viewModel.availableSectors,
@@ -144,28 +143,22 @@ class _IssuesFeedViewState extends State<IssuesFeedView> {
                         onSortChanged: viewModel.setSortOrder,
                         onClearFilters: viewModel.clearFilters,
                       ),
-                      if (hasExtraCollapsedFilters)
+                      if (!_isFilterOpen && viewModel.hasActiveFilters)
                         Padding(
                           padding: const EdgeInsets.only(top: AppSpacing.sm),
                           child: FeedActiveFiltersBar(
-                            selectedStatus: FeedStatusFilter.all,
+                            selectedStatus: viewModel.statusFilter,
                             selectedSector: viewModel.sectorFilter,
                             selectedSort: viewModel.sortOrder,
-                            onClearStatus: () {},
+                            onClearStatus: () =>
+                                viewModel.setStatusFilter(FeedStatusFilter.all),
                             onClearSector: () => viewModel.setSectorFilter(null),
                             onClearSort: () =>
                                 viewModel.setSortOrder(FeedSortOrder.recent),
                           ),
                         ),
-                      const SizedBox(height: 14),
-                      FeedQuickFilters(
-                        selectedStatus: viewModel.statusFilter,
-                        totalCount: viewModel.totalCount,
-                        pendingCount: viewModel.pendingCount,
-                        resolvedCount: viewModel.resolvedCount,
-                        onStatusChanged: viewModel.setStatusFilter,
-                        onViewAll: widget.onViewAll,
-                      ),
+                      const SizedBox(height: 12),
+                      _buildSectionHeader(),
                     ],
                   ),
                 ),
@@ -209,6 +202,44 @@ class _IssuesFeedViewState extends State<IssuesFeedView> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildSectionHeader() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        const Expanded(
+          child: Text(
+            'Ocorrências Recentes',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w900,
+              color: AppColors.textDark,
+              letterSpacing: -0.3,
+            ),
+          ),
+        ),
+        if (widget.onViewAll != null)
+          TextButton(
+            onPressed: widget.onViewAll,
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.textMuted,
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xs,
+                vertical: AppSpacing.xxs,
+              ),
+            ),
+            child: const Text(
+              'Ver todas',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
+          ),
+      ],
     );
   }
 
