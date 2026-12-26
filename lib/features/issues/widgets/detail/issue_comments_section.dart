@@ -7,8 +7,13 @@ import 'issue_chat_bubble.dart';
 class IssueCommentsSection extends StatelessWidget {
   final List<CommentModel> comments;
   final TextEditingController commentController;
+  final FocusNode? commentFocusNode;
   final VoidCallback onSendComment;
   final VoidCallback? onRefresh;
+  final ValueChanged<CommentModel>? onReplyComment;
+  final VoidCallback? onCancelReply;
+  final CommentModel? replyingTo;
+  final String? issueAuthorName;
   final ValueChanged<CommentModel>? onDeleteComment;
   final String? currentUserId;
   final String? currentUserRole;
@@ -22,8 +27,13 @@ class IssueCommentsSection extends StatelessWidget {
     super.key,
     required this.comments,
     required this.commentController,
+    this.commentFocusNode,
     required this.onSendComment,
     this.onRefresh,
+    this.onReplyComment,
+    this.onCancelReply,
+    this.replyingTo,
+    this.issueAuthorName,
     this.onDeleteComment,
     this.currentUserId,
     this.currentUserRole,
@@ -49,7 +59,7 @@ class IssueCommentsSection extends StatelessWidget {
         _buildHeader(),
         const SizedBox(height: 12),
         _buildComposer(),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         if (isLoading && comments.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
@@ -62,32 +72,28 @@ class IssueCommentsSection extends StatelessWidget {
         else if (comments.isEmpty)
           _buildEmptyBox()
         else
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceSubtle,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.borderLight),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var i = 0; i < comments.length; i++) ...[
-                  if (i > 0)
-                    const Divider(height: 1, color: AppColors.borderLight),
-                  IssueChatBubble(
-                    comment: comments[i],
-                    isMine: currentUserId != null &&
-                        comments[i].authorId == currentUserId,
-                    canDelete: _canDelete(comments[i]),
-                    isDeleting: deletingCommentId == comments[i].id,
-                    onDelete: onDeleteComment != null
-                        ? () => onDeleteComment!(comments[i])
-                        : null,
-                  ),
-                ],
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < comments.length; i++) ...[
+                if (i > 0)
+                  const Divider(height: 1, color: AppColors.borderLight),
+                IssueChatBubble(
+                  comment: comments[i],
+                  isMine: currentUserId != null &&
+                      comments[i].authorId == currentUserId,
+                  canDelete: _canDelete(comments[i]),
+                  isDeleting: deletingCommentId == comments[i].id,
+                  defaultReplyTo: issueAuthorName,
+                  onReply: onReplyComment != null
+                      ? () => onReplyComment!(comments[i])
+                      : null,
+                  onDelete: onDeleteComment != null
+                      ? () => onDeleteComment!(comments[i])
+                      : null,
+                ),
               ],
-            ),
+            ],
           ),
       ],
     );
@@ -100,19 +106,10 @@ class IssueCommentsSection extends StatelessWidget {
 
     return Row(
       children: [
-        Container(
-          width: 30,
-          height: 30,
-          decoration: BoxDecoration(
-            color: AppColors.primaryYellowSoft,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          alignment: Alignment.center,
-          child: const Icon(
-            Icons.mode_comment_outlined,
-            color: AppColors.textWarmBrown,
-            size: 16,
-          ),
+        const Icon(
+          Icons.mode_comment_outlined,
+          color: AppColors.textYellowLink,
+          size: 19,
         ),
         const SizedBox(width: 8),
         const Expanded(
@@ -213,6 +210,7 @@ class IssueCommentsSection extends StatelessWidget {
   }
 
   Widget _buildComposer() {
+    final target = replyingTo;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -223,6 +221,11 @@ class IssueCommentsSection extends StatelessWidget {
               'Faça login para comentar nesta ocorrência.',
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey.shade600),
             ),
+          ),
+        if (target != null)
+          IssueCommentReplyBanner(
+            targetName: target.userName,
+            onCancel: onCancelReply,
           ),
         Container(
           decoration: BoxDecoration(
@@ -236,16 +239,19 @@ class IssueCommentsSection extends StatelessWidget {
               Expanded(
                 child: TextField(
                   controller: commentController,
+                  focusNode: commentFocusNode,
                   enabled: !isSending,
                   textCapitalization: TextCapitalization.sentences,
                   textInputAction: TextInputAction.send,
                   style: const TextStyle(fontSize: 13.5, color: AppColors.textDark),
-                  decoration: const InputDecoration(
-                    hintText: 'Escreva um comentário...',
-                    hintStyle: TextStyle(color: AppColors.textLight, fontSize: 13),
+                  decoration: InputDecoration(
+                    hintText: target != null
+                        ? 'Responder a ${target.userName}...'
+                        : 'Escreva um comentário...',
+                    hintStyle: const TextStyle(color: AppColors.textLight, fontSize: 13),
                     border: InputBorder.none,
                     isDense: true,
-                    contentPadding: EdgeInsets.symmetric(vertical: 9),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 9),
                   ),
                   onSubmitted: (_) {
                     if (!isSending) onSendComment();

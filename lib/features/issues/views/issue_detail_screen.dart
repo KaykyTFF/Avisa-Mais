@@ -41,7 +41,9 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
   final _chatViewModel = AppDependencies.instance.issueChatViewModel;
   final _authViewModel = AppDependencies.instance.authViewModel;
   final TextEditingController _commentController = TextEditingController();
+  final FocusNode _commentFocusNode = FocusNode();
   final ScrollController _scrollController = ScrollController();
+  CommentModel? _replyingTo;
 
   @override
   void initState() {
@@ -56,6 +58,7 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
   void didUpdateWidget(IssueDetailScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.issueId != widget.issueId) {
+      _replyingTo = null;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         _loadAll();
@@ -66,6 +69,7 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
   @override
   void dispose() {
     _commentController.dispose();
+    _commentFocusNode.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -108,11 +112,22 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
     if (error != null) ErrorFeedback.showSnackBar(context, error);
   }
 
+  void _startReply(CommentModel comment) {
+    setState(() => _replyingTo = comment);
+    _commentFocusNode.requestFocus();
+  }
+
   Future<void> _sendComment() async {
     final text = _commentController.text.trim();
     if (text.isEmpty) return;
 
-    final created = await _chatViewModel.sendComment(widget.issueId, text);
+    final payload = _replyingTo != null
+        ? CommentModel.formatReplyContent(
+            replyToName: _replyingTo!.userName,
+            body: text,
+          )
+        : text;
+    final created = await _chatViewModel.sendComment(widget.issueId, payload);
     if (!mounted) return;
 
     if (created == null) {
@@ -122,6 +137,7 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
     }
 
     _commentController.clear();
+    setState(() => _replyingTo = null);
     FocusScope.of(context).unfocus();
   }
 
@@ -250,6 +266,11 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                           IssueCommentsSection(
                             comments: comments,
                             commentController: _commentController,
+                            commentFocusNode: _commentFocusNode,
+                            replyingTo: _replyingTo,
+                            issueAuthorName: issue.authorName,
+                            onReplyComment: _startReply,
+                            onCancelReply: () => setState(() => _replyingTo = null),
                             onSendComment: _sendComment,
                             onRefresh: () =>
                                 _chatViewModel.loadComments(widget.issueId),

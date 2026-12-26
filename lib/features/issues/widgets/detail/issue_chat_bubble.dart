@@ -3,11 +3,68 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/comment_model.dart';
 
+/// Banner compacto exibido acima do campo de comentário ao responder alguém.
+class IssueCommentReplyBanner extends StatelessWidget {
+  final String targetName;
+  final VoidCallback? onCancel;
+
+  const IssueCommentReplyBanner({
+    super.key,
+    required this.targetName,
+    this.onCancel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6, left: 4),
+      child: Row(
+        children: [
+          const Icon(Icons.reply_rounded, size: 14, color: AppColors.textYellowLink),
+          const SizedBox(width: 5),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                text: 'Respondendo a ',
+                style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                children: [
+                  TextSpan(
+                    text: targetName,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textYellowLink,
+                    ),
+                  ),
+                ],
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          Tooltip(
+            message: 'Cancelar resposta',
+            child: InkWell(
+              onTap: onCancel,
+              borderRadius: BorderRadius.circular(12),
+              child: const Padding(
+                padding: EdgeInsets.all(3),
+                child: Icon(Icons.close_rounded, size: 15, color: AppColors.textMuted),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class IssueChatBubble extends StatelessWidget {
   final CommentModel comment;
   final bool isMine;
   final bool canDelete;
   final bool isDeleting;
+  final String? defaultReplyTo;
+  final VoidCallback? onReply;
   final VoidCallback? onDelete;
 
   const IssueChatBubble({
@@ -16,6 +73,8 @@ class IssueChatBubble extends StatelessWidget {
     required this.isMine,
     required this.canDelete,
     required this.isDeleting,
+    this.defaultReplyTo,
+    this.onReply,
     this.onDelete,
   });
 
@@ -39,14 +98,20 @@ class IssueChatBubble extends StatelessWidget {
         : 'U';
     final displayName =
         isMine ? '${comment.userName} (Você)' : comment.userName;
+    final replyTarget = comment.replyToName ??
+        (defaultReplyTo != null &&
+                defaultReplyTo!.trim().isNotEmpty &&
+                defaultReplyTo!.trim() != comment.userName.trim()
+            ? defaultReplyTo!.trim()
+            : null);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           CircleAvatar(
-            radius: 16,
+            radius: 17,
             backgroundColor: isMine
                 ? AppColors.primaryYellowSoft
                 : AppColors.inputBackground,
@@ -54,7 +119,7 @@ class IssueChatBubble extends StatelessWidget {
               initial,
               style: TextStyle(
                 color: isMine ? AppColors.textWarmBrown : AppColors.textDark,
-                fontSize: 12.5,
+                fontSize: 13,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -65,86 +130,136 @@ class IssueChatBubble extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            displayName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textDark,
-                            ),
-                          ),
-                          if (comment.userRole.trim().isNotEmpty)
-                            Text(
-                              comment.userRole,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                                color: AppColors.textMuted,
-                              ),
-                            ),
-                        ],
+                    Flexible(
+                      child: Text(
+                        displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textDark,
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 5),
                     Text(
-                      formatTimestamp(comment.createdAt),
+                      '· ${formatTimestamp(comment.createdAt)}',
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w500,
                         color: AppColors.textLight,
                       ),
                     ),
-                    if (canDelete && onDelete != null) ...[
-                      const SizedBox(width: 4),
-                      isDeleting
-                          ? const Padding(
-                              padding: EdgeInsets.all(2),
-                              child: SizedBox(
-                                width: 14,
-                                height: 14,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.redAccent,
-                                ),
-                              ),
-                            )
-                          : Tooltip(
-                              message: 'Excluir comentário',
-                              child: InkWell(
-                                onTap: onDelete,
-                                borderRadius: BorderRadius.circular(10),
-                                child: const Padding(
-                                  padding: EdgeInsets.all(2),
-                                  child: Icon(
-                                    Icons.delete_outline_rounded,
-                                    size: 16,
-                                    color: Colors.redAccent,
-                                  ),
-                                ),
-                              ),
-                            ),
-                    ],
                   ],
                 ),
-                const SizedBox(height: 6),
+                if (comment.userRole.trim().isNotEmpty)
+                  Text(
+                    comment.userRole,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                if (replyTarget != null) ...[
+                  const SizedBox(height: 4),
+                  Text.rich(
+                    TextSpan(
+                      text: 'Respondendo a ',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textMuted,
+                      ),
+                      children: [
+                        TextSpan(
+                          text: replyTarget,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textYellowLink,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 5),
                 Text(
-                  comment.content,
+                  comment.displayContent,
                   style: const TextStyle(
                     fontSize: 13.5,
                     color: AppColors.textDark,
                     height: 1.45,
                   ),
                 ),
+                if (onReply != null || (canDelete && onDelete != null)) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      if (onReply != null)
+                        InkWell(
+                          onTap: onReply,
+                          borderRadius: BorderRadius.circular(10),
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 2,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.reply_rounded,
+                                  size: 14,
+                                  color: AppColors.textMuted,
+                                ),
+                                SizedBox(width: 4),
+                                Text(
+                                  'Responder',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      if (canDelete && onDelete != null) ...[
+                        const Spacer(),
+                        isDeleting
+                            ? const SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.redAccent,
+                                ),
+                              )
+                            : Tooltip(
+                                message: 'Excluir comentário',
+                                child: InkWell(
+                                  onTap: onDelete,
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: const Padding(
+                                    padding: EdgeInsets.all(3),
+                                    child: Icon(
+                                      Icons.delete_outline_rounded,
+                                      size: 16,
+                                      color: Colors.redAccent,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                      ],
+                    ],
+                  ),
+                ],
               ],
             ),
           ),

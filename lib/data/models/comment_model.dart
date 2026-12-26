@@ -1,4 +1,6 @@
 class CommentModel {
+  static const String _replyPrefix = 'Respondendo a ';
+
   final String id;
   final String? issueId;
   final String? authorId;
@@ -20,6 +22,33 @@ class CommentModel {
     required this.createdAt,
     this.isOfficial = false,
   });
+
+  /// Formata um comentário como resposta no estilo Twitter (`Respondendo a ...`).
+  static String formatReplyContent({
+    required String replyToName,
+    required String body,
+  }) {
+    final target = replyToName.trim();
+    final cleanBody = body.trim();
+    if (target.isEmpty) return cleanBody;
+    return '$_replyPrefix$target\n$cleanBody';
+  }
+
+  /// Nome da pessoa respondida neste comentário, quando for uma resposta.
+  String? get replyToName {
+    if (!content.startsWith(_replyPrefix)) return null;
+    final breakIndex = content.indexOf('\n');
+    if (breakIndex <= _replyPrefix.length) return null;
+    final target = content.substring(_replyPrefix.length, breakIndex).trim();
+    return target.isEmpty ? null : target;
+  }
+
+  /// Texto exibível do comentário sem o cabeçalho interno `Respondendo a ...`.
+  String get displayContent {
+    if (replyToName == null) return content;
+    final breakIndex = content.indexOf('\n');
+    return content.substring(breakIndex + 1).trimLeft();
+  }
 
   factory CommentModel.fromJson(Map<String, dynamic> json) {
     return switch (json) {

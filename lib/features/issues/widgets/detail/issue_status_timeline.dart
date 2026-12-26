@@ -34,7 +34,7 @@ class IssueStatusTimeline extends StatelessWidget {
               const Icon(
                 Icons.history_rounded,
                 size: 18,
-                color: AppColors.primaryYellowDark,
+                color: AppColors.textYellowLink,
               ),
               const SizedBox(width: 8),
               const Expanded(
@@ -51,7 +51,7 @@ class IssueStatusTimeline extends StatelessWidget {
                 TextButton.icon(
                   onPressed: onChangeStatus,
                   style: TextButton.styleFrom(
-                    foregroundColor: AppColors.primaryYellowDark,
+                    foregroundColor: AppColors.textWarmBrown,
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     visualDensity: VisualDensity.compact,
                   ),

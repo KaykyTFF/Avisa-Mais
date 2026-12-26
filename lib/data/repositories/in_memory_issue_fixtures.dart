@@ -85,7 +85,10 @@ abstract final class InMemoryIssueFixtures {
           id: 'c2',
           userName: 'Lucas Santos',
           userRole: 'Aluno - Informática',
-          content: 'Testei agora há pouco e funcionou perfeitamente.',
+          content: CommentModel.formatReplyContent(
+            replyToName: 'Suporte TI IFPI',
+            body: 'Testei agora há pouco e funcionou perfeitamente.',
+          ),
           createdAt: now.subtract(const Duration(hours: 1)),
         ),
       ],

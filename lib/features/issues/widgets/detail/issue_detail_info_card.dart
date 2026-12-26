@@ -31,7 +31,7 @@ class IssueDetailInfoCard extends StatelessWidget {
               const Icon(
                 Icons.location_on_outlined,
                 size: 15,
-                color: AppColors.primaryYellowDark,
+                color: AppColors.textYellowLink,
               ),
               const SizedBox(width: 4),
               Expanded(

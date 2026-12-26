@@ -72,10 +72,17 @@ void main() {
         expect(find.text('2 comentários'), findsOneWidget);
         expect(find.byIcon(Icons.image_not_supported_outlined), findsOneWidget);
         expect(find.text('Oficial'), findsNothing);
+        expect(find.textContaining('Respondendo a Suporte TI IFPI'), findsOneWidget);
+
+        // Clica em "Responder" no primeiro comentário (estilo Twitter)
+        final firstReplyBtn = find.text('Responder').first;
+        await tester.ensureVisible(firstReplyBtn);
+        await tester.tap(firstReplyBtn);
+        await tester.pumpAndSettle();
 
         final inputFinder = find.widgetWithText(
           TextField,
-          'Escreva um comentário...',
+          'Responder a Suporte TI IFPI...',
         );
         await tester.ensureVisible(inputFinder);
         await tester.enterText(inputFinder, 'O projetor voltou a funcionar!');
@@ -87,6 +94,7 @@ void main() {
 
         expect(find.text('O projetor voltou a funcionar!'), findsOneWidget);
         expect(find.text('3 comentários'), findsOneWidget);
+        expect(find.textContaining('Respondendo a Suporte TI IFPI'), findsNWidgets(2));
 
         final deleteBtn = find.byTooltip('Excluir comentário');
         await tester.ensureVisible(deleteBtn);
