@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/notification_model.dart';
 
-/// Card individual de notificação com ícone semântico por tipo e estado de leitura.
+/// Card individual de notificação alinhado à paleta limpa (branco, preto e amarelo) do app.
 class NotificationTileCard extends StatelessWidget {
   final NotificationModel notification;
   final VoidCallback onTap;
@@ -14,28 +14,12 @@ class NotificationTileCard extends StatelessWidget {
     required this.onTap,
   });
 
-  (IconData, Color, Color) _resolveVisuals() {
+  IconData _resolveIcon() {
     return switch (notification.type.toUpperCase()) {
-      'STATUS_CHANGED' => (
-          Icons.sync_alt_rounded,
-          const Color(0xFF1D4ED8),
-          const Color(0xFFDBEAFE),
-        ),
-      'NEW_COMMENT' => (
-          Icons.chat_bubble_outline_rounded,
-          AppColors.primaryYellowDark,
-          AppColors.primaryYellowSoft,
-        ),
-      'NEW_UPVOTE' => (
-          Icons.thumb_up_alt_outlined,
-          const Color(0xFF15803D),
-          const Color(0xFFDCFCE7),
-        ),
-      _ => (
-          Icons.notifications_none_rounded,
-          AppColors.textDark,
-          const Color(0xFFF3F4F6),
-        ),
+      'STATUS_CHANGED' => Icons.sync_alt_rounded,
+      'NEW_COMMENT' => Icons.chat_bubble_outline_rounded,
+      'NEW_UPVOTE' => Icons.arrow_upward_rounded,
+      _ => Icons.notifications_none_rounded,
     };
   }
 
@@ -53,13 +37,15 @@ class NotificationTileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (icon, fg, bg) = _resolveVisuals();
+    final icon = _resolveIcon();
     final unread = !notification.isRead;
+    final iconColor = unread ? AppColors.primaryYellow : AppColors.textDark;
+    final iconBg = unread ? AppColors.primaryYellowSoft : AppColors.inputBackground;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
-        color: unread ? AppColors.primaryYellowTint : Colors.white,
+        color: AppColors.cardBackground,
         borderRadius: BorderRadius.circular(20),
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
@@ -70,16 +56,9 @@ class NotificationTileCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
                 color: unread
-                    ? AppColors.primaryYellow.withValues(alpha: 0.55)
-                    : Colors.grey.shade200,
+                    ? AppColors.primaryYellow.withValues(alpha: 0.65)
+                    : AppColors.borderLight,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -88,10 +67,10 @@ class NotificationTileCard extends StatelessWidget {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: bg,
-                    borderRadius: BorderRadius.circular(14),
+                    color: iconBg,
+                    shape: BoxShape.circle,
                   ),
-                  child: Icon(icon, color: fg, size: 22),
+                  child: Icon(icon, color: iconColor, size: 20),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -105,9 +84,7 @@ class NotificationTileCard extends StatelessWidget {
                               notification.title,
                               style: TextStyle(
                                 fontSize: 14,
-                                fontWeight: unread
-                                    ? FontWeight.w800
-                                    : FontWeight.w700,
+                                fontWeight: unread ? FontWeight.w800 : FontWeight.w700,
                                 color: AppColors.textDark,
                               ),
                             ),
@@ -139,12 +116,12 @@ class NotificationTileCard extends StatelessWidget {
                         notification.message,
                         style: const TextStyle(
                           fontSize: 13,
-                          color: Color(0xFF4B5563),
+                          color: AppColors.textMuted,
                           height: 1.35,
                         ),
                       ),
                       if (notification.issueId != null) ...[
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 8),
                         const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -153,14 +130,14 @@ class NotificationTileCard extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.primaryYellowDark,
+                                color: AppColors.textDark,
                               ),
                             ),
                             SizedBox(width: 2),
                             Icon(
                               Icons.chevron_right_rounded,
                               size: 16,
-                              color: AppColors.primaryYellowDark,
+                              color: AppColors.primaryYellow,
                             ),
                           ],
                         ),

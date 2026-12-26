@@ -3,18 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/campus_model.dart';
 
-const List<String> kDefaultCampiList = [
-  'Campus Teresina Central',
-  'Campus Teresina Zona Sul',
-  'Campus Parnaíba',
-  'Campus Picos',
-  'Campus Floriano',
-  'Campus Piripiri',
-  'Campus Campo Maior',
-  'Campus Angical',
-  'Campus Corrente',
-  'Campus São Raimundo Nonato',
-];
+List<String> get kDefaultCampiList => CampusModel.defaultIfpiCampuses
+    .map((campus) => campus.name)
+    .toList(growable: false);
 
 void showChangeCampusDialog({
   required BuildContext context,
@@ -25,9 +16,7 @@ void showChangeCampusDialog({
 }) {
   final options = campuses.isNotEmpty
       ? campuses
-      : kDefaultCampiList
-          .map((name) => CampusModel(id: '', name: name, code: ''))
-          .toList(growable: false);
+      : CampusModel.defaultIfpiCampuses;
 
   showDialog<void>(
     context: context,
@@ -49,49 +38,55 @@ void showChangeCampusDialog({
           ),
         ],
       ),
-      content: SizedBox(
-        width: double.maxFinite,
-        child: ListView.separated(
-          shrinkWrap: true,
-          itemCount: options.length,
-          separatorBuilder: (_, _) => const Divider(height: 1),
-          itemBuilder: (_, index) {
-            final option = options[index];
-            final isSelected = (currentCampusId != null &&
-                    currentCampusId.isNotEmpty &&
-                    option.id == currentCampusId) ||
-                option.name == currentCampus;
-            return ListTile(
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 8,
-                vertical: 2,
-              ),
-              title: Text(
-                option.name,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
-                  color: isSelected
-                      ? AppColors.primaryYellowDark
-                      : AppColors.textDark,
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxHeight: 380),
+        child: SizedBox(
+          width: double.maxFinite,
+          child: ListView.separated(
+            shrinkWrap: true,
+            itemCount: options.length,
+            separatorBuilder: (_, _) => const Divider(
+              height: 1,
+              color: AppColors.borderLight,
+            ),
+            itemBuilder: (_, index) {
+              final option = options[index];
+              final isSelected = (currentCampusId != null &&
+                      currentCampusId.isNotEmpty &&
+                      option.id == currentCampusId) ||
+                  option.name == currentCampus;
+              return ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 2,
                 ),
-              ),
-              trailing: isSelected
-                  ? const Icon(
-                      Icons.check_circle_rounded,
-                      color: AppColors.primaryYellowDark,
-                      size: 20,
-                    )
-                  : null,
-              onTap: () {
-                Navigator.of(ctx).pop();
-                onSelected(
+                title: Text(
                   option.name,
-                  option.id.isEmpty ? null : option.id,
-                );
-              },
-            );
-          },
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+                    color: isSelected
+                        ? AppColors.primaryYellowDark
+                        : AppColors.textDark,
+                  ),
+                ),
+                trailing: isSelected
+                    ? const Icon(
+                        Icons.check_circle_rounded,
+                        color: AppColors.primaryYellow,
+                        size: 20,
+                      )
+                    : null,
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  onSelected(
+                    option.name,
+                    option.id.isEmpty ? null : option.id,
+                  );
+                },
+              );
+            },
+          ),
         ),
       ),
       actions: [

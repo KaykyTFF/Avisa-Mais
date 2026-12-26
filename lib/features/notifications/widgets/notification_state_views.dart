@@ -46,8 +46,12 @@ class NotificationEmptyStateView extends StatelessWidget {
             const SizedBox(height: 12),
             TextButton.icon(
               onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Tentar novamente'),
+              style: TextButton.styleFrom(foregroundColor: AppColors.textDark),
+              icon: const Icon(Icons.refresh_rounded, color: AppColors.primaryYellow),
+              label: const Text(
+                'Tentar novamente',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
             ),
           ],
         ],
@@ -90,6 +94,10 @@ class NotificationGuestStateView extends StatelessWidget {
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.primaryYellow,
             foregroundColor: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
           ),
           child: const Text('Entrar na conta'),
         ),

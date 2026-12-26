@@ -83,12 +83,8 @@ class InMemoryAuthRepository implements AuthRepository {
     campus: 'Campus Teresina Central',
   );
 
-  static const List<CampusModel> _defaultCampuses = [
-    CampusModel(id: 'c1', name: 'Campus Teresina Central', code: 'CATCE'),
-    CampusModel(id: 'c2', name: 'Campus Teresina Zona Sul', code: 'CATZS'),
-    CampusModel(id: 'c3', name: 'Campus Parnaíba', code: 'CAPAR'),
-    CampusModel(id: 'c4', name: 'Campus Picos', code: 'CAPIC'),
-  ];
+  static const List<CampusModel> _defaultCampuses =
+      CampusModel.defaultIfpiCampuses;
 
   @override
   UserModel? get currentUser => _currentUser;

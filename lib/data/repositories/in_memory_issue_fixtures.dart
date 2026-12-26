@@ -5,12 +5,8 @@ import '../models/issue_model.dart';
 
 /// Dados iniciais em memória para testes isolados e demonstração offline.
 abstract final class InMemoryIssueFixtures {
-  static const List<CampusModel> defaultCampuses = [
-    CampusModel(id: 'c1', name: 'Campus Teresina Central', code: 'CATCE'),
-    CampusModel(id: 'c2', name: 'Campus Teresina Zona Sul', code: 'CATZS'),
-    CampusModel(id: 'c3', name: 'Campus Parnaíba', code: 'CAPAR'),
-    CampusModel(id: 'c4', name: 'Campus Picos', code: 'CAPIC'),
-  ];
+  static const List<CampusModel> defaultCampuses =
+      CampusModel.defaultIfpiCampuses;
 
   static const List<String> defaultSectorNames = [
     'Setor Administrativo',

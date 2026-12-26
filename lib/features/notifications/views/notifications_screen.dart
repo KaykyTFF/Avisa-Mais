@@ -34,6 +34,10 @@ class NotificationsScreen extends StatefulWidget {
 class _NotificationsScreenState extends State<NotificationsScreen> {
   final _notificationsViewModel = AppDependencies.instance.notificationsViewModel;
   final _authViewModel = AppDependencies.instance.authViewModel;
+  late final Listenable _stateListenable = Listenable.merge([
+    _notificationsViewModel,
+    _authViewModel,
+  ]);
 
   @override
   void initState() {
@@ -83,12 +87,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final listenable = Listenable.merge([_notificationsViewModel, _authViewModel]);
-
     return Scaffold(
       backgroundColor: widget.isEmbedded ? Colors.transparent : AppColors.backgroundLight,
       body: ListenableBuilder(
-        listenable: listenable,
+        listenable: _stateListenable,
         builder: (context, _) {
           final isLoggedIn = _authViewModel.isLoggedIn;
           final items = _notificationsViewModel.notifications;
@@ -186,8 +188,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   ? null
                   : _handleMarkAllRead,
               style: TextButton.styleFrom(
-                backgroundColor: AppColors.primaryYellowSoft,
-                foregroundColor: AppColors.textWarmBrown,
+                backgroundColor: AppColors.cardBackground,
+                foregroundColor: AppColors.textDark,
+                side: const BorderSide(color: AppColors.borderLight),
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 shape: RoundedRectangleBorder(
@@ -196,7 +199,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               ),
               child: const Text(
                 'Marcar todas',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5),
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
               ),
             )
           : null,
@@ -205,22 +208,22 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Widget _buildFilterRow() {
     final unreadOnly = _notificationsViewModel.unreadOnly;
-    return Wrap(
-      spacing: 8,
+    final unreadLabel = _notificationsViewModel.unreadCount > 0
+        ? 'Não lidas (${_notificationsViewModel.unreadCount})'
+        : 'Não lidas';
+
+    return Row(
       children: [
-        ChoiceChip(
-          label: const Text('Todas'),
-          selected: !unreadOnly,
-          onSelected: (_) => unawaited(_notificationsViewModel.setUnreadOnly(false)),
+        _NotificationFilterPill(
+          label: 'Todas',
+          isSelected: !unreadOnly,
+          onTap: () => unawaited(_notificationsViewModel.setUnreadOnly(false)),
         ),
-        ChoiceChip(
-          label: Text(
-            _notificationsViewModel.unreadCount > 0
-                ? 'Não lidas (${_notificationsViewModel.unreadCount})'
-                : 'Não lidas',
-          ),
-          selected: unreadOnly,
-          onSelected: (_) => unawaited(_notificationsViewModel.setUnreadOnly(true)),
+        const SizedBox(width: 8),
+        _NotificationFilterPill(
+          label: unreadLabel,
+          isSelected: unreadOnly,
+          onTap: () => unawaited(_notificationsViewModel.setUnreadOnly(true)),
         ),
       ],
     );
@@ -254,6 +257,44 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             ),
           )
           .toList(growable: false),
+    );
+  }
+}
+
+class _NotificationFilterPill extends StatelessWidget {
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _NotificationFilterPill({
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.primaryYellow : AppColors.cardBackground,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected ? AppColors.primaryYellow : AppColors.borderLight,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+            color: isSelected ? Colors.white : AppColors.textDark,
+          ),
+        ),
+      ),
     );
   }
 }
