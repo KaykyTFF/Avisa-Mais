@@ -4,16 +4,13 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../data/models/user_model.dart';
 
 class ProfileAvatar extends StatelessWidget {
   final VoidCallback onTap;
   final String? avatarUrl;
 
-  const ProfileAvatar({
-    super.key,
-    required this.onTap,
-    this.avatarUrl,
-  });
+  const ProfileAvatar({super.key, required this.onTap, this.avatarUrl});
 
   Uint8List? _decodeDataUri(String raw) {
     if (!raw.startsWith('data:image/')) return null;
@@ -28,11 +25,7 @@ class ProfileAvatar extends StatelessWidget {
 
   Widget _buildDefaultIcon() {
     return const Center(
-      child: Icon(
-        Icons.person_rounded,
-        size: 76,
-        color: Color(0xFFE5E7EB),
-      ),
+      child: Icon(Icons.person_rounded, size: 68, color: AppColors.textMuted),
     );
   }
 
@@ -44,8 +37,8 @@ class ProfileAvatar extends StatelessWidget {
     if (memoryBytes != null) {
       return Image.memory(
         memoryBytes,
-        width: 124,
-        height: 124,
+        width: 120,
+        height: 120,
         fit: BoxFit.cover,
         gaplessPlayback: true,
         errorBuilder: (_, _, _) => _buildDefaultIcon(),
@@ -54,8 +47,8 @@ class ProfileAvatar extends StatelessWidget {
 
     return Image.network(
       raw,
-      width: 124,
-      height: 124,
+      width: 120,
+      height: 120,
       fit: BoxFit.cover,
       errorBuilder: (_, _, _) => _buildDefaultIcon(),
     );
@@ -65,177 +58,224 @@ class ProfileAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasPhoto = avatarUrl != null && avatarUrl!.trim().isNotEmpty;
 
-    return GestureDetector(
-      onTap: onTap,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Container(
-            width: 124,
-            height: 124,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.grey.shade300,
-              border: Border.all(color: Colors.white, width: 5),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.15),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: ClipOval(
-              child: Container(
-                color: const Color(0xFF374151),
-                child: _buildAvatarContent(),
-              ),
-            ),
-          ),
-          Positioned(
-            right: 2,
-            bottom: 2,
-            child: Container(
-              width: 38,
-              height: 38,
+    return Semantics(
+      button: true,
+      label: hasPhoto ? 'Alterar foto de perfil' : 'Adicionar foto de perfil',
+      child: GestureDetector(
+        key: const Key('profile_avatar_button'),
+        onTap: onTap,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: 120,
+              height: 120,
               decoration: BoxDecoration(
-                color: AppColors.primaryYellow,
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 2.2),
+                color: AppColors.inputBackground,
+                border: Border.all(color: Colors.white, width: 4.5),
               ),
-              child: Center(
+              child: ClipOval(
+                child: ColoredBox(
+                  color: AppColors.inputBackground,
+                  child: _buildAvatarContent(),
+                ),
+              ),
+            ),
+            Positioned(
+              right: 2,
+              bottom: 2,
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryYellow,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 2.2),
+                ),
                 child: Icon(
                   hasPhoto ? Icons.edit_rounded : Icons.add_a_photo_rounded,
                   color: Colors.white,
-                  size: 19,
+                  size: 18,
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
+/// Métricas do perfil no mesmo padrão visual do Histórico de Ocorrências:
+/// Publicadas, Avisos livres (até 3 ativas), Apoios (Up) e Críticas (Down).
 class ProfileStatsCard extends StatelessWidget {
-  final int registeredCount;
+  final UserIssueStatsModel stats;
 
-  const ProfileStatsCard({super.key, required this.registeredCount});
+  const ProfileStatsCard({super.key, required this.stats});
 
   @override
   Widget build(BuildContext context) {
-    final approvedCount = registeredCount > 1 ? registeredCount - 1 : 1;
+    final limitReached = stats.hasReachedActiveLimit;
+    final slotsColor = limitReached ? AppColors.error : AppColors.primaryYellow;
+    final slotsBg = limitReached ? AppColors.errorBg : AppColors.primaryYellowSoft;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            color: AppColors.primaryYellow,
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primaryYellow.withValues(alpha: 0.35),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
+        Row(
+          children: [
+            Expanded(
+              child: _ProfileMetricTile(
+                key: const Key('profile_published_metric'),
+                label: 'Publicadas',
+                value: '${stats.publishedCount}',
+                icon: Icons.assignment_rounded,
+                color: AppColors.textDark,
+                iconColor: AppColors.textDark,
+                bgColor: AppColors.inputBackground,
               ),
-            ],
-          ),
-          child: const Column(
-            children: [
-              Text(
-                'AVISOS DISPONÍVEIS',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0.8,
-                ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _ProfileMetricTile(
+                key: const Key('profile_slots_metric'),
+                label: 'Avisos livres',
+                value: '${stats.availableSlots}/${stats.maxActive}',
+                icon: Icons.campaign_rounded,
+                color: limitReached ? AppColors.error : AppColors.textDark,
+                iconColor: slotsColor,
+                bgColor: slotsBg,
               ),
-              SizedBox(height: 2),
-              Text(
-                '2/3',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _ProfileMetricTile(
+                key: const Key('profile_upvotes_metric'),
+                label: 'Apoios (Up)',
+                value: '${stats.upvotesCount}',
+                icon: Icons.arrow_upward_rounded,
+                color: AppColors.textDark,
+                iconColor: AppColors.primaryYellow,
+                bgColor: AppColors.primaryYellowSoft,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _ProfileMetricTile(
+                key: const Key('profile_downvotes_metric'),
+                label: 'Críticas (Down)',
+                value: '${stats.downvotesCount}',
+                icon: Icons.arrow_downward_rounded,
+                color: AppColors.textDark,
+                iconColor: AppColors.textDark,
+                bgColor: AppColors.inputBackground,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
         Container(
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
+            color: limitReached ? AppColors.errorBg : AppColors.surfaceSubtle,
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: AppColors.primaryYellowDark.withValues(alpha: 0.7),
-              width: 1.4,
+              color: limitReached
+                  ? AppColors.error.withValues(alpha: 0.35)
+                  : AppColors.borderLight,
             ),
           ),
           child: Row(
             children: [
-              Expanded(
-                child: Column(
-                  children: [
-                    const Text(
-                      'Avisos registrados',
-                      style: TextStyle(
-                        color: AppColors.primaryYellowDark,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '$registeredCount',
-                      style: const TextStyle(
-                        color: AppColors.primaryYellowDark,
-                        fontSize: 34,
-                        fontWeight: FontWeight.w900,
-                        height: 1.1,
-                      ),
-                    ),
-                  ],
-                ),
+              Icon(
+                limitReached ? Icons.info_outline_rounded : Icons.verified_outlined,
+                size: 16,
+                color: limitReached ? AppColors.error : AppColors.primaryYellow,
               ),
-              Container(
-                height: 46,
-                width: 1,
-                color: Colors.grey.shade300,
-              ),
+              const SizedBox(width: 8),
               Expanded(
-                child: Column(
-                  children: [
-                    const Text(
-                      'Avisos aprovados',
-                      style: TextStyle(
-                        color: AppColors.primaryYellowDark,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '$approvedCount',
-                      style: const TextStyle(
-                        color: AppColors.primaryYellowDark,
-                        fontSize: 34,
-                        fontWeight: FontWeight.w900,
-                        height: 1.1,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  limitReached
+                      ? 'Limite de ${stats.maxActive} ocorrências ativas atingido. Aguarde a resolução de uma para publicar outra.'
+                      : 'Você pode manter até ${stats.maxActive} ocorrências ativas; ao resolver, a vaga volta.',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: limitReached ? AppColors.error : AppColors.textMuted,
+                    height: 1.3,
+                  ),
                 ),
               ),
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+class _ProfileMetricTile extends StatelessWidget {
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color color;
+  final Color iconColor;
+  final Color bgColor;
+
+  const _ProfileMetricTile({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.color,
+    required this.iconColor,
+    required this.bgColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+      decoration: BoxDecoration(
+        color: AppColors.cardBackground,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.borderLight),
+      ),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
+            child: Icon(icon, size: 17, color: iconColor),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w900,
+              color: color,
+              height: 1.1,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textMuted,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

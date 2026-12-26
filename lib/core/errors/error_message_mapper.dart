@@ -22,6 +22,9 @@ abstract final class ErrorMessageMapper {
     if (exception.isValidationError || exception.code == 'BAD_REQUEST') {
       return 'Verifique os dados';
     }
+    if (exception.code == 'ACTIVE_ISSUES_LIMIT_REACHED') {
+      return 'Limite de ocorrências';
+    }
     if (exception.isConflict) {
       return 'Cadastro já existente';
     }
@@ -87,6 +90,8 @@ abstract final class ErrorMessageMapper {
         'Formato de imagem inválido. Escolha um arquivo PNG, JPG ou WEBP.',
       'PAYLOAD_TOO_LARGE' =>
         'A imagem selecionada excede o limite máximo permitido de 5 MB.',
+      'ACTIVE_ISSUES_LIMIT_REACHED' =>
+        'Você atingiu o limite de 3 ocorrências ativas. Aguarde a resolução de alguma antes de publicar outra.',
       'RESOURCE_CONFLICT' || 'CONFLICT' =>
         'Já existe um registro com os dados informados.',
       'TOO_MANY_REQUESTS' =>

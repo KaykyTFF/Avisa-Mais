@@ -58,9 +58,9 @@ class _IssuePhotoPickerState extends State<IssuePhotoPicker> {
             Text(
               'Fotos (${widget.photoUrls.length}/${widget.maxPhotos})',
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: 13.5,
                 fontWeight: FontWeight.w800,
-                color: AppColors.textDark,
+                color: AppColors.textWarmBrown,
               ),
             ),
             const SizedBox(width: 8),
@@ -72,7 +72,11 @@ class _IssuePhotoPickerState extends State<IssuePhotoPicker> {
                 textAlign: TextAlign.end,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textYellowLink,
+                ),
               ),
             ),
           ],
@@ -115,38 +119,52 @@ class _IssuePhotoPickerState extends State<IssuePhotoPicker> {
       onTap: () => _openPicker(context),
       borderRadius: BorderRadius.circular(20),
       child: Container(
-        height: 165,
+        height: 160,
         decoration: BoxDecoration(
-          color: AppColors.surfaceSubtle,
+          color: AppColors.primaryYellowTint,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.borderLight, width: 1.2),
+          border: Border.all(
+            color: AppColors.primaryYellow.withValues(alpha: 0.45),
+            width: 1.2,
+          ),
         ),
         child: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                width: 58,
-                height: 58,
-                decoration: const BoxDecoration(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
                   color: AppColors.primaryYellowSoft,
                   shape: BoxShape.circle,
+                  border: Border.all(
+                    color: AppColors.primaryYellow.withValues(alpha: 0.45),
+                  ),
                 ),
                 child: const Icon(
                   Icons.add_a_photo_rounded,
-                  color: AppColors.textYellowLink,
-                  size: 28,
+                  color: AppColors.textWarmBrown,
+                  size: 26,
                 ),
               ),
               const SizedBox(height: 10),
               const Text(
                 'Adicionar fotos',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textDark),
+                style: TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textWarmBrown,
+                ),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 3),
               Text(
                 'Você pode adicionar até ${widget.maxPhotos} imagens',
-                style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textYellowLink,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ],
           ),

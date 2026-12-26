@@ -147,7 +147,7 @@ void main() {
       // Pick 4 photos from gallery
       await tester.tap(find.byKey(const Key('add_issue_photo_button')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Escolher da galeria (até 5)'));
+      await tester.tap(find.text('Escolher da galeria'));
       await tester.pumpAndSettle();
       expect(find.text('Fotos (4/5)'), findsOneWidget);
 

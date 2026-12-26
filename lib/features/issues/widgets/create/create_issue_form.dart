@@ -125,19 +125,23 @@ class CreateIssueForm extends StatelessWidget {
       hintText: hintText,
       hintStyle: const TextStyle(color: AppColors.textLight, fontSize: 14),
       filled: true,
-      fillColor: AppColors.inputBackground,
+      fillColor: AppColors.surfaceSubtle,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       prefixIcon: prefixIcon != null
-          ? Icon(prefixIcon, color: AppColors.textMuted, size: 20)
+          ? Icon(prefixIcon, color: AppColors.textYellowLink, size: 20)
           : null,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide.none,
+        borderSide: const BorderSide(color: AppColors.borderLight),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: AppColors.borderLight),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
         borderSide: const BorderSide(
-          color: AppColors.inputBorderFocus,
+          color: AppColors.primaryYellow,
           width: 1.5,
         ),
       ),
@@ -163,9 +167,9 @@ class _FieldLabel extends StatelessWidget {
     return Text(
       text,
       style: const TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w700,
-        color: AppColors.textDark,
+        fontSize: 13.5,
+        fontWeight: FontWeight.w800,
+        color: AppColors.textWarmBrown,
       ),
     );
   }

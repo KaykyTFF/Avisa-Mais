@@ -1,4 +1,73 @@
+import 'issue_model.dart';
+
+/// Estatísticas reais das ocorrências publicadas pelo usuário.
+class UserIssueStatsModel {
+  static const int defaultMaxActiveIssues = 3;
+
+  final int publishedCount;
+  final int activeCount;
+  final int maxActive;
+  final int upvotesCount;
+  final int downvotesCount;
+
+  const UserIssueStatsModel({
+    this.publishedCount = 0,
+    this.activeCount = 0,
+    this.maxActive = defaultMaxActiveIssues,
+    this.upvotesCount = 0,
+    this.downvotesCount = 0,
+  });
+
+  int get availableSlots => (maxActive - activeCount).clamp(0, maxActive);
+  bool get hasReachedActiveLimit => availableSlots <= 0;
+
+  factory UserIssueStatsModel.fromUserJson(Map<String, dynamic> json) {
+    final maxVal = json['maxActiveIssues'] is num
+        ? (json['maxActiveIssues'] as num).toInt()
+        : defaultMaxActiveIssues;
+    return UserIssueStatsModel(
+      publishedCount: (json['publishedIssuesCount'] as num?)?.toInt() ?? 0,
+      activeCount: (json['activeIssuesCount'] as num?)?.toInt() ?? 0,
+      maxActive: maxVal > 0 ? maxVal : defaultMaxActiveIssues,
+      upvotesCount: (json['receivedUpvotesCount'] as num?)?.toInt() ?? 0,
+      downvotesCount: (json['receivedDownvotesCount'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  /// Calcula estatísticas ao vivo a partir das ocorrências em memória ou usa
+  /// as agregações autoritativas vindas do servidor quando presentes.
+  static UserIssueStatsModel computeForUser({
+    required UserModel? user,
+    required List<IssueModel> issues,
+  }) {
+    if (user?.issueStats != null) return user!.issueStats!;
+    final uid = user?.id;
+    final owned = uid == null
+        ? const <IssueModel>[]
+        : issues.where((i) => i.authorId == uid).toList(growable: false);
+    var active = 0;
+    var upvotes = 0;
+    var downvotes = 0;
+    for (final item in owned) {
+      final resolved = item.statusCode == 'RESOLVED' ||
+          item.status.toLowerCase().startsWith('resolv');
+      if (!resolved) active++;
+      upvotes += item.upvotes;
+      downvotes += item.downvotes;
+    }
+    return UserIssueStatsModel(
+      publishedCount: owned.length,
+      activeCount: active,
+      maxActive: defaultMaxActiveIssues,
+      upvotesCount: upvotes,
+      downvotesCount: downvotes,
+    );
+  }
+}
+
 class UserModel {
+  static const int maxActiveIssues = UserIssueStatsModel.defaultMaxActiveIssues;
+
   final String id;
   final String name;
   final String email;
@@ -8,6 +77,7 @@ class UserModel {
   final String role;
   final String? avatarUrl;
   final bool emailVerified;
+  final UserIssueStatsModel? issueStats;
 
   const UserModel({
     required this.id,
@@ -19,6 +89,7 @@ class UserModel {
     this.role = 'STUDENT',
     this.avatarUrl,
     this.emailVerified = true,
+    this.issueStats,
   });
 
   UserModel copyWith({
@@ -32,6 +103,7 @@ class UserModel {
     String? avatarUrl,
     bool clearAvatar = false,
     bool? emailVerified,
+    UserIssueStatsModel? issueStats,
   }) {
     return UserModel(
       id: id ?? this.id,
@@ -43,10 +115,14 @@ class UserModel {
       role: role ?? this.role,
       avatarUrl: clearAvatar ? null : (avatarUrl ?? this.avatarUrl),
       emailVerified: emailVerified ?? this.emailVerified,
+      issueStats: issueStats ?? this.issueStats,
     );
   }
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
+    final hasServerStats = json.containsKey('publishedIssuesCount') ||
+        json.containsKey('activeIssuesCount') ||
+        json.containsKey('availableIssueSlots');
     return switch (json) {
       {
         'id': final String id,
@@ -67,6 +143,8 @@ class UserModel {
           emailVerified: json['emailVerified'] is bool
               ? json['emailVerified'] as bool
               : true,
+          issueStats:
+              hasServerStats ? UserIssueStatsModel.fromUserJson(json) : null,
         ),
       _ => throw const FormatException('Invalid User JSON format.'),
     };

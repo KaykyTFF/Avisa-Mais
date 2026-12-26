@@ -95,7 +95,10 @@ class AppDependencies {
                 apiClient: resolvedApiClient,
                 photoService: issuePhotoService,
               )
-            : InMemoryIssueRepository(photoService: issuePhotoService));
+            : InMemoryIssueRepository(
+                photoService: issuePhotoService,
+                currentUserProvider: () => resolvedAuthRepo.currentUser,
+              ));
 
     final resolvedCommentRepo = commentRepository ??
         (useRemoteApi
@@ -151,6 +154,7 @@ class AppDependencies {
   static AppDependencies get instance {
     return _instance ??= AppDependencies.create(
       useRemoteApi: AppEnv.useRemoteApi,
+      profilePhotoService: DeviceProfilePhotoService(),
       issuePhotoService: DeviceIssuePhotoService(),
     );
   }
@@ -160,6 +164,7 @@ class AppDependencies {
     _instance = dependencies ??
         AppDependencies.create(
           useRemoteApi: AppEnv.useRemoteApi,
+          profilePhotoService: DeviceProfilePhotoService(),
           issuePhotoService: DeviceIssuePhotoService(),
         );
   }

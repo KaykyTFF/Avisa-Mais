@@ -4,6 +4,7 @@ import '../models/comment_model.dart';
 import '../models/issue_history_model.dart';
 import '../models/issue_model.dart';
 import '../models/sector_model.dart';
+import '../models/user_model.dart';
 import '../services/issue_photo_service.dart';
 import '../services/profile_photo_service.dart';
 import 'in_memory_issue_fixtures.dart';
@@ -16,10 +17,12 @@ class InMemoryIssueRepository implements IssueRepository {
   final Map<String, List<CommentModel>> _comments = {};
   final Map<String, List<IssueStatusHistoryModel>> _statusHistory = {};
   final IssuePhotoService _photoService;
+  final UserModel? Function()? currentUserProvider;
 
   InMemoryIssueRepository({
     bool seedDefaults = true,
     IssuePhotoService? photoService,
+    this.currentUserProvider,
   }) : _photoService = photoService ?? InMemoryIssuePhotoService() {
     if (seedDefaults) {
       _issues.addAll(InMemoryIssueFixtures.defaultIssues);
@@ -35,23 +38,17 @@ class InMemoryIssueRepository implements IssueRepository {
     final q = query.toLowerCase().trim();
     if (q.isEmpty) return List.unmodifiable(_issues);
     return List.unmodifiable(
-      _issues.where(
-        (item) =>
-            item.title.toLowerCase().contains(q) ||
-            item.location.toLowerCase().contains(q) ||
-            item.status.toLowerCase().contains(q),
-      ),
+      _issues.where((item) =>
+          item.title.toLowerCase().contains(q) ||
+          item.location.toLowerCase().contains(q) ||
+          item.status.toLowerCase().contains(q)),
     );
   }
 
   @override
   Future<List<IssueModel>> fetchIssues({String query = ''}) async {
-    try {
-      await Future<void>.delayed(const Duration(milliseconds: 120));
-      return getIssues(query: query);
-    } catch (error) {
-      throw AppException.fromError(error);
-    }
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    return getIssues(query: query);
   }
 
   @override
@@ -63,8 +60,9 @@ class InMemoryIssueRepository implements IssueRepository {
     int page = 1,
     int limit = 50,
   }) async {
+    final uid = currentUserProvider?.call()?.id;
     final scoped = mineOnly
-        ? _issues.where((i) => i.userUpvoted || i.authorId != null).toList()
+        ? _issues.where((i) => i.userUpvoted || (uid != null ? i.authorId == uid : i.authorId != null)).toList()
         : List<IssueModel>.of(_issues);
     final metrics = IssueHistoryMetricsModel(
       total: scoped.length,
@@ -85,11 +83,7 @@ class InMemoryIssueRepository implements IssueRepository {
     if (sort == 'most_voted') {
       filtered.sort((a, b) => b.score.compareTo(a.score));
     } else {
-      filtered.sort((a, b) {
-        final aTime = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-        final bTime = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-        return bTime.compareTo(aTime);
-      });
+      filtered.sort((a, b) => (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0)));
     }
     return IssueHistoryPageModel(
       metrics: metrics,
@@ -114,29 +108,19 @@ class InMemoryIssueRepository implements IssueRepository {
   }
 
   @override
-  IssueModel? getIssueById(String id) {
-    for (final issue in _issues) {
-      if (issue.id == id) return issue;
-    }
-    return null;
-  }
+  IssueModel? getIssueById(String id) => _issues.where((e) => e.id == id).firstOrNull;
 
   @override
   Future<IssueModel?> fetchIssueById(String id) async => getIssueById(id);
 
   @override
-  Future<List<IssueStatusHistoryModel>> fetchIssueStatusHistory(
-    String issueId,
-  ) async =>
+  Future<List<IssueStatusHistoryModel>> fetchIssueStatusHistory(String issueId) async =>
       List.unmodifiable(_statusHistory[issueId] ?? const []);
 
   @override
   void addIssue(IssueModel issue) {
     _issues.insert(0, issue);
-    _statusHistory.putIfAbsent(
-      issue.id,
-      () => InMemoryIssueFixtures.buildDefaultHistoryFor(issue),
-    );
+    _statusHistory.putIfAbsent(issue.id, () => InMemoryIssueFixtures.buildDefaultHistoryFor(issue));
   }
 
   @override
@@ -157,8 +141,19 @@ class InMemoryIssueRepository implements IssueRepository {
   }) async {
     final trimmedTitle = title.trim();
     if (trimmedTitle.length < 3) {
-      throw AppException.validation(
-        details: const ['O título deve ter pelo menos 3 caracteres.'],
+      throw AppException.validation(details: const ['O título deve ter pelo menos 3 caracteres.']);
+    }
+    final author = currentUserProvider?.call();
+    final authorId = author?.id ?? 'usr_01';
+    final authorName = (author?.name.trim().isNotEmpty ?? false) ? author!.name.trim() : 'Aluno IFPI';
+    final activeCount = _issues
+        .where((i) => i.authorId == authorId && i.statusCode != 'RESOLVED' && !i.status.toLowerCase().startsWith('resolv'))
+        .length;
+    if (activeCount >= UserModel.maxActiveIssues) {
+      throw const AppException(
+        statusCode: 409,
+        code: 'ACTIVE_ISSUES_LIMIT_REACHED',
+        message: 'Active issues limit reached.',
       );
     }
     final cleanDesc = description?.trim() ?? '';
@@ -170,15 +165,13 @@ class InMemoryIssueRepository implements IssueRepository {
     final created = IssueModel(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       title: trimmedTitle,
-      location: (locationLabel ?? '').trim().isNotEmpty
-          ? locationLabel!.trim()
-          : 'Campus IFPI',
+      location: (locationLabel ?? '').trim().isNotEmpty ? locationLabel!.trim() : 'Campus IFPI',
       status: 'Pendente',
       statusCode: 'PENDING',
       campusId: campusId,
       sectorId: sectorId,
-      authorId: 'usr_01',
-      authorName: 'Aluno IFPI',
+      authorId: authorId,
+      authorName: authorName,
       description: cleanDesc.isNotEmpty ? cleanDesc : null,
       imageUrl: photos.firstOrNull,
       imageUrls: photos,

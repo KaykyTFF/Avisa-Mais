@@ -1,3 +1,4 @@
+import '../../core/errors/app_exception.dart';
 import '../../core/network/api_endpoints.dart';
 import '../models/campus_model.dart';
 import '../models/user_model.dart';
@@ -73,12 +74,23 @@ class UserRemoteService {
         fromCamera ? PhotoPickSource.camera : PhotoPickSource.gallery;
     final dataUri = await _photoService.pickPhotoDataUri(source);
     if (dataUri == null) return null;
-    final uploadedUrl = await MediaUploadService.uploadImageDataUri(
-      apiClient: _http,
-      endpoint: ApiEndpoints.uploadAvatarImage,
-      dataUriOrUrl: dataUri,
-    );
-    return patchCurrentUser(avatarUrl: uploadedUrl);
+
+    String persistedAvatar = dataUri;
+    try {
+      persistedAvatar = await MediaUploadService.uploadImageDataUri(
+        apiClient: _http,
+        endpoint: ApiEndpoints.uploadAvatarImage,
+        dataUriOrUrl: dataUri,
+      );
+    } on AppException catch (error) {
+      // Fallback para o contrato PATCH /api/v1/users/me com data URI validada
+      // quando o endpoint de Object Storage /api/v1/uploads/avatars ainda não está montado.
+      if (error.statusCode != 404) rethrow;
+    }
+
+    final updated = await patchCurrentUser(avatarUrl: persistedAvatar);
+    await _photoService.saveLocalAvatar(updated.id, updated.avatarUrl ?? persistedAvatar);
+    return updated;
   }
 
   Future<UserModel> clearAvatar(UserModel currentUser) async {

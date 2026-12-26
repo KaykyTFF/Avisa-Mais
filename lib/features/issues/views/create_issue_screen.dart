@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/di/app_dependencies.dart';
@@ -6,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../data/models/campus_model.dart';
 import '../../../data/models/issue_model.dart';
 import '../../../data/models/sector_model.dart';
+import '../../../data/models/user_model.dart';
 import '../../../routes/app_routes.dart';
 import '../../../widgets/app_bottom_nav_bar.dart';
 import '../../../widgets/app_hero_header.dart';
@@ -128,7 +131,7 @@ class _CreateIssueScreenState extends State<CreateIssueScreen> {
         .map((c) => c.name)
         .firstOrNull;
     final locationLabel =
-        campusName != null && campusName.isNotEmpty ? '${sector.name} - $campusName' : sector.name;
+        (campusName?.isNotEmpty ?? false) ? '${sector.name} - $campusName' : sector.name;
 
     final created = await _issueViewModel.createIssue(
       title: _titleController.text.trim(),
@@ -141,8 +144,7 @@ class _CreateIssueScreenState extends State<CreateIssueScreen> {
     );
     if (!mounted) return;
     if (created == null) {
-      final error = _issueViewModel.error;
-      if (error != null) ErrorFeedback.showSnackBar(context, error);
+      if (_issueViewModel.error != null) ErrorFeedback.showSnackBar(context, _issueViewModel.error!);
       return;
     }
 
@@ -152,6 +154,7 @@ class _CreateIssueScreenState extends State<CreateIssueScreen> {
       _selectedSector = null;
       _photoDataUris.clear();
     });
+    if (_authViewModel.isLoggedIn) unawaited(_authViewModel.refreshProfile());
     _showCreatedSnackBar(created);
 
     if (widget.onIssueCreated != null) {
@@ -193,21 +196,13 @@ class _CreateIssueScreenState extends State<CreateIssueScreen> {
     );
   }
 
-  void _handleBack() {
-    if (widget.isEmbedded && widget.onBackToHome != null) {
-      widget.onBackToHome!();
-    } else {
-      Navigator.of(context).pop();
-    }
-  }
+  void _handleBack() => (widget.isEmbedded && widget.onBackToHome != null)
+      ? widget.onBackToHome!()
+      : Navigator.of(context).pop();
 
-  void _openNotifications() {
-    if (widget.onNotificationsTap != null) {
-      widget.onNotificationsTap!();
-    } else {
-      Navigator.of(context).pushNamed(AppRoutes.notifications);
-    }
-  }
+  void _openNotifications() => widget.onNotificationsTap != null
+      ? widget.onNotificationsTap!()
+      : Navigator.of(context).pushNamed(AppRoutes.notifications);
 
   @override
   Widget build(BuildContext context) {
@@ -229,60 +224,79 @@ class _CreateIssueScreenState extends State<CreateIssueScreen> {
                 ),
               Expanded(
                 child: ListenableBuilder(
-                  listenable: _issueViewModel,
-                  builder: (context, _) => SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 100),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 440),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            AppPageTitleRow(title: 'Criar ocorrência', onBack: _handleBack),
-                            const SizedBox(height: 12),
-                            Container(
-                              decoration: BoxDecoration(
-                                color: AppColors.cardBackground,
-                                borderRadius: BorderRadius.circular(28),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.10),
-                                    blurRadius: 28,
-                                    offset: const Offset(0, 10),
+                  listenable: Listenable.merge([_issueViewModel, _authViewModel]),
+                  builder: (context, _) {
+                    final stats = UserIssueStatsModel.computeForUser(
+                      user: _authViewModel.currentUser,
+                      issues: _issueViewModel.allIssues,
+                    );
+                    final limitReached = _authViewModel.isLoggedIn && stats.hasReachedActiveLimit;
+                    return SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 100),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 440),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              AppPageTitleRow(title: 'Criar ocorrência', onBack: _handleBack),
+                              if (limitReached)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 8),
+                                  child: Container(
+                                    key: const Key('create_issue_limit_banner'),
+                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.errorBg,
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(color: AppColors.error.withValues(alpha: 0.4)),
+                                    ),
+                                    child: Text(
+                                      'Você já possui ${stats.maxActive}/${stats.maxActive} ocorrências ativas. Aguarde a resolução de uma antes de publicar outra.',
+                                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.error),
+                                    ),
                                   ),
-                                ],
-                              ),
-                              padding: const EdgeInsets.fromLTRB(22, 20, 22, 24),
-                              child: CreateIssueForm(
-                                formKey: _formKey,
-                                titleController: _titleController,
-                                descriptionController: _descriptionController,
-                                photoDataUris: _photoDataUris,
-                                campuses: _issueViewModel.campuses,
-                                sectors: _issueViewModel.sectors,
-                                selectedCampusId: _issueViewModel.selectedCampusId,
-                                selectedSector: _selectedSector,
-                                isLoadingCatalog: _issueViewModel.isLoadingCatalog,
-                                isSubmitting: _issueViewModel.isSubmitting,
-                                onPickCamera: () => _handlePickPhoto(fromCamera: true),
-                                onPickGallery: () => _handlePickPhoto(fromCamera: false),
-                                onAdjustPhoto: _handleAdjustPhoto,
-                                onRemovePhoto: _handleRemovePhoto,
-                                onSetCoverPhoto: _handleSetCoverPhoto,
-                                onCampusSelected: _handleCampusSelected,
-                                onSectorSelected: (sector) => setState(() => _selectedSector = sector),
-                                onRetryCatalog: () => _issueViewModel.loadCampusesAndSectors(
-                                  preferredCampusId: _authViewModel.currentUser?.campusId,
                                 ),
-                                onSubmit: _handleSubmit,
+                              const SizedBox(height: 12),
+                              Container(
+                                decoration: BoxDecoration(
+                                  color: AppColors.cardBackground,
+                                  borderRadius: BorderRadius.circular(24),
+                                  border: Border.all(color: AppColors.borderLight),
+                                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.045), blurRadius: 16, offset: const Offset(0, 5))],
+                                ),
+                                padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
+                                child: CreateIssueForm(
+                                  formKey: _formKey,
+                                  titleController: _titleController,
+                                  descriptionController: _descriptionController,
+                                  photoDataUris: _photoDataUris,
+                                  campuses: _issueViewModel.campuses,
+                                  sectors: _issueViewModel.sectors,
+                                  selectedCampusId: _issueViewModel.selectedCampusId,
+                                  selectedSector: _selectedSector,
+                                  isLoadingCatalog: _issueViewModel.isLoadingCatalog,
+                                  isSubmitting: _issueViewModel.isSubmitting,
+                                  onPickCamera: () => _handlePickPhoto(fromCamera: true),
+                                  onPickGallery: () => _handlePickPhoto(fromCamera: false),
+                                  onAdjustPhoto: _handleAdjustPhoto,
+                                  onRemovePhoto: _handleRemovePhoto,
+                                  onSetCoverPhoto: _handleSetCoverPhoto,
+                                  onCampusSelected: _handleCampusSelected,
+                                  onSectorSelected: (sector) => setState(() => _selectedSector = sector),
+                                  onRetryCatalog: () => _issueViewModel.loadCampusesAndSectors(
+                                    preferredCampusId: _authViewModel.currentUser?.campusId,
+                                  ),
+                                  onSubmit: _handleSubmit,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  ),
+                    );
+                  },
                 ),
               ),
             ],

@@ -34,7 +34,7 @@ class ProfileIdentityHeader extends StatelessWidget {
                 textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 26,
+                  fontSize: 24,
                   fontWeight: FontWeight.w900,
                   color: AppColors.textDark,
                   letterSpacing: -0.3,
@@ -43,15 +43,23 @@ class ProfileIdentityHeader extends StatelessWidget {
             ),
             if (canEdit) ...[
               const SizedBox(width: 8),
-              InkWell(
-                onTap: onEditName,
-                borderRadius: BorderRadius.circular(16),
-                child: const Padding(
-                  padding: EdgeInsets.all(6),
-                  child: Icon(
-                    Icons.edit_rounded,
-                    size: 18,
-                    color: AppColors.primaryYellowDark,
+              Tooltip(
+                message: 'Editar nome',
+                child: Material(
+                  color: AppColors.primaryYellowSoft,
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    key: const Key('edit_profile_name_button'),
+                    onTap: onEditName,
+                    customBorder: const CircleBorder(),
+                    child: const Padding(
+                      padding: EdgeInsets.all(7),
+                      child: Icon(
+                        Icons.edit_rounded,
+                        size: 16,
+                        color: AppColors.primaryYellow,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -63,9 +71,9 @@ class ProfileIdentityHeader extends StatelessWidget {
           userEmail,
           textAlign: TextAlign.center,
           style: const TextStyle(
-            fontSize: 14,
+            fontSize: 13.5,
             fontWeight: FontWeight.w500,
-            color: AppColors.textLight,
+            color: AppColors.textMuted,
           ),
         ),
         if (campus.isNotEmpty || matricula.isNotEmpty) ...[
@@ -94,23 +102,21 @@ class _ProfileInfoBadge extends StatelessWidget {
   final IconData icon;
   final String label;
 
-  const _ProfileInfoBadge({
-    required this.icon,
-    required this.label,
-  });
+  const _ProfileInfoBadge({required this.icon, required this.label});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.primaryYellowSoft,
-        borderRadius: BorderRadius.circular(12),
+        color: AppColors.surfaceSubtle,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.borderLight),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: AppColors.primaryYellowDark),
+          Icon(icon, size: 14, color: AppColors.primaryYellow),
           const SizedBox(width: 5),
           Flexible(
             child: Text(
@@ -119,7 +125,7 @@ class _ProfileInfoBadge extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: AppColors.primaryYellowDark,
+                color: AppColors.textDark,
               ),
             ),
           ),

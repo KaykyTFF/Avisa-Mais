@@ -98,52 +98,72 @@ class IssueCampusSectorPicker extends StatelessWidget {
             Text(
               title,
               style: const TextStyle(
-                fontSize: 18,
+                fontSize: 17,
                 fontWeight: FontWeight.w800,
-                color: AppColors.textDark,
+                color: AppColors.textWarmBrown,
               ),
             ),
             const SizedBox(height: 14),
             Expanded(
               child: ListView.separated(
                 itemCount: items.length,
-                separatorBuilder: (_, _) => Divider(
-                  height: 1,
-                  color: Colors.grey.shade200,
-                ),
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
                 itemBuilder: (_, index) {
                   final item = items[index];
                   final selected = isSelected(item);
-                  return ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 4,
-                    ),
-                    title: Text(
-                      labelBuilder(item),
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight:
-                            selected ? FontWeight.w700 : FontWeight.w500,
-                        color: selected
-                            ? AppColors.primaryYellowDark
-                            : AppColors.textDark,
+                  return Material(
+                    color: selected
+                        ? AppColors.primaryYellowSoft
+                        : AppColors.surfaceSubtle,
+                    borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () {
+                        onSelect(item);
+                        Navigator.of(ctx).pop();
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 13,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: selected
+                                ? AppColors.primaryYellow
+                                : AppColors.borderLight,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                labelBuilder(item),
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: selected
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
+                                  color: selected
+                                      ? AppColors.textWarmBrown
+                                      : AppColors.textDark,
+                                ),
+                              ),
+                            ),
+                            Icon(
+                              selected
+                                  ? Icons.check_circle_rounded
+                                  : Icons.chevron_right_rounded,
+                              size: 20,
+                              color: selected
+                                  ? AppColors.textYellowLink
+                                  : AppColors.textLight,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    trailing: selected
-                        ? const Icon(
-                            Icons.check_circle,
-                            color: AppColors.primaryYellow,
-                          )
-                        : const Icon(
-                            Icons.arrow_forward_ios_rounded,
-                            size: 16,
-                            color: Colors.grey,
-                          ),
-                    onTap: () {
-                      onSelect(item);
-                      Navigator.of(ctx).pop();
-                    },
                   );
                 },
               ),
@@ -207,24 +227,36 @@ class _PickerButton extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: AppColors.inputBackground,
+          color: hasValue
+              ? AppColors.primaryYellowTint
+              : AppColors.surfaceSubtle,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: hasValue ? AppColors.primaryYellow : Colors.transparent,
+            color: hasValue
+                ? AppColors.primaryYellow.withValues(alpha: 0.75)
+                : AppColors.borderLight,
             width: 1.2,
           ),
         ),
         child: Row(
           children: [
-            Icon(icon, size: 20, color: AppColors.textMuted),
+            Icon(
+              icon,
+              size: 20,
+              color: hasValue
+                  ? AppColors.textWarmBrown
+                  : AppColors.textYellowLink,
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 label,
                 style: TextStyle(
                   fontSize: 14,
-                  color: hasValue ? AppColors.textDark : AppColors.textLight,
-                  fontWeight: hasValue ? FontWeight.w600 : FontWeight.normal,
+                  color: hasValue
+                      ? AppColors.textWarmBrown
+                      : AppColors.textLight,
+                  fontWeight: hasValue ? FontWeight.w700 : FontWeight.normal,
                 ),
               ),
             ),
@@ -239,9 +271,9 @@ class _PickerButton extends StatelessWidget {
               )
             else
               const Icon(
-                Icons.arrow_forward_ios_rounded,
-                color: AppColors.primaryYellow,
-                size: 18,
+                Icons.chevron_right_rounded,
+                color: AppColors.textYellowLink,
+                size: 22,
               ),
           ],
         ),

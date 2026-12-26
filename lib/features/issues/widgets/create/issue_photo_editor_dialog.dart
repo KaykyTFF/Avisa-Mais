@@ -110,14 +110,22 @@ class _IssuePhotoEditorDialogState extends State<_IssuePhotoEditorDialog> {
       titlePadding: const EdgeInsets.fromLTRB(20, 18, 16, 8),
       contentPadding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
       actionsPadding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
-      title: const Row(
+      title: Row(
         children: [
-          Icon(Icons.crop_rotate_rounded, color: AppColors.textYellowLink),
-          SizedBox(width: 10),
-          Expanded(
+          Container(
+            width: 34,
+            height: 34,
+            decoration: const BoxDecoration(
+              color: AppColors.primaryYellowSoft,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.crop_rotate_rounded, size: 18, color: AppColors.textWarmBrown),
+          ),
+          const SizedBox(width: 10),
+          const Expanded(
             child: Text(
               'Ajustar foto',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textDark),
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.textWarmBrown),
             ),
           ),
         ],
@@ -261,11 +269,11 @@ class _EditorToolButton extends StatelessWidget {
       message: tooltip,
       child: OutlinedButton.icon(
         onPressed: onTap,
-        icon: Icon(icon, size: 16, color: AppColors.textYellowLink),
-        label: Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textDark)),
+        icon: Icon(icon, size: 16, color: AppColors.textWarmBrown),
+        label: Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textWarmBrown)),
         style: OutlinedButton.styleFrom(
-          side: const BorderSide(color: AppColors.borderLight),
-          backgroundColor: AppColors.surfaceSubtle,
+          side: BorderSide(color: AppColors.primaryYellow.withValues(alpha: 0.5)),
+          backgroundColor: AppColors.primaryYellowTint,
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           visualDensity: VisualDensity.compact,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
