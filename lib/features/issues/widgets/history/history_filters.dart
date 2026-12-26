@@ -4,7 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 
 enum HistoryFilter { all, myIssues, inProgress, resolved, pending }
 
-enum HistorySort { recent, mostVoted }
+enum HistorySort { recent, oldest, mostVoted, mostDownvoted }
 
 class HistorySearchSortBar extends StatelessWidget {
   final TextEditingController controller;
@@ -18,6 +18,43 @@ class HistorySearchSortBar extends StatelessWidget {
     required this.onSortChanged,
   });
 
+  PopupMenuItem<HistorySort> _buildSortItem({
+    required HistorySort value,
+    required IconData icon,
+    required String label,
+  }) {
+    final isSelected = currentSort == value;
+    final fgColor = isSelected ? AppColors.textWarmBrown : AppColors.textDark;
+    final iconColor =
+        isSelected ? AppColors.textYellowLink : AppColors.textMuted;
+
+    return PopupMenuItem<HistorySort>(
+      value: value,
+      child: Row(
+        children: [
+          Icon(icon, size: 17, color: iconColor),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                color: fgColor,
+              ),
+            ),
+          ),
+          if (isSelected)
+            const Icon(
+              Icons.check_rounded,
+              size: 16,
+              color: AppColors.textYellowLink,
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -25,9 +62,9 @@ class HistorySearchSortBar extends StatelessWidget {
         Expanded(
           child: Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.cardBackground,
               borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: Colors.grey.shade200),
+              border: Border.all(color: AppColors.borderLight),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.03),
@@ -47,13 +84,17 @@ class HistorySearchSortBar extends StatelessWidget {
                 ),
                 prefixIcon: const Icon(
                   Icons.search_rounded,
-                  color: AppColors.primaryYellow,
+                  color: AppColors.textMuted,
                   size: 20,
                 ),
                 suffixIcon: controller.text.isNotEmpty
                     ? IconButton(
                         tooltip: 'Limpar busca',
-                        icon: const Icon(Icons.clear_rounded, size: 18),
+                        icon: const Icon(
+                          Icons.clear_rounded,
+                          size: 18,
+                          color: AppColors.textMuted,
+                        ),
                         onPressed: controller.clear,
                       )
                     : null,
@@ -69,45 +110,45 @@ class HistorySearchSortBar extends StatelessWidget {
         ),
         const SizedBox(width: 10),
         PopupMenuButton<HistorySort>(
+          key: const Key('history_sort_button'),
+          tooltip: 'Ordenar histórico',
           initialValue: currentSort,
           onSelected: onSortChanged,
+          color: AppColors.cardBackground,
+          surfaceTintColor: Colors.transparent,
+          elevation: 6,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: AppColors.borderLight),
           ),
-          itemBuilder: (_) => const [
-            PopupMenuItem(
+          itemBuilder: (_) => [
+            _buildSortItem(
               value: HistorySort.recent,
-              child: Row(
-                children: [
-                  Icon(Icons.schedule_rounded, size: 18, color: AppColors.textDark),
-                  SizedBox(width: 8),
-                  Text(
-                    'Mais recentes',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                  ),
-                ],
-              ),
+              icon: Icons.schedule_rounded,
+              label: 'Mais recentes',
             ),
-            PopupMenuItem(
+            _buildSortItem(
+              value: HistorySort.oldest,
+              icon: Icons.history_rounded,
+              label: 'Mais antigos',
+            ),
+            _buildSortItem(
               value: HistorySort.mostVoted,
-              child: Row(
-                children: [
-                  Icon(Icons.thumb_up_outlined, size: 18, color: AppColors.textDark),
-                  SizedBox(width: 8),
-                  Text(
-                    'Mais votados',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                  ),
-                ],
-              ),
+              icon: Icons.arrow_upward_rounded,
+              label: 'Mais votados bem',
+            ),
+            _buildSortItem(
+              value: HistorySort.mostDownvoted,
+              icon: Icons.arrow_downward_rounded,
+              label: 'Mais votados mal',
             ),
           ],
           child: Container(
             padding: const EdgeInsets.all(11),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.cardBackground,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.grey.shade200),
+              border: Border.all(color: AppColors.borderLight),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.03),
@@ -118,7 +159,7 @@ class HistorySearchSortBar extends StatelessWidget {
             ),
             child: const Icon(
               Icons.swap_vert_rounded,
-              color: AppColors.primaryYellowDark,
+              color: AppColors.textYellowLink,
               size: 22,
             ),
           ),
@@ -206,21 +247,12 @@ class _FilterChipItem extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primaryYellow : Colors.white,
+          color: isSelected ? AppColors.primaryYellow : AppColors.cardBackground,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? AppColors.primaryYellow : Colors.grey.shade300,
+            color: isSelected ? AppColors.primaryYellow : AppColors.borderLight,
             width: 1,
           ),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: AppColors.primaryYellow.withValues(alpha: 0.3),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

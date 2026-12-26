@@ -47,7 +47,7 @@ class HistoryViewModel extends SafeChangeNotifier {
       );
       if (isDisposed || token != _requestToken) return;
       _metrics = result.metrics;
-      _emit(ViewState<List<IssueModel>>.success(result.items));
+      _emit(ViewState<List<IssueModel>>.success(_applySort(result.items)));
     } catch (error) {
       if (isDisposed || token != _requestToken) return;
       final appError = AppException.fromError(error);
@@ -93,6 +93,35 @@ class HistoryViewModel extends SafeChangeNotifier {
       HistoryFilter.pending => 'PENDING',
       HistoryFilter.all || HistoryFilter.myIssues => null,
     };
+  }
+
+  List<IssueModel> _applySort(List<IssueModel> source) {
+    final sorted = List<IssueModel>.of(source);
+    switch (_sort) {
+      case HistorySort.recent:
+        return List.unmodifiable(sorted);
+      case HistorySort.oldest:
+        final hasDates = sorted.any((i) => i.createdAt != null);
+        if (!hasDates) return List.unmodifiable(sorted.reversed);
+        sorted.sort((a, b) {
+          final aTime = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+          final bTime = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+          return aTime.compareTo(bTime);
+        });
+        return List.unmodifiable(sorted);
+      case HistorySort.mostVoted:
+        sorted.sort((a, b) {
+          final byUp = b.upvotes.compareTo(a.upvotes);
+          return byUp != 0 ? byUp : b.score.compareTo(a.score);
+        });
+        return List.unmodifiable(sorted);
+      case HistorySort.mostDownvoted:
+        sorted.sort((a, b) {
+          final byDown = b.downvotes.compareTo(a.downvotes);
+          return byDown != 0 ? byDown : a.score.compareTo(b.score);
+        });
+        return List.unmodifiable(sorted);
+    }
   }
 
   void _emit(ViewState<List<IssueModel>> nextState) {

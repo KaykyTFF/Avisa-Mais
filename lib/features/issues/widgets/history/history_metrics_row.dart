@@ -26,7 +26,7 @@ class HistoryMetricsRow extends StatelessWidget {
             value: '$total',
             icon: Icons.assignment_rounded,
             color: AppColors.textDark,
-            bgColor: AppColors.backgroundGray,
+            bgColor: AppColors.inputBackground,
           ),
         ),
         const SizedBox(width: 10),
@@ -45,8 +45,8 @@ class HistoryMetricsRow extends StatelessWidget {
             label: 'Pendentes',
             value: '$pending',
             icon: Icons.hourglass_top_rounded,
-            color: AppColors.statusPending,
-            bgColor: AppColors.statusPendingBg,
+            color: AppColors.textYellowLink,
+            bgColor: AppColors.primaryYellowSoft,
           ),
         ),
         const SizedBox(width: 10),
@@ -54,8 +54,8 @@ class HistoryMetricsRow extends StatelessWidget {
           child: _MetricTile(
             label: 'Apoios',
             value: '$votes',
-            icon: Icons.thumb_up_alt_rounded,
-            color: AppColors.primaryYellowDark,
+            icon: Icons.arrow_upward_rounded,
+            color: AppColors.textWarmBrown,
             bgColor: AppColors.primaryYellowSoft,
           ),
         ),
@@ -84,9 +84,9 @@ class _MetricTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.cardBackground,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppColors.borderLight),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),

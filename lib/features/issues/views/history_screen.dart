@@ -108,7 +108,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ListenableBuilder(
             listenable: _historyViewModel,
             builder: (context, _) {
-              final items = _historyViewModel.items;
               final metrics = _historyViewModel.metrics;
 
               return RefreshIndicator(
@@ -134,7 +133,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _buildPageTitle(items.length),
+                            _buildPageTitle(),
                             const SizedBox(height: 14),
                             HistorySearchSortBar(
                               controller: _searchController,
@@ -187,7 +186,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
-  Widget _buildPageTitle(int visibleCount) {
+  Widget _buildPageTitle() {
     return AppPageTitleRow(
       title: 'Histórico de Demandas',
       onBack: () {
@@ -197,21 +196,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
           Navigator.of(context).pop();
         }
       },
-      trailing: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-        decoration: BoxDecoration(
-          color: AppColors.primaryYellowSoft,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Text(
-          '$visibleCount',
-          style: const TextStyle(
-            color: AppColors.textWarmBrown,
-            fontSize: 12,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-      ),
     );
   }
 

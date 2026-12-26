@@ -75,6 +75,12 @@ void main() {
       await vm.setFilter(HistoryFilter.all);
       await vm.setSort(HistorySort.mostVoted);
       expect(vm.items.first.upvotes, greaterThanOrEqualTo(vm.items.last.upvotes));
+
+      await vm.setSort(HistorySort.mostDownvoted);
+      expect(vm.items.first.downvotes, greaterThanOrEqualTo(vm.items.last.downvotes));
+
+      await vm.setSort(HistorySort.oldest);
+      expect(vm.items.length, equals(5));
       vm.dispose();
     });
 
@@ -116,6 +122,16 @@ void main() {
         expect(find.textContaining('Bem-vindo de volta'), findsNothing);
         expect(find.text('Histórico de Demandas'), findsOneWidget);
         expect(find.text('Datashow quebrado'), findsOneWidget);
+
+        // Abre menu de ordenação e valida as 4 opções
+        await tester.tap(find.byKey(const Key('history_sort_button')));
+        await tester.pumpAndSettle();
+        expect(find.text('Mais recentes'), findsOneWidget);
+        expect(find.text('Mais antigos'), findsOneWidget);
+        expect(find.text('Mais votados bem'), findsOneWidget);
+        expect(find.text('Mais votados mal'), findsOneWidget);
+        await tester.tap(find.text('Mais votados mal'));
+        await tester.pumpAndSettle();
 
         final resolvedChip = find.text('Resolvidas');
         await tester.ensureVisible(resolvedChip);

@@ -34,25 +34,16 @@ class HistoryIssueCard extends StatelessWidget {
     final isResolved = lower.startsWith('resolv');
     final isInProgress = lower.contains('andamento');
 
-    final statusColor = isResolved
-        ? AppColors.statusResolved
-        : (isInProgress ? const Color(0xFF2563EB) : AppColors.statusPending);
     final statusBgColor = isResolved
-        ? AppColors.statusResolvedBg
-        : (isInProgress ? const Color(0xFFEFF6FF) : AppColors.statusPendingBg);
-    final statusIcon = isResolved
-        ? Icons.check_circle_rounded
-        : (isInProgress ? Icons.autorenew_rounded : Icons.schedule_rounded);
+        ? AppColors.statusResolved
+        : (isInProgress ? AppColors.statusInProgress : AppColors.primaryYellow);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: isResolved ? Colors.green.shade100 : Colors.grey.shade200,
-          width: 1,
-        ),
+        color: AppColors.cardBackground,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.borderLight, width: 1),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
@@ -64,7 +55,7 @@ class HistoryIssueCard extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(20),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -82,7 +73,7 @@ class HistoryIssueCard extends StatelessWidget {
                       child: const Icon(
                         Icons.school_rounded,
                         size: 14,
-                        color: AppColors.primaryYellowDark,
+                        color: AppColors.textYellowLink,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -103,31 +94,20 @@ class HistoryIssueCard extends StatelessWidget {
                     const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
+                        horizontal: 11,
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
                         color: statusBgColor,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: statusColor.withValues(alpha: 0.3),
-                          width: 1,
-                        ),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(statusIcon, size: 13, color: statusColor),
-                          const SizedBox(width: 4),
-                          Text(
-                            item.status,
-                            style: TextStyle(
-                              color: statusColor,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ],
+                      child: Text(
+                        item.status,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                   ],
@@ -180,22 +160,30 @@ class HistoryIssueCard extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: 14),
-                const Divider(height: 1, color: Color(0xFFF3F4F6)),
+                const Divider(height: 1, color: AppColors.borderLight),
                 const SizedBox(height: 12),
                 Row(
                   children: [
                     _VoteBadge(
                       icon: Icons.arrow_upward_rounded,
                       count: item.upvotes,
-                      color: const Color(0xFF16A34A),
-                      bgColor: const Color(0xFFF0FDF4),
+                      color: item.userUpvoted
+                          ? AppColors.voteUpFg
+                          : AppColors.textMuted,
+                      bgColor: item.userUpvoted
+                          ? AppColors.voteUpBgActive
+                          : AppColors.inputBackground,
                     ),
                     const SizedBox(width: 8),
                     _VoteBadge(
                       icon: Icons.arrow_downward_rounded,
                       count: item.downvotes,
-                      color: const Color(0xFFDC2626),
-                      bgColor: const Color(0xFFFEF2F2),
+                      color: item.userDownvoted
+                          ? AppColors.voteDownFg
+                          : AppColors.textMuted,
+                      bgColor: item.userDownvoted
+                          ? AppColors.voteDownBgActive
+                          : AppColors.inputBackground,
                     ),
                     const Spacer(),
                     const Row(
@@ -206,14 +194,14 @@ class HistoryIssueCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
-                            color: AppColors.primaryYellowDark,
+                            color: AppColors.textYellowLink,
                           ),
                         ),
                         SizedBox(width: 4),
                         Icon(
                           Icons.arrow_forward_rounded,
                           size: 14,
-                          color: AppColors.primaryYellowDark,
+                          color: AppColors.textYellowLink,
                         ),
                       ],
                     ),
@@ -244,14 +232,15 @@ class _VoteBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: bgColor,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.borderLight),
       ),
       child: Row(
         children: [
-          Icon(icon, size: 14, color: color),
+          Icon(icon, size: 13.5, color: color),
           const SizedBox(width: 4),
           Text(
             '$count',
