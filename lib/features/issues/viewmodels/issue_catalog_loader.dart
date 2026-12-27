@@ -64,4 +64,29 @@ class IssueCatalogLoader {
       onNotify();
     }
   }
+
+  Future<SectorModel?> createSector({
+    required String campusId,
+    required String name,
+    required void Function() onNotify,
+    required void Function(AppException? error) onError,
+  }) async {
+    onError(null);
+    onNotify();
+    try {
+      final created = await _repository.createSector(
+        campusId: campusId,
+        name: name,
+      );
+      if (selectedCampusId == campusId) {
+        sectors = await _repository.fetchSectors(campusId);
+      }
+      onNotify();
+      return created;
+    } catch (error) {
+      onError(AppException.fromError(error));
+      onNotify();
+      return null;
+    }
+  }
 }

@@ -8,6 +8,7 @@ import '../models/user_model.dart';
 import '../services/issue_photo_service.dart';
 import '../services/profile_photo_service.dart';
 import 'in_memory_issue_fixtures.dart';
+import 'in_memory_sector_store.dart';
 import 'issue_repository.dart';
 import 'issue_vote_toggle_helper.dart';
 
@@ -16,6 +17,7 @@ class InMemoryIssueRepository implements IssueRepository {
   final List<IssueModel> _issues = [];
   final Map<String, List<CommentModel>> _comments = {};
   final Map<String, List<IssueStatusHistoryModel>> _statusHistory = {};
+  final InMemorySectorStore _sectorStore = InMemorySectorStore();
   final IssuePhotoService _photoService;
   final UserModel? Function()? currentUserProvider;
 
@@ -224,14 +226,15 @@ class InMemoryIssueRepository implements IssueRepository {
       InMemoryIssueFixtures.defaultCampuses;
 
   @override
-  Future<List<SectorModel>> fetchSectors(String campusId) async {
-    const names = InMemoryIssueFixtures.defaultSectorNames;
-    return List<SectorModel>.generate(
-      names.length,
-      (i) => SectorModel(id: '${campusId}_s${i + 1}', campusId: campusId, name: names[i]),
-      growable: false,
-    );
-  }
+  Future<List<SectorModel>> fetchSectors(String campusId) async =>
+      _sectorStore.listForCampus(campusId);
+
+  @override
+  Future<SectorModel> createSector({
+    required String campusId,
+    required String name,
+  }) async =>
+      _sectorStore.create(campusId: campusId, name: name);
 
   @override
   Future<String?> pickIssuePhoto({required bool fromCamera}) => _photoService.pickIssuePhotoDataUri(

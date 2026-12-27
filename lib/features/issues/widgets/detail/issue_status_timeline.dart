@@ -6,13 +6,19 @@ import '../../../../data/models/issue_history_model.dart';
 class IssueStatusTimeline extends StatelessWidget {
   final List<IssueStatusHistoryModel> entries;
   final bool canChangeStatus;
+  final bool isResolved;
+  final bool isUpdatingStatus;
   final VoidCallback? onChangeStatus;
+  final VoidCallback? onMarkAsDone;
 
   const IssueStatusTimeline({
     super.key,
     required this.entries,
     this.canChangeStatus = false,
+    this.isResolved = false,
+    this.isUpdatingStatus = false,
     this.onChangeStatus,
+    this.onMarkAsDone,
   });
 
   @override
@@ -27,7 +33,7 @@ class IssueStatusTimeline extends StatelessWidget {
         border: Border.all(color: AppColors.borderLight),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
@@ -49,7 +55,7 @@ class IssueStatusTimeline extends StatelessWidget {
               ),
               if (canChangeStatus && onChangeStatus != null)
                 TextButton.icon(
-                  onPressed: onChangeStatus,
+                  onPressed: isUpdatingStatus ? null : onChangeStatus,
                   style: TextButton.styleFrom(
                     foregroundColor: AppColors.textWarmBrown,
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -63,6 +69,27 @@ class IssueStatusTimeline extends StatelessWidget {
                 ),
             ],
           ),
+          if (canChangeStatus && !isResolved && onMarkAsDone != null) ...[
+            const SizedBox(height: 10),
+            ElevatedButton.icon(
+              key: const Key('mark_issue_done_button'),
+              onPressed: isUpdatingStatus ? null : onMarkAsDone,
+              icon: const Icon(Icons.check_circle_outline_rounded, size: 18),
+              label: Text(
+                isUpdatingStatus ? 'Concluindo...' : 'Marcar como feita',
+                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.statusResolved,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(vertical: 11),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ),
+          ],
           if (entries.isNotEmpty) ...[
             const SizedBox(height: 14),
             for (var i = 0; i < entries.length; i++)

@@ -74,6 +74,8 @@ class UserModel {
   final String matricula;
   final String campus;
   final String? campusId;
+  final String? sector;
+  final String? sectorId;
   final String role;
   final String? avatarUrl;
   final bool emailVerified;
@@ -86,11 +88,30 @@ class UserModel {
     required this.matricula,
     required this.campus,
     this.campusId,
+    this.sector,
+    this.sectorId,
     this.role = 'STUDENT',
     this.avatarUrl,
     this.emailVerified = true,
     this.issueStats,
   });
+
+  bool get isSectorManager {
+    final normalized = role.trim().toUpperCase();
+    return normalized == 'STAFF' || normalized == 'ADMIN';
+  }
+
+  /// Nome limpo do setor exibido no cabeçalho do responsável (ex.: "Informática").
+  String get sectorDisplayName {
+    final raw = (sector != null && sector!.trim().isNotEmpty)
+        ? sector!.trim()
+        : name.trim();
+    final cleaned = raw.replaceFirst(
+      RegExp(r'^setor\s+(de\s+)?', caseSensitive: false),
+      '',
+    );
+    return cleaned.isNotEmpty ? cleaned : 'Setor IFPI';
+  }
 
   UserModel copyWith({
     String? id,
@@ -99,6 +120,8 @@ class UserModel {
     String? matricula,
     String? campus,
     String? campusId,
+    String? sector,
+    String? sectorId,
     String? role,
     String? avatarUrl,
     bool clearAvatar = false,
@@ -112,6 +135,8 @@ class UserModel {
       matricula: matricula ?? this.matricula,
       campus: campus ?? this.campus,
       campusId: campusId ?? this.campusId,
+      sector: sector ?? this.sector,
+      sectorId: sectorId ?? this.sectorId,
       role: role ?? this.role,
       avatarUrl: clearAvatar ? null : (avatarUrl ?? this.avatarUrl),
       emailVerified: emailVerified ?? this.emailVerified,
@@ -138,6 +163,8 @@ class UserModel {
           matricula: matricula,
           campus: campus,
           campusId: json['campusId'] as String?,
+          sector: json['sector'] as String?,
+          sectorId: json['sectorId'] as String?,
           role: json['role'] is String ? json['role'] as String : 'STUDENT',
           avatarUrl: json['avatarUrl'] as String?,
           emailVerified: json['emailVerified'] is bool
@@ -158,6 +185,8 @@ class UserModel {
       'matricula': matricula,
       'campus': campus,
       if (campusId != null) 'campusId': campusId,
+      if (sector != null) 'sector': sector,
+      if (sectorId != null) 'sectorId': sectorId,
       'role': role,
       if (avatarUrl != null) 'avatarUrl': avatarUrl,
       'emailVerified': emailVerified,

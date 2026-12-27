@@ -13,6 +13,7 @@ import '../features/profile/views/profile_screen.dart';
 import '../features/settings/views/settings_screen.dart';
 import '../widgets/app_bottom_nav_bar.dart';
 import '../widgets/app_hero_header.dart';
+import '../widgets/manage_sectors_dialog.dart';
 
 /// Shell principal de navegação por abas do aplicativo (compositor de features).
 class HomeScreen extends StatefulWidget {
@@ -78,6 +79,23 @@ class _HomeScreenState extends State<HomeScreen> {
       _selectedIssueId = null;
       _currentTab = tab;
     });
+  }
+
+  void _openManageSectors() {
+    showManageSectorsDialog(
+      context,
+      listenable: _viewModel,
+      getCampuses: () => _viewModel.campuses,
+      getSectors: () => _viewModel.sectors,
+      getSelectedCampusId: () => _viewModel.selectedCampusId,
+      isLoading: () => _viewModel.isLoadingCatalog,
+      onLoadAll: (id) => _viewModel.loadCampusesAndSectors(preferredCampusId: id),
+      onSelectCampus: _viewModel.loadSectorsForCampus,
+      onCreateSector: (campusId, name) =>
+          _viewModel.createSector(campusId: campusId, name: name),
+      getLastError: () => _viewModel.error,
+      preferredCampusId: _authViewModel.currentUser?.campusId,
+    );
   }
 
   Widget _buildActiveOverlay({
@@ -169,10 +187,12 @@ class _HomeScreenState extends State<HomeScreen> {
             _notificationsViewModel,
           ]),
           builder: (context, _) {
-            final activeName = _authViewModel.currentUser?.name.trim() ?? '';
+            final currentUser = _authViewModel.currentUser;
+            final activeName = currentUser?.name.trim() ?? '';
             final resolvedUserName = activeName.isNotEmpty
                 ? activeName
                 : widget.userName;
+            final isSectorManager = currentUser?.isSectorManager ?? false;
             final unreadCount = _notificationsViewModel.unreadCount;
 
             return Stack(
@@ -184,6 +204,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     enabled: showHomeFeed,
                     child: IssuesFeedView(
                       userName: resolvedUserName,
+                      isSectorManager: isSectorManager,
+                      sectorDisplayName: currentUser?.sectorDisplayName,
                       viewModel: _viewModel,
                       searchController: _searchController,
                       unreadNotificationsCount: unreadCount,
@@ -192,6 +214,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       onViewAll: () => _selectTab(AppNavTab.history),
                       onNotificationsTap: () =>
                           _selectTab(AppNavTab.notifications),
+                      onManageSectors:
+                          isSectorManager ? _openManageSectors : null,
                     ),
                   ),
                 ),

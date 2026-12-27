@@ -8,24 +8,31 @@ import '../issue_card.dart';
 import 'feed_active_filters_bar.dart';
 import 'feed_filter_dropdown.dart';
 import 'feed_hero_header.dart';
+import 'feed_section_widgets.dart';
 
 class IssuesFeedView extends StatefulWidget {
   final String userName;
+  final bool isSectorManager;
+  final String? sectorDisplayName;
   final IssueViewModel viewModel;
   final TextEditingController searchController;
   final ValueChanged<String> onOpenIssue;
   final VoidCallback? onViewAll;
   final VoidCallback? onNotificationsTap;
+  final VoidCallback? onManageSectors;
   final int unreadNotificationsCount;
 
   const IssuesFeedView({
     super.key,
     required this.userName,
+    this.isSectorManager = false,
+    this.sectorDisplayName,
     required this.viewModel,
     required this.searchController,
     required this.onOpenIssue,
     this.onViewAll,
     this.onNotificationsTap,
+    this.onManageSectors,
     this.unreadNotificationsCount = 0,
   });
 
@@ -114,6 +121,8 @@ class _IssuesFeedViewState extends State<IssuesFeedView> {
             slivers: [
               FeedHeroHeader(
                 userName: widget.userName,
+                isSectorManager: widget.isSectorManager,
+                sectorDisplayName: widget.sectorDisplayName,
                 searchController: widget.searchController,
                 isFilterOpen: _isFilterOpen,
                 activeFilterCount: viewModel.activeFilterCount,
@@ -158,7 +167,11 @@ class _IssuesFeedViewState extends State<IssuesFeedView> {
                           ),
                         ),
                       const SizedBox(height: 12),
-                      _buildSectionHeader(),
+                      FeedSectionHeader(
+                        isSectorManager: widget.isSectorManager,
+                        onManageSectors: widget.onManageSectors,
+                        onViewAll: widget.onViewAll,
+                      ),
                     ],
                   ),
                 ),
@@ -176,7 +189,13 @@ class _IssuesFeedViewState extends State<IssuesFeedView> {
                 )
               else if (issues.isEmpty)
                 SliverToBoxAdapter(
-                  child: _buildEmptyState(viewModel, hasAnyFilterOrSearch),
+                  child: FeedEmptyState(
+                    hasError: viewModel.state.hasError,
+                    errorMessage: viewModel.errorMessage,
+                    hasAnyFilterOrSearch: hasAnyFilterOrSearch,
+                    onRetry: viewModel.refresh,
+                    onResetAll: _resetAll,
+                  ),
                 )
               else
                 SliverPadding(
@@ -202,106 +221,6 @@ class _IssuesFeedViewState extends State<IssuesFeedView> {
           ),
         );
       },
-    );
-  }
-
-  Widget _buildSectionHeader() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        const Expanded(
-          child: Text(
-            'Ocorrências Recentes',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w900,
-              color: AppColors.textDark,
-              letterSpacing: -0.3,
-            ),
-          ),
-        ),
-        if (widget.onViewAll != null)
-          TextButton(
-            onPressed: widget.onViewAll,
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.textMuted,
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.xs,
-                vertical: AppSpacing.xxs,
-              ),
-            ),
-            child: const Text(
-              'Ver todas',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildEmptyState(
-    IssueViewModel viewModel,
-    bool hasAnyFilterOrSearch,
-  ) {
-    final hasError = viewModel.state.hasError;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
-      child: Center(
-        child: Column(
-          children: [
-            Icon(
-              hasError ? Icons.cloud_off_rounded : Icons.search_off_rounded,
-              size: 54,
-              color: Colors.grey.shade400,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              hasError
-                  ? (viewModel.errorMessage ??
-                      'Não foi possível carregar as ocorrências')
-                  : 'Nenhuma ocorrência encontrada',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Colors.grey.shade600,
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            if (hasError) ...[
-              const SizedBox(height: 14),
-              TextButton.icon(
-                onPressed: viewModel.refresh,
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.primaryYellowDark,
-                ),
-                icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text(
-                  'Tentar novamente',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ),
-            ] else if (hasAnyFilterOrSearch) ...[
-              const SizedBox(height: 12),
-              TextButton.icon(
-                onPressed: _resetAll,
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.primaryYellowDark,
-                ),
-                icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text(
-                  'Limpar filtros',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
     );
   }
 }

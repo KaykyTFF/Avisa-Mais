@@ -80,22 +80,27 @@ class HttpAuthRepository implements AuthRepository {
       );
 
   @override
-  Future<UserModel> login(String email, String password) async {
-    try {
-      final response = await _http.postJson(
+  Future<UserModel> login(String email, String password) => _authenticate(
         ApiEndpoints.authLogin,
-        body: <String, dynamic>{
-          'email': email.trim().toLowerCase(),
-          'password': password,
-        },
+        {'email': email.trim().toLowerCase(), 'password': password},
       );
-      return await _persistSessionResponse(response);
+
+  @override
+  Future<UserModel> loginAsSector(String identifier, String password) => _authenticate(
+        ApiEndpoints.authSectorLogin,
+        {'identifier': identifier.trim(), 'password': password},
+      );
+
+  Future<UserModel> _authenticate(String endpoint, Map<String, dynamic> body) async {
+    try {
+      return await _persistSessionResponse(await _http.postJson(endpoint, body: body));
     } on AppException catch (error) {
       if (error.statusCode == 401 && error.code == 'UNAUTHORIZED') {
         throw AppException(
           statusCode: 401,
           code: 'INVALID_CREDENTIALS',
           message: error.message,
+          details: error.details,
           requestId: error.requestId,
         );
       }
@@ -182,14 +187,15 @@ class HttpAuthRepository implements AuthRepository {
     String? avatarUrl,
   }) =>
       _guard(() async {
-        final isDataUriAvatar =
-            avatarUrl != null && avatarUrl.trim().startsWith('data:image/');
-        final updated = isDataUriAvatar &&
-                name == null &&
-                matricula == null &&
-                campus == null &&
-                campusId == null
-            ? await _userRemote.saveAvatarDataUri(avatarUrl.trim())
+        final avatar = avatarUrl?.trim();
+        final onlyDataAvatar = avatar != null &&
+            avatar.startsWith('data:image/') &&
+            name == null &&
+            matricula == null &&
+            campus == null &&
+            campusId == null;
+        final updated = onlyDataAvatar
+            ? await _userRemote.saveAvatarDataUri(avatar)
             : await _userRemote.patchCurrentUser(
                 name: name,
                 matricula: matricula,
@@ -207,14 +213,10 @@ class HttpAuthRepository implements AuthRepository {
       _guard(() => _userRemote.selectAvatarDataUri(fromCamera: fromCamera));
 
   @override
-  Future<UserModel?> pickProfilePhoto({required bool fromCamera}) =>
-      _guard(() async {
+  Future<UserModel?> pickProfilePhoto({required bool fromCamera}) => _guard(() async {
         final user = _currentUser;
         if (user == null) throw AppException.unauthorized();
-        final updated = await _userRemote.pickAndSaveAvatar(
-          currentUser: user,
-          fromCamera: fromCamera,
-        );
+        final updated = await _userRemote.pickAndSaveAvatar(currentUser: user, fromCamera: fromCamera);
         if (updated != null) _currentUser = updated;
         return updated;
       });
@@ -252,13 +254,10 @@ class HttpAuthRepository implements AuthRepository {
   Future<UserModel> _persistSessionResponse(Map<String, dynamic> json) async {
     final userJson = json['user'];
     final tokensJson = json['tokens'];
-    if (userJson is! Map<String, dynamic> ||
-        tokensJson is! Map<String, dynamic>) {
+    if (userJson is! Map<String, dynamic> || tokensJson is! Map<String, dynamic>) {
       throw const FormatException('Invalid auth session response payload.');
     }
-    final user = await _userRemote.hydrateLocalAvatar(
-      UserModel.fromJson(userJson),
-    );
+    final user = await _userRemote.hydrateLocalAvatar(UserModel.fromJson(userJson));
     await _storage.saveTokens(AuthTokensModel.fromJson(tokensJson));
     _currentUser = user;
     _isLoggedIn = true;

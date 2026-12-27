@@ -219,6 +219,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                             userEmail: userEmail,
                                             campus: user?.campus.trim() ?? '',
                                             matricula: user?.matricula.trim() ?? '',
+                                            sectorBadge: (user?.isSectorManager ?? false)
+                                                ? 'Responsável • ${user!.sectorDisplayName}'
+                                                : '',
                                             canEdit: _authViewModel.isLoggedIn,
                                             onEditName: () => _editName(userName),
                                           ),

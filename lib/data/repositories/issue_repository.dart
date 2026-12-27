@@ -43,6 +43,10 @@ abstract interface class IssueRepository {
   Future<void> deleteIssue(String id);
   Future<List<CampusModel>> fetchCampuses();
   Future<List<SectorModel>> fetchSectors(String campusId);
+  Future<SectorModel> createSector({
+    required String campusId,
+    required String name,
+  });
   Future<String?> pickIssuePhoto({required bool fromCamera});
   Future<List<String>> pickMultipleIssuePhotos({
     int maxCount = IssueModel.maxPhotos,

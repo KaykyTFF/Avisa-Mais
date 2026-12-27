@@ -119,6 +119,17 @@ class IssueViewModel extends SafeChangeNotifier {
         onError: (error) => _actionError = error,
       );
 
+  Future<SectorModel?> createSector({
+    required String campusId,
+    required String name,
+  }) =>
+      _catalog.createSector(
+        campusId: campusId,
+        name: name,
+        onNotify: safeNotifyListeners,
+        onError: (error) => _actionError = error,
+      );
+
   Future<String?> pickIssuePhoto({required bool fromCamera}) =>
       _mutations.pickIssuePhoto(
         fromCamera: fromCamera,

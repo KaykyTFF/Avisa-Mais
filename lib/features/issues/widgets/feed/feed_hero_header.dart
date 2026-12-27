@@ -15,6 +15,8 @@ import 'feed_search_bar.dart';
 /// travamentos e perda de contexto WebGL no navegador).
 class FeedHeroHeader extends StatelessWidget {
   final String userName;
+  final bool isSectorManager;
+  final String? sectorDisplayName;
   final TextEditingController searchController;
   final bool isFilterOpen;
   final int activeFilterCount;
@@ -26,6 +28,8 @@ class FeedHeroHeader extends StatelessWidget {
   const FeedHeroHeader({
     super.key,
     required this.userName,
+    this.isSectorManager = false,
+    this.sectorDisplayName,
     required this.searchController,
     required this.isFilterOpen,
     required this.activeFilterCount,
@@ -44,6 +48,8 @@ class FeedHeroHeader extends StatelessWidget {
       pinned: true,
       delegate: _FeedHeroHeaderDelegate(
         userName: userName,
+        isSectorManager: isSectorManager,
+        sectorDisplayName: sectorDisplayName,
         searchController: searchController,
         isFilterOpen: isFilterOpen,
         activeFilterCount: activeFilterCount,
@@ -60,6 +66,8 @@ class FeedHeroHeader extends StatelessWidget {
 
 class _FeedHeroHeaderDelegate extends SliverPersistentHeaderDelegate {
   final String userName;
+  final bool isSectorManager;
+  final String? sectorDisplayName;
   final TextEditingController searchController;
   final bool isFilterOpen;
   final int activeFilterCount;
@@ -72,6 +80,8 @@ class _FeedHeroHeaderDelegate extends SliverPersistentHeaderDelegate {
 
   const _FeedHeroHeaderDelegate({
     required this.userName,
+    required this.isSectorManager,
+    required this.sectorDisplayName,
     required this.searchController,
     required this.isFilterOpen,
     required this.activeFilterCount,
@@ -149,7 +159,11 @@ class _FeedHeroHeaderDelegate extends SliverPersistentHeaderDelegate {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'Olá, $userName!',
+                          isSectorManager
+                              ? ((sectorDisplayName?.trim().isNotEmpty ?? false)
+                                  ? sectorDisplayName!.trim()
+                                  : userName)
+                              : 'Olá, $userName!',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -164,7 +178,9 @@ class _FeedHeroHeaderDelegate extends SliverPersistentHeaderDelegate {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Bem-vindo de volta ao Avisa + IFPI',
+                          isSectorManager
+                              ? 'Seja bem-vindo ao Avisa+IFPI.'
+                              : 'Bem-vindo de volta ao Avisa + IFPI',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -225,6 +241,8 @@ class _FeedHeroHeaderDelegate extends SliverPersistentHeaderDelegate {
   @override
   bool shouldRebuild(covariant _FeedHeroHeaderDelegate oldDelegate) {
     return oldDelegate.userName != userName ||
+        oldDelegate.isSectorManager != isSectorManager ||
+        oldDelegate.sectorDisplayName != sectorDisplayName ||
         oldDelegate.searchController != searchController ||
         oldDelegate.isFilterOpen != isFilterOpen ||
         oldDelegate.activeFilterCount != activeFilterCount ||

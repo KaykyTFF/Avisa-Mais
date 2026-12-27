@@ -110,8 +110,7 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
         ? await _issueViewModel.submitUpvote(issueId)
         : await _issueViewModel.submitDownvote(issueId);
     if (!mounted || ok) return;
-    final error = _issueViewModel.error;
-    if (error != null) ErrorFeedback.showSnackBar(context, error);
+    if (_issueViewModel.error != null) ErrorFeedback.showSnackBar(context, _issueViewModel.error!);
   }
 
   void _startReply(CommentModel comment) {
@@ -122,22 +121,15 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
   Future<void> _sendComment() async {
     final text = _commentController.text.trim();
     if (text.isEmpty) return;
-
     final payload = _replyingTo != null
-        ? CommentModel.formatReplyContent(
-            replyToName: _replyingTo!.userName,
-            body: text,
-          )
+        ? CommentModel.formatReplyContent(replyToName: _replyingTo!.userName, body: text)
         : text;
     final created = await _chatViewModel.sendComment(widget.issueId, payload);
     if (!mounted) return;
-
     if (created == null) {
-      final error = _chatViewModel.error;
-      if (error != null) ErrorFeedback.showSnackBar(context, error);
+      if (_chatViewModel.error != null) ErrorFeedback.showSnackBar(context, _chatViewModel.error!);
       return;
     }
-
     _commentController.clear();
     setState(() => _replyingTo = null);
     FocusScope.of(context).unfocus();
@@ -145,12 +137,9 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
 
   Future<void> _confirmDeleteComment(CommentModel comment) async {
     if (!await showDeleteCommentDialog(context) || !mounted) return;
-
     final ok = await _chatViewModel.deleteComment(widget.issueId, comment.id);
     if (!mounted) return;
-    if (!ok && _chatViewModel.error != null) {
-      ErrorFeedback.showSnackBar(context, _chatViewModel.error!);
-    }
+    if (!ok && _chatViewModel.error != null) ErrorFeedback.showSnackBar(context, _chatViewModel.error!);
   }
 
   void _openNotifications() {
@@ -165,6 +154,7 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
   Widget build(BuildContext context) {
     final listenable = Listenable.merge([
       _issueViewModel,
+      _statusViewModel,
       _chatViewModel,
       _authViewModel,
     ]);
@@ -191,15 +181,8 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
               final comments = _chatViewModel.commentsFor(widget.issueId);
               final statusHistory = _issueViewModel.getStatusHistory(widget.issueId);
               final currentUser = _authViewModel.currentUser;
-              final canManage = canUserManageIssue(
-                issue,
-                isLoggedIn: _authViewModel.isLoggedIn,
-                user: currentUser,
-              );
-              final canChangeStatus = canUserChangeIssueStatus(
-                isLoggedIn: _authViewModel.isLoggedIn,
-                user: currentUser,
-              );
+              final canManage = canUserManageIssue(issue, isLoggedIn: _authViewModel.isLoggedIn, user: currentUser);
+              final canChangeStatus = canUserChangeIssueStatus(isLoggedIn: _authViewModel.isLoggedIn, user: currentUser);
 
               return Column(
                 children: [
@@ -254,6 +237,15 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                               IssueStatusTimeline(
                                 entries: statusHistory,
                                 canChangeStatus: canChangeStatus,
+                                isResolved: issue.statusCode == 'RESOLVED' ||
+                                    issue.status.toLowerCase().startsWith('resolv'),
+                                isUpdatingStatus: _statusViewModel.isUpdating,
+                                onMarkAsDone: () => markIssueAsDoneWithFeedback(
+                                  context,
+                                  issue: issue,
+                                  viewModel: _statusViewModel,
+                                  sectorName: currentUser?.sectorDisplayName ?? 'Setor',
+                                ),
                                 onChangeStatus: () => openChangeIssueStatusDialog(
                                   context,
                                   issue: issue,

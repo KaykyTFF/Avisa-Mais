@@ -42,20 +42,11 @@ class HttpIssueRepository implements IssueRepository {
         final trimmed = query.trim();
         final res = await _http.getJson(
           ApiEndpoints.issues,
-          queryParameters: <String, String>{
-            'page': '1',
-            'limit': '50',
-            if (trimmed.isNotEmpty) 'search': trimmed,
-          },
+          queryParameters: {'page': '1', 'limit': '50', if (trimmed.isNotEmpty) 'search': trimmed},
         );
         final raw = res['data'];
-        if (raw is! List<dynamic>) {
-          throw const FormatException('Missing data list in issues response.');
-        }
-        final parsed = raw
-            .whereType<Map<String, dynamic>>()
-            .map((j) => _hydrateLocalPhoto(IssueModel.fromJson(j)))
-            .toList(growable: false);
+        if (raw is! List<dynamic>) throw const FormatException('Missing data list in issues response.');
+        final parsed = raw.whereType<Map<String, dynamic>>().map((j) => _hydrateLocalPhoto(IssueModel.fromJson(j))).toList(growable: false);
         if (trimmed.isEmpty) _issues..clear()..addAll(parsed);
         return List.unmodifiable(parsed);
       });
@@ -203,6 +194,16 @@ class HttpIssueRepository implements IssueRepository {
   @override
   Future<List<SectorModel>> fetchSectors(String campusId) =>
       _fetchPagedList(ApiEndpoints.campusSectors(campusId), SectorModel.fromJson);
+
+  @override
+  Future<SectorModel> createSector({required String campusId, required String name}) => _guard(() async {
+        final res = await _http.postJson(
+          ApiEndpoints.campusSectors(campusId),
+          body: {'name': name.trim()},
+          authenticated: true,
+        );
+        return SectorModel.fromJson(res);
+      });
 
   Future<List<T>> _fetchPagedList<T>(String endpoint, T Function(Map<String, dynamic>) fromJson) =>
       _guard(() async {

@@ -14,6 +14,7 @@ abstract final class ApiEndpoints {
   static const String authVerifyOtp = '$apiPrefix/auth/otp/verify';
   static const String authResendOtp = '$apiPrefix/auth/otp/resend';
   static const String authLogin = '$apiPrefix/auth/login';
+  static const String authSectorLogin = '$apiPrefix/auth/sector-login';
   static const String authRefresh = '$apiPrefix/auth/refresh';
   static const String authLogout = '$apiPrefix/auth/logout';
   static const String authForgotPassword = '$apiPrefix/auth/password/forgot';

@@ -32,6 +32,32 @@ Future<void> openChangeIssueStatusDialog(
   );
 }
 
+/// Marca a ocorrência como feita (`RESOLVED`) com feedback imediato ao responsável.
+Future<void> markIssueAsDoneWithFeedback(
+  BuildContext context, {
+  required IssueModel issue,
+  required IssueStatusViewModel viewModel,
+  required String sectorName,
+}) async {
+  final result = await viewModel.changeStatus(
+    issueId: issue.id,
+    status: 'RESOLVED',
+    note: 'Ocorrência marcada como feita pelo setor de $sectorName.',
+  );
+  if (!context.mounted) return;
+  if (result == null) {
+    if (viewModel.error != null) ErrorFeedback.showSnackBar(context, viewModel.error!);
+    return;
+  }
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(
+      content: Text('Ocorrência marcada como feita!'),
+      backgroundColor: AppColors.textDark,
+      behavior: SnackBarBehavior.floating,
+    ),
+  );
+}
+
 /// Modal para transição de status com justificativa obrigatória na reabertura.
 class ChangeStatusDialog extends StatefulWidget {
   final IssueModel issue;
@@ -110,9 +136,18 @@ class _ChangeStatusDialogState extends State<ChangeStatusDialog> {
       builder: (context, _) {
         final isBusy = widget.viewModel.isUpdating;
         return AlertDialog(
+          backgroundColor: AppColors.cardBackground,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+            side: const BorderSide(color: AppColors.borderLight),
+          ),
           title: const Text(
             'Alterar status',
-            style: TextStyle(fontWeight: FontWeight.w800),
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              color: AppColors.textDark,
+            ),
           ),
           content: SizedBox(
             width: 400,

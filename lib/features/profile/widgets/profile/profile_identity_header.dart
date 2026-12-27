@@ -7,6 +7,7 @@ class ProfileIdentityHeader extends StatelessWidget {
   final String userEmail;
   final String campus;
   final String matricula;
+  final String sectorBadge;
   final bool canEdit;
   final VoidCallback onEditName;
 
@@ -16,6 +17,7 @@ class ProfileIdentityHeader extends StatelessWidget {
     required this.userEmail,
     required this.campus,
     required this.matricula,
+    this.sectorBadge = '',
     required this.canEdit,
     required this.onEditName,
   });
@@ -76,13 +78,20 @@ class ProfileIdentityHeader extends StatelessWidget {
             color: AppColors.textMuted,
           ),
         ),
-        if (campus.isNotEmpty || matricula.isNotEmpty) ...[
+        if (campus.isNotEmpty ||
+            matricula.isNotEmpty ||
+            sectorBadge.isNotEmpty) ...[
           const SizedBox(height: 12),
           Wrap(
             alignment: WrapAlignment.center,
             spacing: 8,
             runSpacing: 6,
             children: [
+              if (sectorBadge.isNotEmpty)
+                _ProfileInfoBadge(
+                  icon: Icons.apartment_rounded,
+                  label: sectorBadge,
+                ),
               if (campus.isNotEmpty)
                 _ProfileInfoBadge(icon: Icons.school_outlined, label: campus),
               if (matricula.isNotEmpty)

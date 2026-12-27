@@ -96,6 +96,22 @@ class _FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<UserModel> loginAsSector(String identifier, String password) async {
+    if (errorToThrow != null) throw errorToThrow!;
+    _user = UserModel(
+      id: 'staff_fake',
+      name: identifier,
+      email: '$identifier@ifpi.edu.br',
+      matricula: '',
+      campus: 'Campus Central',
+      sector: identifier,
+      role: 'STAFF',
+    );
+    _loggedIn = true;
+    return _user!;
+  }
+
+  @override
   Future<void> logout() async {
     if (errorToThrow != null) throw errorToThrow!;
     _loggedIn = false;

@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../routes/app_routes.dart';
 import '../../../widgets/app_bottom_nav_bar.dart';
 import '../../../widgets/app_hero_header.dart';
+import '../../../widgets/manage_sectors_dialog.dart';
 import '../widgets/settings/change_password_dialog.dart';
 import '../widgets/settings/settings_account_actions.dart';
 import '../widgets/settings/settings_components.dart';
@@ -37,6 +38,7 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   final _authViewModel = AppDependencies.instance.authViewModel;
+  final _issueViewModel = AppDependencies.instance.issueViewModel;
 
   bool _notifyNewIssues = true;
   bool _notifyStatusChange = true;
@@ -115,53 +117,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  void _handleLogout() {
-    showLogoutConfirmationDialog(
-      context: context,
-      onConfirm: () async {
-        await _authViewModel.logout();
-        if (!mounted) return;
-        Navigator.of(context)
-            .pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
-      },
-    );
+  Future<void> _runAccountTermination(Future<bool> Function() action) async {
+    final ok = await action();
+    if (!mounted) return;
+    if (!ok) {
+      if (_authViewModel.error != null) {
+        ErrorFeedback.showSnackBar(context, _authViewModel.error!);
+      }
+      return;
+    }
+    Navigator.of(context)
+        .pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
   }
 
-  void _handleSuspendAccount() {
-    showSuspendAccountDialog(
-      context: context,
-      onConfirm: () async {
-        final ok = await _authViewModel.suspendAccount();
-        if (!mounted) return;
-        if (!ok) {
-          if (_authViewModel.error != null) {
-            ErrorFeedback.showSnackBar(context, _authViewModel.error!);
-          }
-          return;
-        }
-        Navigator.of(context)
-            .pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
-      },
-    );
-  }
+  void _handleLogout() => showLogoutConfirmationDialog(
+        context: context,
+        onConfirm: () => _runAccountTermination(_authViewModel.logout),
+      );
 
-  void _handleDeleteAccount() {
-    showDeleteAccountDialog(
-      context: context,
-      onConfirm: () async {
-        final ok = await _authViewModel.deleteAccount();
-        if (!mounted) return;
-        if (!ok) {
-          if (_authViewModel.error != null) {
-            ErrorFeedback.showSnackBar(context, _authViewModel.error!);
-          }
-          return;
-        }
-        Navigator.of(context)
-            .pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
-      },
-    );
-  }
+  void _handleSuspendAccount() => showSuspendAccountDialog(
+        context: context,
+        onConfirm: () => _runAccountTermination(_authViewModel.suspendAccount),
+      );
+
+  void _handleDeleteAccount() => showDeleteAccountDialog(
+        context: context,
+        onConfirm: () => _runAccountTermination(_authViewModel.deleteAccount),
+      );
 
   void _handleBack() {
     if (widget.isEmbedded && widget.onBackToHome != null) {
@@ -169,6 +151,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } else {
       Navigator.of(context).pop();
     }
+  }
+
+  void _openManageSectors() {
+    showManageSectorsDialog(
+      context,
+      listenable: _issueViewModel,
+      getCampuses: () => _issueViewModel.campuses,
+      getSectors: () => _issueViewModel.sectors,
+      getSelectedCampusId: () => _issueViewModel.selectedCampusId,
+      isLoading: () => _issueViewModel.isLoadingCatalog,
+      onLoadAll: (id) =>
+          _issueViewModel.loadCampusesAndSectors(preferredCampusId: id),
+      onSelectCampus: _issueViewModel.loadSectorsForCampus,
+      onCreateSector: (campusId, name) =>
+          _issueViewModel.createSector(campusId: campusId, name: name),
+      getLastError: () => _issueViewModel.error,
+      preferredCampusId: _authViewModel.currentUser?.campusId,
+    );
   }
 
   void _openNotifications() {
@@ -239,6 +239,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                         'Atualizar suas credenciais acadêmicas',
                                     onTap: _handleChangePassword,
                                   ),
+                                  if (_authViewModel.currentUser?.isSectorManager ??
+                                      false) ...[
+                                    const Divider(height: 1, indent: 60),
+                                    SettingsTileItem(
+                                      icon: Icons.meeting_room_outlined,
+                                      title: 'Salas e Setores do Campus',
+                                      subtitle:
+                                          'Cadastrar novas salas ou setores ainda não listados',
+                                      onTap: _openManageSectors,
+                                    ),
+                                  ],
                                 ],
                               ),
                               const SizedBox(height: 22),

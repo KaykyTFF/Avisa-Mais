@@ -53,6 +53,9 @@ class AuthViewModel extends SafeChangeNotifier {
   Future<bool> login(String email, String password) =>
       _runGuarded(() => _repository.login(email, password));
 
+  Future<bool> loginAsSector(String identifier, String password) =>
+      _runGuarded(() => _repository.loginAsSector(identifier, password));
+
   Future<bool> logout() => _runGuarded(() async {
         await _repository.logout();
         return null;
