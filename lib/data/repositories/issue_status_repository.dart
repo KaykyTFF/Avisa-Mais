@@ -2,6 +2,7 @@ import '../../core/errors/app_exception.dart';
 import '../models/issue_history_model.dart';
 import '../models/issue_model.dart';
 import '../models/issue_status_change_model.dart';
+import '../models/user_model.dart';
 import 'issue_repository.dart';
 
 /// Contrato para alteração de status de ocorrências com trilha de auditoria.
@@ -16,11 +17,13 @@ abstract interface class IssueStatusRepository {
 /// Implementação em memória para testes isolados e demonstração offline.
 class InMemoryIssueStatusRepository implements IssueStatusRepository {
   final IssueRepository _issueRepository;
+  final UserModel? Function()? currentUserProvider;
   final String _actorId;
   final String _actorName;
 
   InMemoryIssueStatusRepository({
     required this._issueRepository,
+    this.currentUserProvider,
     this._actorId = 'staff_01',
     this._actorName = 'Equipe Técnica IFPI',
   });
@@ -57,14 +60,17 @@ class InMemoryIssueStatusRepository implements IssueStatusRepository {
     final updated = current.copyWith(status: toLabel, statusCode: normalizedTo);
     _issueRepository.replaceIssue(updated);
 
+    final activeActor = currentUserProvider?.call();
     final entry = IssueStatusHistoryModel(
       id: 'hist_${issueId}_${DateTime.now().microsecondsSinceEpoch}',
       fromStatus: currentCode,
       fromStatusLabel: IssueModel.normalizeStatusLabel(currentCode),
       toStatus: normalizedTo,
       toStatusLabel: toLabel,
-      changedById: _actorId,
-      changedByName: _actorName,
+      changedById: activeActor?.id ?? _actorId,
+      changedByName: (activeActor?.name.trim().isNotEmpty ?? false)
+          ? activeActor!.name.trim()
+          : _actorName,
       note: cleanNote,
       createdAt: DateTime.now().toUtc(),
     );

@@ -148,4 +148,60 @@ abstract final class InMemoryIssueFixtures {
     }
     return entries;
   }
+
+  static IssueHistoryPageModel buildHistoryPage({
+    required List<IssueModel> allIssues,
+    String? currentUserId,
+    String query = '',
+    String? status,
+    bool mineOnly = false,
+    String sort = 'recent',
+    int page = 1,
+    int limit = 50,
+  }) {
+    bool matches(IssueModel item, String canonical) {
+      final code = item.statusCode?.toUpperCase();
+      if (code != null) return code == canonical;
+      final lower = item.status.toLowerCase();
+      return switch (canonical) {
+        'RESOLVED' => lower.startsWith('resolv'),
+        'IN_PROGRESS' => lower.contains('andamento'),
+        'PENDING' => lower.startsWith('pend'),
+        _ => false,
+      };
+    }
+
+    final scoped = mineOnly
+        ? allIssues.where((i) => i.userUpvoted || (currentUserId != null ? i.authorId == currentUserId : i.authorId != null)).toList()
+        : List<IssueModel>.of(allIssues);
+    final metrics = IssueHistoryMetricsModel(
+      total: scoped.length,
+      resolved: scoped.where((i) => matches(i, 'RESOLVED')).length,
+      inProgress: scoped.where((i) => matches(i, 'IN_PROGRESS')).length,
+      pending: scoped.where((i) => matches(i, 'PENDING')).length,
+      totalUpvotes: scoped.fold<int>(0, (sum, i) => sum + i.upvotes),
+    );
+    final q = query.trim().toLowerCase();
+    final filtered = scoped.where((item) {
+      final okStatus = status == null || matches(item, status);
+      final okQuery = q.isEmpty ||
+          item.title.toLowerCase().contains(q) ||
+          item.location.toLowerCase().contains(q) ||
+          (item.description?.toLowerCase().contains(q) ?? false);
+      return okStatus && okQuery;
+    }).toList();
+    if (sort == 'most_voted') {
+      filtered.sort((a, b) => b.score.compareTo(a.score));
+    } else {
+      filtered.sort((a, b) => (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0)));
+    }
+    return IssueHistoryPageModel(
+      metrics: metrics,
+      items: List.unmodifiable(filtered),
+      page: page,
+      limit: limit,
+      total: filtered.length,
+      totalPages: 1,
+    );
+  }
 }

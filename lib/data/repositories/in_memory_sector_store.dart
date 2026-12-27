@@ -1,10 +1,25 @@
+import 'dart:async';
+
 import '../../core/errors/app_exception.dart';
 import '../models/sector_model.dart';
+import '../services/local_data_store_service.dart';
 import 'in_memory_issue_fixtures.dart';
 
 /// Armazena salas e setores cadastrados em memória por campus para modo offline.
 class InMemorySectorStore {
+  final LocalDataStoreService _store;
   final Map<String, List<SectorModel>> _customByCampus = {};
+  bool _hydrated = false;
+
+  InMemorySectorStore({LocalDataStoreService? localStore})
+      : _store = localStore ?? InMemoryLocalDataStoreService();
+
+  Future<void> hydrate() async {
+    if (_hydrated) return;
+    _hydrated = true;
+    final persisted = await _store.readCustomSectors();
+    if (persisted != null) _customByCampus.addAll(persisted);
+  }
 
   List<SectorModel> listForCampus(String campusId) {
     const names = InMemoryIssueFixtures.defaultSectorNames;
@@ -16,7 +31,8 @@ class InMemorySectorStore {
     return List.unmodifiable([...?_customByCampus[campusId], ...defaults]);
   }
 
-  SectorModel create({required String campusId, required String name}) {
+  Future<SectorModel> create({required String campusId, required String name}) async {
+    await hydrate();
     final cleaned = name.trim();
     if (cleaned.length < 2) {
       throw AppException.validation(
@@ -38,6 +54,7 @@ class InMemorySectorStore {
       name: cleaned,
     );
     _customByCampus.putIfAbsent(campusId, () => []).insert(0, created);
+    unawaited(_store.saveCustomSectors(_customByCampus));
     return created;
   }
 }

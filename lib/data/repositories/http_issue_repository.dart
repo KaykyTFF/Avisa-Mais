@@ -64,7 +64,7 @@ class HttpIssueRepository implements IssueRepository {
         final trimmed = query.trim();
         final res = await _http.getJson(
           ApiEndpoints.issuesHistory,
-          queryParameters: <String, String>{
+          queryParameters: {
             'page': '$page',
             'limit': '$limit',
             'sort': sort,
@@ -78,22 +78,13 @@ class HttpIssueRepository implements IssueRepository {
         final hydrated = parsed.items.map(_hydrateLocalPhoto).toList(growable: false);
         hydrated.forEach(_upsertIssue);
         return IssueHistoryPageModel(
-          metrics: parsed.metrics,
-          items: List.unmodifiable(hydrated),
-          page: parsed.page,
-          limit: parsed.limit,
-          total: parsed.total,
-          totalPages: parsed.totalPages,
+          metrics: parsed.metrics, items: List.unmodifiable(hydrated),
+          page: parsed.page, limit: parsed.limit, total: parsed.total, totalPages: parsed.totalPages,
         );
       });
 
   @override
-  IssueModel? getIssueById(String id) {
-    for (final issue in _issues) {
-      if (issue.id == id) return issue;
-    }
-    return null;
-  }
+  IssueModel? getIssueById(String id) => _issues.where((e) => e.id == id).firstOrNull;
 
   @override
   Future<IssueModel?> fetchIssueById(String id) => _guard(() async {
@@ -117,6 +108,22 @@ class HttpIssueRepository implements IssueRepository {
   @override
   void replaceIssue(IssueModel issue) => _upsertIssue(issue);
 
+  Future<List<String>> _uploadOrFallback(List<String> candidates) async {
+    try {
+      return await MediaUploadService.uploadImageBatch(
+        apiClient: _http,
+        endpoint: ApiEndpoints.uploadIssueImage,
+        candidates: candidates,
+        maxCount: IssueModel.maxPhotos,
+      );
+    } on AppException catch (err) {
+      if (err.statusCode == 404 || err.statusCode == 500 || err.statusCode == 503) {
+        return candidates.map((e) => e.trim()).where((e) => e.isNotEmpty).take(IssueModel.maxPhotos).toList(growable: false);
+      }
+      rethrow;
+    }
+  }
+
   @override
   Future<IssueModel> createIssue({
     required String title,
@@ -128,16 +135,10 @@ class HttpIssueRepository implements IssueRepository {
     List<String> imageUrls = const [],
   }) =>
       _guard(() async {
-        final candidates = imageUrls.isNotEmpty ? imageUrls : [?imageUrl];
-        final uploadedUrls = await MediaUploadService.uploadImageBatch(
-          apiClient: _http,
-          endpoint: ApiEndpoints.uploadIssueImage,
-          candidates: candidates,
-          maxCount: IssueModel.maxPhotos,
-        );
+        final uploadedUrls = await _uploadOrFallback(imageUrls.isNotEmpty ? imageUrls : [?imageUrl]);
         final res = await _http.postJson(
           ApiEndpoints.issues,
-          body: <String, dynamic>{
+          body: {
             'title': title.trim(),
             'campusId': campusId.trim(),
             'sectorId': sectorId.trim(),

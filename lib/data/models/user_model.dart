@@ -34,21 +34,27 @@ class UserIssueStatsModel {
     );
   }
 
-  /// Calcula estatísticas ao vivo a partir das ocorrências em memória ou usa
-  /// as agregações autoritativas vindas do servidor quando presentes.
+  /// Calcula estatísticas ao vivo a partir das ocorrências carregadas na sessão
+  /// ou usa as agregações do servidor antes do primeiro carregamento do feed.
   static UserIssueStatsModel computeForUser({
     required UserModel? user,
     required List<IssueModel> issues,
+    bool preferLiveIssues = false,
   }) {
-    if (user?.issueStats != null) return user!.issueStats!;
+    if (!preferLiveIssues && user?.issueStats != null) {
+      return user!.issueStats!;
+    }
+    final isManager = user?.isSectorManager ?? false;
     final uid = user?.id;
-    final owned = uid == null
-        ? const <IssueModel>[]
-        : issues.where((i) => i.authorId == uid).toList(growable: false);
+    final scoped = isManager
+        ? issues
+        : (uid == null
+            ? const <IssueModel>[]
+            : issues.where((i) => i.authorId == uid).toList(growable: false));
     var active = 0;
     var upvotes = 0;
     var downvotes = 0;
-    for (final item in owned) {
+    for (final item in scoped) {
       final resolved = item.statusCode == 'RESOLVED' ||
           item.status.toLowerCase().startsWith('resolv');
       if (!resolved) active++;
@@ -56,7 +62,7 @@ class UserIssueStatsModel {
       downvotes += item.downvotes;
     }
     return UserIssueStatsModel(
-      publishedCount: owned.length,
+      publishedCount: scoped.length,
       activeCount: active,
       maxActive: defaultMaxActiveIssues,
       upvotesCount: upvotes,

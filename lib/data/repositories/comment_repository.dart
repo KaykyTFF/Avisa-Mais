@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import '../../core/errors/app_exception.dart';
 import '../models/comment_model.dart';
 import '../models/user_model.dart';
+import '../services/local_data_store_service.dart';
 import 'in_memory_issue_fixtures.dart';
 
 /// Contrato do repositório de comentários de uma ocorrência.
@@ -11,25 +14,39 @@ abstract interface class CommentRepository {
   Future<void> deleteComment(String issueId, String commentId);
 }
 
-/// Implementação em memória de [CommentRepository] para testes e modo offline.
+/// Implementação em memória + persistência local opcional de [CommentRepository].
 class InMemoryCommentRepository implements CommentRepository {
   final Map<String, List<CommentModel>> _comments = {};
+  final LocalDataStoreService _store;
   final UserModel? Function()? _currentUserProvider;
   final String _defaultAuthorId;
   final String _defaultUserName;
   final String _defaultUserRole;
   final bool _defaultIsOfficial;
+  bool _hydrated = false;
 
   InMemoryCommentRepository({
     bool seedDefaults = true,
+    LocalDataStoreService? localStore,
     this._currentUserProvider,
     this._defaultAuthorId = 'usr_01',
     this._defaultUserName = 'Aluno IFPI',
     this._defaultUserRole = 'Aluno - Campus Teresina Central',
     this._defaultIsOfficial = false,
-  }) {
+  }) : _store = localStore ?? InMemoryLocalDataStoreService() {
     if (seedDefaults) {
       _comments.addAll(InMemoryIssueFixtures.buildDefaultComments());
+    }
+  }
+
+  Future<void> _hydrate() async {
+    if (_hydrated) return;
+    _hydrated = true;
+    final persisted = await _store.readComments();
+    if (persisted != null) {
+      _comments
+        ..clear()
+        ..addAll(persisted);
     }
   }
 
@@ -38,11 +55,14 @@ class InMemoryCommentRepository implements CommentRepository {
       List.unmodifiable(_comments[issueId] ?? const <CommentModel>[]);
 
   @override
-  Future<List<CommentModel>> fetchComments(String issueId) async =>
-      getCachedComments(issueId);
+  Future<List<CommentModel>> fetchComments(String issueId) async {
+    await _hydrate();
+    return getCachedComments(issueId);
+  }
 
   @override
   Future<CommentModel> sendComment(String issueId, String content) async {
+    await _hydrate();
     final cleaned = content.trim();
     if (cleaned.isEmpty) {
       throw AppException.validation(
@@ -50,13 +70,16 @@ class InMemoryCommentRepository implements CommentRepository {
       );
     }
     final activeUser = _currentUserProvider?.call();
+    final isManager = activeUser?.isSectorManager ?? false;
     final userName = (activeUser?.name.trim().isNotEmpty ?? false)
         ? activeUser!.name.trim()
         : _defaultUserName;
     final campus = activeUser?.campus.trim() ?? '';
-    final userRole = activeUser != null
-        ? (campus.isNotEmpty ? campus : 'Comunidade IFPI')
-        : _defaultUserRole;
+    final userRole = activeUser == null
+        ? _defaultUserRole
+        : isManager
+            ? 'Responsável • ${activeUser.sectorDisplayName}'
+            : (campus.isNotEmpty ? campus : 'Comunidade IFPI');
     final created = CommentModel(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       issueId: issueId,
@@ -67,16 +90,19 @@ class InMemoryCommentRepository implements CommentRepository {
       authorRole: activeUser?.role ?? (_defaultIsOfficial ? 'STAFF' : 'STUDENT'),
       content: cleaned,
       createdAt: DateTime.now().toUtc(),
-      isOfficial: _defaultIsOfficial,
+      isOfficial: isManager || _defaultIsOfficial,
     );
     _comments.putIfAbsent(issueId, () => []).add(created);
+    await _store.saveComments(_comments);
     return created;
   }
 
   @override
   Future<void> deleteComment(String issueId, String commentId) async {
+    await _hydrate();
     final list = _comments[issueId];
     if (list == null) return;
     list.removeWhere((item) => item.id == commentId);
+    unawaited(_store.saveComments(_comments));
   }
 }

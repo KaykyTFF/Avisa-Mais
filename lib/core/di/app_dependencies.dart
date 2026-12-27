@@ -12,6 +12,7 @@ import '../../data/repositories/notification_repository.dart';
 import '../../data/repositories/vote_repository.dart';
 import '../../data/services/api_client_service.dart';
 import '../../data/services/issue_photo_service.dart';
+import '../../data/services/local_data_store_service.dart';
 import '../../data/services/profile_photo_service.dart';
 import '../../data/services/secure_storage_service.dart';
 import '../../features/auth/viewmodels/auth_viewmodel.dart';
@@ -71,9 +72,12 @@ class AppDependencies {
     NotificationRepository? notificationRepository,
     ProfilePhotoService? profilePhotoService,
     IssuePhotoService? issuePhotoService,
+    LocalDataStoreService? localDataStore,
     bool useRemoteApi = true,
+    bool seedDefaultDemoData = true,
   }) {
     final resolvedStorage = secureStorage ?? FlutterSecureStorageService();
+    final resolvedLocalStore = localDataStore ?? InMemoryLocalDataStoreService();
     final resolvedApiClient =
         apiClient ?? HttpApiClientService(secureStorage: resolvedStorage);
 
@@ -96,7 +100,9 @@ class AppDependencies {
                 photoService: issuePhotoService,
               )
             : InMemoryIssueRepository(
+                seedDefaults: seedDefaultDemoData,
                 photoService: issuePhotoService,
+                localStore: resolvedLocalStore,
                 currentUserProvider: () => resolvedAuthRepo.currentUser,
               ));
 
@@ -104,6 +110,8 @@ class AppDependencies {
         (useRemoteApi
             ? HttpCommentRepository(apiClient: resolvedApiClient)
             : InMemoryCommentRepository(
+                seedDefaults: seedDefaultDemoData,
+                localStore: resolvedLocalStore,
                 currentUserProvider: () => resolvedAuthRepo.currentUser,
               ));
 
@@ -113,7 +121,10 @@ class AppDependencies {
     final resolvedStatusRepo = issueStatusRepository ??
         (useRemoteApi
             ? HttpIssueStatusRepository(apiClient: resolvedApiClient)
-            : InMemoryIssueStatusRepository(issueRepository: resolvedIssueRepo));
+            : InMemoryIssueStatusRepository(
+                issueRepository: resolvedIssueRepo,
+                currentUserProvider: () => resolvedAuthRepo.currentUser,
+              ));
 
     final resolvedNotificationRepo = notificationRepository ??
         (useRemoteApi
@@ -124,6 +135,7 @@ class AppDependencies {
       repository: resolvedIssueRepo,
       voteRepository: resolvedVoteRepo,
     );
+    final historyVm = HistoryViewModel(repository: resolvedIssueRepo);
 
     return AppDependencies._(
       secureStorage: resolvedStorage,
@@ -138,9 +150,12 @@ class AppDependencies {
       issueViewModel: issueVm,
       issueStatusViewModel: IssueStatusViewModel(
         repository: resolvedStatusRepo,
-        onStatusApplied: issueVm.applyStatusChange,
+        onStatusApplied: (result) {
+          issueVm.applyStatusChange(result);
+          historyVm.loadHistory();
+        },
       ),
-      historyViewModel: HistoryViewModel(repository: resolvedIssueRepo),
+      historyViewModel: historyVm,
       issueChatViewModel: IssueChatViewModel(repository: resolvedCommentRepo),
       notificationsViewModel: NotificationsViewModel(
         repository: resolvedNotificationRepo,
@@ -154,8 +169,10 @@ class AppDependencies {
   static AppDependencies get instance {
     return _instance ??= AppDependencies.create(
       useRemoteApi: AppEnv.useRemoteApi,
+      seedDefaultDemoData: false,
       profilePhotoService: DeviceProfilePhotoService(),
       issuePhotoService: DeviceIssuePhotoService(),
+      localDataStore: DeviceLocalDataStoreService(),
     );
   }
 
@@ -164,8 +181,10 @@ class AppDependencies {
     _instance = dependencies ??
         AppDependencies.create(
           useRemoteApi: AppEnv.useRemoteApi,
+          seedDefaultDemoData: false,
           profilePhotoService: DeviceProfilePhotoService(),
           issuePhotoService: DeviceIssuePhotoService(),
+          localDataStore: DeviceLocalDataStoreService(),
         );
   }
 

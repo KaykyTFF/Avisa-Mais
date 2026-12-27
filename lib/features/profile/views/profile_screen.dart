@@ -170,6 +170,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           final stats = UserIssueStatsModel.computeForUser(
             user: user,
             issues: _issueViewModel.allIssues,
+            preferLiveIssues: _issueViewModel.state.isSuccess ||
+                _issueViewModel.allIssues.isNotEmpty,
           );
 
           return Stack(
@@ -226,7 +228,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                             onEditName: () => _editName(userName),
                                           ),
                                           const SizedBox(height: 20),
-                                          ProfileStatsCard(stats: stats),
+                                          ProfileStatsCard(
+                                            stats: stats,
+                                            isSectorManager:
+                                                user?.isSectorManager ?? false,
+                                          ),
                                         ],
                                       ),
                                     ),

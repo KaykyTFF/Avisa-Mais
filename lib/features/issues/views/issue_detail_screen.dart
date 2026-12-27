@@ -45,6 +45,12 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
   final TextEditingController _commentController = TextEditingController();
   final FocusNode _commentFocusNode = FocusNode();
   final ScrollController _scrollController = ScrollController();
+  late final Listenable _stateListenable = Listenable.merge([
+    _issueViewModel,
+    _statusViewModel,
+    _chatViewModel,
+    _authViewModel,
+  ]);
   CommentModel? _replyingTo;
 
   @override
@@ -121,6 +127,15 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
   Future<void> _sendComment() async {
     final text = _commentController.text.trim();
     if (text.isEmpty) return;
+    if (!_authViewModel.isLoggedIn) {
+      ErrorFeedback.showMessage(
+        context,
+        title: 'Login necessário',
+        message: 'Faça login para publicar comentários nesta ocorrência.',
+        isError: true,
+      );
+      return;
+    }
     final payload = _replyingTo != null
         ? CommentModel.formatReplyContent(replyToName: _replyingTo!.userName, body: text)
         : text;
@@ -152,13 +167,6 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final listenable = Listenable.merge([
-      _issueViewModel,
-      _statusViewModel,
-      _chatViewModel,
-      _authViewModel,
-    ]);
-
     return Scaffold(
       backgroundColor:
           widget.isEmbedded ? Colors.transparent : AppColors.backgroundLight,
@@ -167,7 +175,7 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
         children: [
           Positioned.fill(child: Container(color: AppColors.backgroundLight)),
           ListenableBuilder(
-            listenable: listenable,
+            listenable: _stateListenable,
             builder: (context, _) {
               final issue = _issueViewModel.getIssue(widget.issueId) ??
                   IssueModel(
@@ -290,18 +298,11 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
               bottom: 0,
               child: AppBottomNavBar(
                 currentTab: AppNavTab.none,
-                onHomeTap: () => Navigator.of(context).pushNamedAndRemoveUntil(
-                  AppRoutes.home,
-                  (route) => false,
-                ),
-                onHistoryTap: () =>
-                    Navigator.of(context).pushNamed(AppRoutes.history),
-                onPlusTap: () =>
-                    Navigator.of(context).pushNamed(AppRoutes.createIssue),
-                onProfileTap: () =>
-                    Navigator.of(context).pushNamed(AppRoutes.profile),
-                onSettingsTap: () =>
-                    Navigator.of(context).pushNamed(AppRoutes.settings),
+                onHomeTap: () => Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.home, (_) => false),
+                onHistoryTap: () => Navigator.of(context).pushNamed(AppRoutes.history),
+                onPlusTap: () => Navigator.of(context).pushNamed(AppRoutes.createIssue),
+                onProfileTap: () => Navigator.of(context).pushNamed(AppRoutes.profile),
+                onSettingsTap: () => Navigator.of(context).pushNamed(AppRoutes.settings),
               ),
             ),
         ],

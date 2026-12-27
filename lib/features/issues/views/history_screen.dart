@@ -38,6 +38,7 @@ class HistoryScreen extends StatefulWidget {
 
 class _HistoryScreenState extends State<HistoryScreen> {
   final _historyViewModel = AppDependencies.instance.historyViewModel;
+  final _issueViewModel = AppDependencies.instance.issueViewModel;
   final TextEditingController _searchController = TextEditingController();
   Timer? _searchDebounce;
 
@@ -45,6 +46,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   void initState() {
     super.initState();
     _searchController.addListener(_onSearchChanged);
+    _issueViewModel.addListener(_onIssuesMutated);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _historyViewModel.loadHistory();
@@ -53,9 +55,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   @override
   void dispose() {
+    _issueViewModel.removeListener(_onIssuesMutated);
     _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _onIssuesMutated() {
+    if (!mounted) return;
+    unawaited(_historyViewModel.loadHistory());
   }
 
   void _onSearchChanged() {
@@ -147,7 +155,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                   HistoryMetricsRow(
                                     total: metrics.total,
                                     resolved: metrics.resolved,
-                                    pending: metrics.pending,
+                                    pending: metrics.pending + metrics.inProgress,
                                   ),
                                   const SizedBox(height: 16),
                                   HistoryFilterChips(

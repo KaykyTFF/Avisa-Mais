@@ -38,7 +38,7 @@ abstract final class ErrorFeedback {
           backgroundColor: Colors.transparent,
           elevation: 0,
           duration: const Duration(seconds: 4),
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 92),
           padding: EdgeInsets.zero,
           content: Center(
             child: ConstrainedBox(

@@ -108,15 +108,20 @@ class ProfileAvatar extends StatelessWidget {
 }
 
 /// Métricas do perfil no mesmo padrão visual do Histórico de Ocorrências:
-/// Publicadas, Avisos livres (até 3 ativas), Apoios (Up) e Críticas (Down).
+/// Publicadas, Avisos livres (até 3 ativas) / Ativas (setor), Apoios e Críticas.
 class ProfileStatsCard extends StatelessWidget {
   final UserIssueStatsModel stats;
+  final bool isSectorManager;
 
-  const ProfileStatsCard({super.key, required this.stats});
+  const ProfileStatsCard({
+    super.key,
+    required this.stats,
+    this.isSectorManager = false,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final limitReached = stats.hasReachedActiveLimit;
+    final limitReached = !isSectorManager && stats.hasReachedActiveLimit;
     final slotsColor = limitReached ? AppColors.error : AppColors.primaryYellow;
     final slotsBg = limitReached ? AppColors.errorBg : AppColors.primaryYellowSoft;
 
@@ -140,8 +145,10 @@ class ProfileStatsCard extends StatelessWidget {
             Expanded(
               child: _ProfileMetricTile(
                 key: const Key('profile_slots_metric'),
-                label: 'Avisos livres',
-                value: '${stats.availableSlots}/${stats.maxActive}',
+                label: isSectorManager ? 'Ativas' : 'Avisos livres',
+                value: isSectorManager
+                    ? '${stats.activeCount}'
+                    : '${stats.availableSlots}/${stats.maxActive}',
                 icon: Icons.campaign_rounded,
                 color: limitReached ? AppColors.error : AppColors.textDark,
                 iconColor: slotsColor,
@@ -200,9 +207,11 @@ class ProfileStatsCard extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  limitReached
-                      ? 'Limite de ${stats.maxActive} ocorrências ativas atingido. Aguarde a resolução de uma para publicar outra.'
-                      : 'Você pode manter até ${stats.maxActive} ocorrências ativas; ao resolver, a vaga volta.',
+                  isSectorManager
+                      ? 'Acompanhe em tempo real todas as ocorrências publicadas e ativas do campus.'
+                      : (limitReached
+                          ? 'Limite de ${stats.maxActive} ocorrências ativas atingido. Aguarde a resolução de uma para publicar outra.'
+                          : 'Você pode manter até ${stats.maxActive} ocorrências ativas; ao resolver, a vaga volta.'),
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,

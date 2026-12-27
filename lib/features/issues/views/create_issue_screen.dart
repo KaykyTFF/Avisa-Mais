@@ -117,11 +117,11 @@ class _CreateIssueScreenState extends State<CreateIssueScreen> {
     final campusId = _issueViewModel.selectedCampusId;
     final sector = _selectedSector;
     if (campusId == null || sector == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Por favor, selecione o campus e o setor da ocorrência.'),
-          backgroundColor: Colors.redAccent,
-        ),
+      ErrorFeedback.showMessage(
+        context,
+        title: 'Selecione o setor',
+        message: 'Por favor, selecione o campus e o setor da ocorrência.',
+        isError: true,
       );
       return;
     }
@@ -173,6 +173,7 @@ class _CreateIssueScreenState extends State<CreateIssueScreen> {
       SnackBar(
         backgroundColor: AppColors.primaryYellowDark,
         behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 92),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         content: const Row(
           children: [
@@ -230,7 +231,9 @@ class _CreateIssueScreenState extends State<CreateIssueScreen> {
                       user: _authViewModel.currentUser,
                       issues: _issueViewModel.allIssues,
                     );
-                    final limitReached = _authViewModel.isLoggedIn && stats.hasReachedActiveLimit;
+                    final limitReached = _authViewModel.isLoggedIn &&
+                        !(_authViewModel.currentUser?.isSectorManager ?? false) &&
+                        stats.hasReachedActiveLimit;
                     return SingleChildScrollView(
                       physics: const BouncingScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(20, 14, 20, 100),

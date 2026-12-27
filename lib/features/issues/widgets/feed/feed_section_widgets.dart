@@ -100,7 +100,11 @@ class FeedEmptyState extends StatelessWidget {
         child: Column(
           children: [
             Icon(
-              hasError ? Icons.cloud_off_rounded : Icons.search_off_rounded,
+              hasError
+                  ? Icons.cloud_off_rounded
+                  : (hasAnyFilterOrSearch
+                      ? Icons.search_off_rounded
+                      : Icons.campaign_outlined),
               size: 54,
               color: Colors.grey.shade400,
             ),
@@ -108,7 +112,9 @@ class FeedEmptyState extends StatelessWidget {
             Text(
               hasError
                   ? (errorMessage ?? 'Não foi possível carregar as ocorrências')
-                  : 'Nenhuma ocorrência encontrada',
+                  : (hasAnyFilterOrSearch
+                      ? 'Nenhuma ocorrência encontrada'
+                      : 'Nenhuma ocorrência publicada ainda'),
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: Colors.grey.shade600,
@@ -116,6 +122,14 @@ class FeedEmptyState extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
             ),
+            if (!hasError && !hasAnyFilterOrSearch) ...[
+              const SizedBox(height: 6),
+              Text(
+                'Toque no botão + abaixo para registrar a primeira ocorrência.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.grey.shade500, fontSize: 13),
+              ),
+            ],
             if (hasError) ...[
               const SizedBox(height: 14),
               TextButton.icon(
