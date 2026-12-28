@@ -21,9 +21,11 @@ class FeedHeroHeader extends StatelessWidget {
   final bool isFilterOpen;
   final int activeFilterCount;
   final int unreadNotificationsCount;
+  final int pendingModerationCount;
   final VoidCallback onToggleFilters;
   final VoidCallback onSearch;
   final VoidCallback onNotificationsTap;
+  final VoidCallback? onModerationTap;
 
   const FeedHeroHeader({
     super.key,
@@ -34,9 +36,11 @@ class FeedHeroHeader extends StatelessWidget {
     required this.isFilterOpen,
     required this.activeFilterCount,
     this.unreadNotificationsCount = 0,
+    this.pendingModerationCount = 0,
     required this.onToggleFilters,
     required this.onSearch,
     required this.onNotificationsTap,
+    this.onModerationTap,
   });
 
   @override
@@ -54,11 +58,13 @@ class FeedHeroHeader extends StatelessWidget {
         isFilterOpen: isFilterOpen,
         activeFilterCount: activeFilterCount,
         unreadNotificationsCount: unreadNotificationsCount,
+        pendingModerationCount: pendingModerationCount,
         topPadding: topPadding,
         textScale: textScale,
         onToggleFilters: onToggleFilters,
         onSearch: onSearch,
         onNotificationsTap: onNotificationsTap,
+        onModerationTap: onModerationTap,
       ),
     );
   }
@@ -72,11 +78,13 @@ class _FeedHeroHeaderDelegate extends SliverPersistentHeaderDelegate {
   final bool isFilterOpen;
   final int activeFilterCount;
   final int unreadNotificationsCount;
+  final int pendingModerationCount;
   final double topPadding;
   final double textScale;
   final VoidCallback onToggleFilters;
   final VoidCallback onSearch;
   final VoidCallback onNotificationsTap;
+  final VoidCallback? onModerationTap;
 
   const _FeedHeroHeaderDelegate({
     required this.userName,
@@ -86,11 +94,13 @@ class _FeedHeroHeaderDelegate extends SliverPersistentHeaderDelegate {
     required this.isFilterOpen,
     required this.activeFilterCount,
     required this.unreadNotificationsCount,
+    required this.pendingModerationCount,
     required this.topPadding,
     required this.textScale,
     required this.onToggleFilters,
     required this.onSearch,
     required this.onNotificationsTap,
+    this.onModerationTap,
   });
 
   static const double _searchOverlap = 26;
@@ -209,10 +219,23 @@ class _FeedHeroHeaderDelegate extends SliverPersistentHeaderDelegate {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   const AppLogo(size: 46),
-                  AppHeroNotificationButton(
-                    buttonKey: const Key('feed_notifications_button'),
-                    unreadCount: unreadNotificationsCount,
-                    onTap: onNotificationsTap,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (onModerationTap != null) ...[
+                        AppHeroModerationButton(
+                          buttonKey: const Key('feed_moderation_button'),
+                          pendingCount: pendingModerationCount,
+                          onTap: onModerationTap,
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      AppHeroNotificationButton(
+                        buttonKey: const Key('feed_notifications_button'),
+                        unreadCount: unreadNotificationsCount,
+                        onTap: onNotificationsTap,
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -247,6 +270,8 @@ class _FeedHeroHeaderDelegate extends SliverPersistentHeaderDelegate {
         oldDelegate.isFilterOpen != isFilterOpen ||
         oldDelegate.activeFilterCount != activeFilterCount ||
         oldDelegate.unreadNotificationsCount != unreadNotificationsCount ||
+        oldDelegate.pendingModerationCount != pendingModerationCount ||
+        (oldDelegate.onModerationTap == null) != (onModerationTap == null) ||
         oldDelegate.topPadding != topPadding ||
         oldDelegate.textScale != textScale;
   }

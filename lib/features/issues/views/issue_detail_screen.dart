@@ -9,6 +9,7 @@ import '../../../routes/app_routes.dart';
 import '../../../widgets/app_bottom_nav_bar.dart';
 import '../../../widgets/app_hero_header.dart';
 import '../../../widgets/manage_sectors_dialog.dart';
+import '../../../widgets/report_content_dialog.dart';
 import '../widgets/detail/change_status_dialog.dart';
 import '../widgets/detail/edit_issue_dialog.dart';
 import '../widgets/detail/issue_comments_section.dart';
@@ -44,6 +45,7 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
   final _statusViewModel = AppDependencies.instance.issueStatusViewModel;
   final _chatViewModel = AppDependencies.instance.issueChatViewModel;
   final _authViewModel = AppDependencies.instance.authViewModel;
+  final _reportsViewModel = AppDependencies.instance.reportsViewModel;
   final TextEditingController _commentController = TextEditingController();
   final FocusNode _commentFocusNode = FocusNode();
   final ScrollController _scrollController = ScrollController();
@@ -64,10 +66,9 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
   @override
   void didUpdateWidget(IssueDetailScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.issueId != widget.issueId) {
-      _replyingTo = null;
-      WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _loadAll(); });
-    }
+    if (oldWidget.issueId == widget.issueId) return;
+    _replyingTo = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _loadAll(); });
   }
 
   @override
@@ -78,12 +79,10 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
     super.dispose();
   }
 
-  Future<void> _loadAll() async {
-    await Future.wait([
-      _issueViewModel.loadIssueDetail(widget.issueId),
-      _chatViewModel.loadComments(widget.issueId),
-    ]);
-  }
+  Future<void> _loadAll() => Future.wait([
+        _issueViewModel.loadIssueDetail(widget.issueId),
+        _chatViewModel.loadComments(widget.issueId),
+      ]);
 
   Future<void> _confirmDeleteIssue(IssueModel issue) async {
     if (!await showDeleteIssueDialog(context) || !mounted) return;
@@ -105,6 +104,22 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
     final ok = isUpvote ? await _issueViewModel.submitUpvote(issueId) : await _issueViewModel.submitDownvote(issueId);
     if (!mounted || ok) return;
     if (_issueViewModel.error != null) ErrorFeedback.showSnackBar(context, _issueViewModel.error!);
+  }
+
+  Future<void> _reportIssue(IssueModel issue) async {
+    final ok = await showCreateReportDialog(
+      context,
+      targetType: 'ISSUE',
+      targetId: issue.id,
+      targetSummary: 'Ocorrência: ${issue.title}',
+      onSubmit: _reportsViewModel.submitReport,
+      getLastError: () => _reportsViewModel.error,
+    );
+    if (mounted && ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Denúncia enviada para análise da equipe.')),
+      );
+    }
   }
 
   Future<void> _reportUser({required String userId, required String userName}) => openReportUserDialog(
@@ -184,7 +199,8 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
               final isSectorManager = currentUser?.isSectorManager ?? false;
               final canManage = canUserManageIssue(issue, isLoggedIn: _authViewModel.isLoggedIn, user: currentUser);
               final canChangeStatus = canUserChangeIssueStatus(isLoggedIn: _authViewModel.isLoggedIn, user: currentUser, issue: issue);
-              final canReportIssueAuthor = isSectorManager && (issue.authorId?.isNotEmpty ?? false) && issue.authorId != currentUser?.id;
+              final canReportIssue = _authViewModel.isLoggedIn && (issue.authorId?.isNotEmpty ?? false) && issue.authorId != currentUser?.id;
+              final canReportIssueAuthor = isSectorManager && canReportIssue;
 
               return Column(
                 children: [
@@ -205,11 +221,12 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                           titleRow: AppPageTitleRow(
                             title: 'Ocorrência',
                             onBack: _navigateBack,
-                            trailing: (canManage || canReportIssueAuthor)
+                            trailing: (canManage || canReportIssue)
                                 ? IssueDetailOptionsMenu(
                                     isBusy: _issueViewModel.isSubmitting || _issueViewModel.isDeleting,
                                     onEdit: canManage ? () => openEditIssueDialog(context, issue: issue, viewModel: _issueViewModel) : null,
                                     onDelete: canManage ? () => _confirmDeleteIssue(issue) : null,
+                                    onReportIssue: canReportIssue ? () => _reportIssue(issue) : null,
                                     onReportAuthor: canReportIssueAuthor
                                         ? () => _reportUser(userId: issue.authorId!, userName: issue.authorName ?? 'Usuário')
                                         : null,
@@ -241,12 +258,7 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                                 isOtherSectorReadOnly: isSectorManager && !canChangeStatus,
                                 isResolved: issue.statusCode == 'RESOLVED' || issue.status.toLowerCase().startsWith('resolv'),
                                 isUpdatingStatus: _statusViewModel.isUpdating,
-                                onMarkAsDone: () => markIssueAsDoneWithFeedback(
-                                  context,
-                                  issue: issue,
-                                  viewModel: _statusViewModel,
-                                  sectorName: currentUser?.sectorDisplayName ?? 'Setor',
-                                ),
+                                onMarkAsDone: () => markIssueAsDoneWithFeedback(context, issue: issue, viewModel: _statusViewModel, sectorName: currentUser?.sectorDisplayName ?? 'Setor'),
                                 onChangeStatus: () => openChangeIssueStatusDialog(context, issue: issue, viewModel: _statusViewModel),
                               ),
                               const SizedBox(height: 18),
@@ -295,9 +307,7 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                 isSectorMode: _authViewModel.currentUser?.isSectorManager ?? false,
                 onHomeTap: () => Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.home, (_) => false),
                 onHistoryTap: () => Navigator.of(context).pushNamed(AppRoutes.history),
-                onPlusTap: () => (_authViewModel.currentUser?.isSectorManager ?? false)
-                    ? _openManageSectors()
-                    : Navigator.of(context).pushNamed(AppRoutes.createIssue),
+                onPlusTap: () => (_authViewModel.currentUser?.isSectorManager ?? false) ? _openManageSectors() : Navigator.of(context).pushNamed(AppRoutes.createIssue),
                 onProfileTap: () => Navigator.of(context).pushNamed(AppRoutes.profile),
                 onSettingsTap: () => Navigator.of(context).pushNamed(AppRoutes.settings),
               ),

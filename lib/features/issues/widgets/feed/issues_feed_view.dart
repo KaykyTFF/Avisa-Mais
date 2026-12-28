@@ -19,8 +19,10 @@ class IssuesFeedView extends StatefulWidget {
   final ValueChanged<String> onOpenIssue;
   final VoidCallback? onViewAll;
   final VoidCallback? onNotificationsTap;
+  final VoidCallback? onModerationTap;
   final VoidCallback? onManageSectors;
   final int unreadNotificationsCount;
+  final int pendingModerationCount;
 
   const IssuesFeedView({
     super.key,
@@ -32,8 +34,10 @@ class IssuesFeedView extends StatefulWidget {
     required this.onOpenIssue,
     this.onViewAll,
     this.onNotificationsTap,
+    this.onModerationTap,
     this.onManageSectors,
     this.unreadNotificationsCount = 0,
+    this.pendingModerationCount = 0,
   });
 
   @override
@@ -128,9 +132,11 @@ class _IssuesFeedViewState extends State<IssuesFeedView> {
                 isFilterOpen: _isFilterOpen,
                 activeFilterCount: viewModel.activeFilterCount,
                 unreadNotificationsCount: widget.unreadNotificationsCount,
+                pendingModerationCount: widget.pendingModerationCount,
                 onToggleFilters: _toggleFilters,
                 onSearch: () => viewModel.search(widget.searchController.text),
                 onNotificationsTap: _handleNotificationsTap,
+                onModerationTap: widget.onModerationTap,
               ),
               SliverToBoxAdapter(
                 child: Padding(

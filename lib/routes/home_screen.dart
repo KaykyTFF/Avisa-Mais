@@ -14,6 +14,7 @@ import '../features/settings/views/settings_screen.dart';
 import '../widgets/app_bottom_nav_bar.dart';
 import '../widgets/app_hero_header.dart';
 import '../widgets/manage_sectors_dialog.dart';
+import 'app_routes.dart';
 
 /// Shell principal de navegação por abas do aplicativo (compositor de features).
 class HomeScreen extends StatefulWidget {
@@ -39,6 +40,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final _authViewModel = AppDependencies.instance.authViewModel;
   final _notificationsViewModel =
       AppDependencies.instance.notificationsViewModel;
+  final _reportsViewModel = AppDependencies.instance.reportsViewModel;
 
   @override
   void initState() {
@@ -55,6 +57,9 @@ class _HomeScreenState extends State<HomeScreen> {
       unawaited(_authViewModel.refreshProfile());
       unawaited(_authViewModel.loadCampuses());
       unawaited(_notificationsViewModel.loadNotifications(silent: true));
+      if (_authViewModel.currentUser?.canModerate ?? false) {
+        unawaited(_reportsViewModel.loadModerationQueue(silent: true));
+      }
     }
   }
 
@@ -187,6 +192,7 @@ class _HomeScreenState extends State<HomeScreen> {
           listenable: Listenable.merge([
             _authViewModel,
             _notificationsViewModel,
+            _reportsViewModel,
           ]),
           builder: (context, _) {
             final currentUser = _authViewModel.currentUser;
@@ -195,6 +201,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 ? activeName
                 : widget.userName;
             final isSectorManager = currentUser?.isSectorManager ?? false;
+            final canModerate =
+                _authViewModel.isLoggedIn && (currentUser?.canModerate ?? false);
             final unreadCount = _notificationsViewModel.unreadCount;
 
             return Stack(
@@ -211,11 +219,16 @@ class _HomeScreenState extends State<HomeScreen> {
                       viewModel: _viewModel,
                       searchController: _searchController,
                       unreadNotificationsCount: unreadCount,
+                      pendingModerationCount: _reportsViewModel.pendingCount,
                       onOpenIssue: (id) =>
                           setState(() => _selectedIssueId = id),
                       onViewAll: () => _selectTab(AppNavTab.history),
                       onNotificationsTap: () =>
                           _selectTab(AppNavTab.notifications),
+                      onModerationTap: canModerate
+                          ? () => Navigator.of(context)
+                              .pushNamed(AppRoutes.moderation)
+                          : null,
                       onManageSectors:
                           isSectorManager ? _openManageSectors : null,
                     ),

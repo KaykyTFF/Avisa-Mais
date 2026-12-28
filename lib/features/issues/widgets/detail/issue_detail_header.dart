@@ -10,6 +10,7 @@ class IssueDetailOptionsMenu extends StatelessWidget {
   final bool isBusy;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
+  final VoidCallback? onReportIssue;
   final VoidCallback? onReportAuthor;
 
   const IssueDetailOptionsMenu({
@@ -17,6 +18,7 @@ class IssueDetailOptionsMenu extends StatelessWidget {
     this.isBusy = false,
     this.onEdit,
     this.onDelete,
+    this.onReportIssue,
     this.onReportAuthor,
   });
 
@@ -34,6 +36,7 @@ class IssueDetailOptionsMenu extends StatelessWidget {
       onSelected: (value) {
         if (value == 'edit') onEdit?.call();
         if (value == 'delete') onDelete?.call();
+        if (value == 'report_issue') onReportIssue?.call();
         if (value == 'report') onReportAuthor?.call();
       },
       itemBuilder: (_) => [
@@ -71,6 +74,25 @@ class IssueDetailOptionsMenu extends StatelessWidget {
                     'Excluir ocorrência',
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: Colors.redAccent),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (onReportIssue != null)
+          const PopupMenuItem<String>(
+            key: Key('menu_report_issue'),
+            value: 'report_issue',
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.outlined_flag_rounded, size: 18, color: AppColors.error),
+                SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    'Denunciar ocorrência',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: AppColors.error),
                   ),
                 ),
               ],
