@@ -5,6 +5,7 @@ class NotificationModel {
   final String title;
   final String message;
   final String? issueId;
+  final String? recipientId;
   final bool isRead;
   final DateTime? readAt;
   final DateTime createdAt;
@@ -15,6 +16,7 @@ class NotificationModel {
     required this.title,
     required this.message,
     this.issueId,
+    this.recipientId,
     required this.isRead,
     this.readAt,
     required this.createdAt,
@@ -30,6 +32,7 @@ class NotificationModel {
       title: title,
       message: message,
       issueId: issueId,
+      recipientId: recipientId,
       isRead: isRead ?? this.isRead,
       readAt: readAt ?? this.readAt,
       createdAt: createdAt,
@@ -51,6 +54,7 @@ class NotificationModel {
           title: title,
           message: message,
           issueId: json['issueId'] as String?,
+          recipientId: json['recipientId'] as String?,
           isRead: json['isRead'] as bool? ?? json['readAt'] != null,
           readAt: json['readAt'] is String
               ? DateTime.tryParse(json['readAt'] as String)
@@ -68,6 +72,7 @@ class NotificationModel {
       'title': title,
       'message': message,
       if (issueId != null) 'issueId': issueId,
+      if (recipientId != null) 'recipientId': recipientId,
       'isRead': isRead,
       if (readAt != null) 'readAt': readAt!.toIso8601String(),
       'createdAt': createdAt.toIso8601String(),

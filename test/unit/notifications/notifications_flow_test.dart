@@ -2,6 +2,7 @@ import 'package:a_plus/core/di/app_dependencies.dart';
 import 'package:a_plus/data/models/notification_model.dart';
 import 'package:a_plus/data/repositories/auth_repository.dart';
 import 'package:a_plus/data/repositories/notification_repository.dart';
+import 'package:a_plus/data/services/local_data_store_service.dart';
 import 'package:a_plus/data/services/secure_storage_service.dart';
 import 'package:a_plus/features/issues/views/issue_detail_screen.dart';
 import 'package:a_plus/features/notifications/viewmodels/notifications_viewmodel.dart';
@@ -165,6 +166,80 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('shared_hero_header')), findsOneWidget);
+      },
+    );
+
+    test(
+      'generates real persisted notifications across student and sector accounts with zero fake seed data',
+      () async {
+        final store = InMemoryLocalDataStoreService();
+        final storage = InMemorySecureStorageService();
+        final deps = AppDependencies.create(
+          secureStorage: storage,
+          localDataStore: store,
+          useRemoteApi: false,
+          seedDefaultDemoData: false,
+        );
+
+        // Runtime starts clean with zero fake notifications
+        await deps.notificationsViewModel.loadNotifications();
+        expect(deps.notificationsViewModel.notifications, isEmpty);
+        expect(deps.notificationsViewModel.unreadCount, equals(0));
+
+        // 1. Student creates an issue for Informática
+        final created = await deps.issueViewModel.createIssue(
+          title: 'Computador travando no lab',
+          campusId: 'c1',
+          sectorId: 'c1_s1',
+          locationLabel: 'Informática - Campus Paulistana',
+        );
+        expect(created, isNotNull);
+
+        // 2. Informática logs in -> sees 1 real unread notification for the new issue
+        expect(await deps.authViewModel.loginAsSector('Informática', '1234'), isTrue);
+        await deps.notificationsViewModel.loadNotifications();
+        expect(deps.notificationsViewModel.unreadCount, equals(1));
+        expect(
+          deps.notificationsViewModel.notifications.first.title,
+          equals('Nova ocorrência no seu setor'),
+        );
+        expect(
+          deps.notificationsViewModel.notifications.first.issueId,
+          equals(created!.id),
+        );
+
+        // 3. Informática comments and resolves the issue
+        await deps.issueChatViewModel.sendComment(
+          created.id,
+          'Técnico já verificando a máquina.',
+        );
+        await deps.issueStatusViewModel.changeStatus(
+          issueId: created.id,
+          status: 'RESOLVED',
+          note: 'Concluído.',
+        );
+
+        // 4. Student logs back in -> sees both notifications (comment + status changed)
+        await deps.authViewModel.logout();
+        expect(await deps.authViewModel.login('kayky@ifpi.edu.br', '1234'), isTrue);
+        await deps.notificationsViewModel.loadNotifications();
+        expect(deps.notificationsViewModel.unreadCount, equals(2));
+        final types = deps.notificationsViewModel.notifications.map((n) => n.type).toSet();
+        expect(types, containsAll(<String>{'NEW_COMMENT', 'STATUS_CHANGED'}));
+
+        // 5. Mark all read persists across a fresh AppDependencies instance sharing the store
+        await deps.notificationsViewModel.markAllAsRead();
+        expect(deps.notificationsViewModel.unreadCount, equals(0));
+
+        final restarted = AppDependencies.create(
+          secureStorage: InMemorySecureStorageService(),
+          localDataStore: store,
+          useRemoteApi: false,
+          seedDefaultDemoData: false,
+        );
+        await restarted.notificationsViewModel.loadNotifications();
+        expect(restarted.notificationsViewModel.notifications.length, equals(2));
+        expect(restarted.notificationsViewModel.unreadCount, equals(0));
       },
     );
   });

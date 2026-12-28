@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../core/logging/app_logger.dart';
 import '../models/comment_model.dart';
 import '../models/issue_model.dart';
+import '../models/notification_model.dart';
 import '../models/sector_model.dart';
 
 /// Persistência local leve para ocorrências, comentários e salas/setores
@@ -20,6 +21,8 @@ abstract interface class LocalDataStoreService {
   Future<void> saveBannedUserIds(Set<String> ids);
   Future<int> readDeletedIssuesCount();
   Future<void> saveDeletedIssuesCount(int count);
+  Future<List<NotificationModel>?> readNotifications();
+  Future<void> saveNotifications(List<NotificationModel> notifications);
 }
 
 class DeviceLocalDataStoreService implements LocalDataStoreService {
@@ -28,6 +31,7 @@ class DeviceLocalDataStoreService implements LocalDataStoreService {
   static const String _sectorsKey = 'avisa_mais_local_sectors_v1';
   static const String _bannedKey = 'avisa_mais_local_banned_users_v1';
   static const String _deletedCountKey = 'avisa_mais_local_deleted_count_v1';
+  static const String _notificationsKey = 'avisa_mais_local_notifications_v1';
 
   final FlutterSecureStorage _storage;
 
@@ -142,6 +146,25 @@ class DeviceLocalDataStoreService implements LocalDataStoreService {
   @override
   Future<void> saveDeletedIssuesCount(int count) => _write(_deletedCountKey, '$count');
 
+  @override
+  Future<List<NotificationModel>?> readNotifications() async {
+    final raw = await _read(_notificationsKey);
+    if (raw == null) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List<dynamic>) return null;
+      return decoded.whereType<Map<String, dynamic>>().map(NotificationModel.fromJson).toList();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> saveNotifications(List<NotificationModel> notifications) => _write(
+        _notificationsKey,
+        jsonEncode(notifications.map((n) => n.toJson()).toList(growable: false)),
+      );
+
   Future<String?> _read(String key) async {
     try {
       final value = await _storage.read(key: key);
@@ -167,6 +190,7 @@ class InMemoryLocalDataStoreService implements LocalDataStoreService {
   Map<String, List<SectorModel>>? _sectors;
   Set<String> _banned = <String>{};
   int _deletedIssuesCount = 0;
+  List<NotificationModel>? _notifications;
 
   @override
   Future<List<IssueModel>?> readIssues() async => _issues;
@@ -210,5 +234,13 @@ class InMemoryLocalDataStoreService implements LocalDataStoreService {
   @override
   Future<void> saveDeletedIssuesCount(int count) async {
     _deletedIssuesCount = count;
+  }
+
+  @override
+  Future<List<NotificationModel>?> readNotifications() async => _notifications;
+
+  @override
+  Future<void> saveNotifications(List<NotificationModel> notifications) async {
+    _notifications = List<NotificationModel>.of(notifications);
   }
 }

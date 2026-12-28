@@ -19,6 +19,7 @@ class NotificationTileCard extends StatelessWidget {
       'STATUS_CHANGED' => Icons.sync_alt_rounded,
       'NEW_COMMENT' => Icons.chat_bubble_outline_rounded,
       'NEW_UPVOTE' => Icons.arrow_upward_rounded,
+      'SYSTEM' => Icons.campaign_outlined,
       _ => Icons.notifications_none_rounded,
     };
   }

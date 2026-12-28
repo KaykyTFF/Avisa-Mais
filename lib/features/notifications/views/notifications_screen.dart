@@ -160,6 +160,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   bottom: 0,
                   child: AppBottomNavBar(
                     currentTab: AppNavTab.notifications,
+                    isSectorMode: _authViewModel.currentUser?.isSectorManager ?? false,
                     onHomeTap: () => Navigator.of(context)
                         .pushNamedAndRemoveUntil(AppRoutes.home, (route) => false),
                     onHistoryTap: () =>

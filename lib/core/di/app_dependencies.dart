@@ -8,6 +8,7 @@ import '../../data/repositories/http_notification_repository.dart';
 import '../../data/repositories/http_vote_repository.dart';
 import '../../data/repositories/issue_repository.dart';
 import '../../data/repositories/issue_status_repository.dart';
+import '../../data/repositories/local_notification_hub.dart';
 import '../../data/repositories/notification_repository.dart';
 import '../../data/repositories/vote_repository.dart';
 import '../../data/services/api_client_service.dart';
@@ -94,6 +95,23 @@ class AppDependencies {
                 localStore: resolvedLocalStore,
               ));
 
+    final resolvedNotificationRepo = notificationRepository ??
+        (useRemoteApi
+            ? HttpNotificationRepository(apiClient: resolvedApiClient)
+            : InMemoryNotificationRepository(
+                seedDefaults: seedDefaultDemoData,
+                localStore: resolvedLocalStore,
+                currentUserProvider: () => resolvedAuthRepo.currentUser,
+              ));
+
+    final localNotificationHub = (!useRemoteApi &&
+            resolvedNotificationRepo is InMemoryNotificationRepository)
+        ? LocalNotificationHub(
+            repository: resolvedNotificationRepo,
+            currentUserProvider: () => resolvedAuthRepo.currentUser,
+          )
+        : null;
+
     final resolvedIssueRepo = issueRepository ??
         (useRemoteApi
             ? HttpIssueRepository(
@@ -105,6 +123,9 @@ class AppDependencies {
                 photoService: issuePhotoService,
                 localStore: resolvedLocalStore,
                 currentUserProvider: () => resolvedAuthRepo.currentUser,
+                onIssueCreated: localNotificationHub?.notifyIssueCreated,
+                onIssueUpvoted: localNotificationHub?.notifyIssueUpvoted,
+                onIssueDeleted: localNotificationHub?.notifyIssueDeleted,
               ));
 
     final resolvedCommentRepo = commentRepository ??
@@ -114,6 +135,8 @@ class AppDependencies {
                 seedDefaults: seedDefaultDemoData,
                 localStore: resolvedLocalStore,
                 currentUserProvider: () => resolvedAuthRepo.currentUser,
+                onCommentCreated: (issueId, comment) => localNotificationHub
+                    ?.notifyCommentCreated(resolvedIssueRepo.getIssueById(issueId), comment),
               ));
 
     final resolvedVoteRepo = voteRepository ??
@@ -127,16 +150,24 @@ class AppDependencies {
                 currentUserProvider: () => resolvedAuthRepo.currentUser,
               ));
 
-    final resolvedNotificationRepo = notificationRepository ??
-        (useRemoteApi
-            ? HttpNotificationRepository(apiClient: resolvedApiClient)
-            : InMemoryNotificationRepository());
-
-    final issueVm = IssueViewModel(
-      repository: resolvedIssueRepo,
-      voteRepository: resolvedVoteRepo,
-    );
+    final authVm = AuthViewModel(repository: resolvedAuthRepo);
+    final issueVm = IssueViewModel(repository: resolvedIssueRepo, voteRepository: resolvedVoteRepo);
     final historyVm = HistoryViewModel(repository: resolvedIssueRepo);
+    final notificationsVm = NotificationsViewModel(repository: resolvedNotificationRepo);
+    localNotificationHub?.onNotificationsUpdated = () {
+      if (authVm.isLoggedIn) notificationsVm.loadNotifications(silent: true);
+    };
+    var lastNotifUserId = authVm.currentUser?.id;
+    authVm.addListener(() {
+      final nextId = authVm.isLoggedIn ? authVm.currentUser?.id : null;
+      if (nextId == lastNotifUserId) return;
+      lastNotifUserId = nextId;
+      if (nextId == null) {
+        notificationsVm.clear();
+      } else {
+        notificationsVm.loadNotifications(silent: true);
+      }
+    });
 
     return AppDependencies._(
       secureStorage: resolvedStorage,
@@ -147,20 +178,19 @@ class AppDependencies {
       voteRepository: resolvedVoteRepo,
       commentRepository: resolvedCommentRepo,
       notificationRepository: resolvedNotificationRepo,
-      authViewModel: AuthViewModel(repository: resolvedAuthRepo),
+      authViewModel: authVm,
       issueViewModel: issueVm,
       issueStatusViewModel: IssueStatusViewModel(
         repository: resolvedStatusRepo,
         onStatusApplied: (result) {
           issueVm.applyStatusChange(result);
           historyVm.loadHistory();
+          localNotificationHub?.notifyStatusChanged(result.issue, result.historyEntry);
         },
       ),
       historyViewModel: historyVm,
       issueChatViewModel: IssueChatViewModel(repository: resolvedCommentRepo),
-      notificationsViewModel: NotificationsViewModel(
-        repository: resolvedNotificationRepo,
-      ),
+      notificationsViewModel: notificationsVm,
     );
   }
 

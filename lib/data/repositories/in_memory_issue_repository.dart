@@ -24,6 +24,9 @@ class InMemoryIssueRepository implements IssueRepository {
   final InMemorySectorStore _sectorStore;
   final IssuePhotoService _photoService;
   final UserModel? Function()? currentUserProvider;
+  final void Function(IssueModel)? onIssueCreated;
+  final void Function(IssueModel)? onIssueUpvoted;
+  final void Function(IssueModel)? onIssueDeleted;
   bool _hydrated = false;
   int _deletedCount = 0;
 
@@ -32,6 +35,9 @@ class InMemoryIssueRepository implements IssueRepository {
     IssuePhotoService? photoService,
     LocalDataStoreService? localStore,
     this.currentUserProvider,
+    this.onIssueCreated,
+    this.onIssueUpvoted,
+    this.onIssueDeleted,
   })  : _store = localStore ?? InMemoryLocalDataStoreService(),
         _sectorStore = InMemorySectorStore(localStore: localStore),
         _photoService = photoService ?? InMemoryIssuePhotoService() {
@@ -49,13 +55,10 @@ class InMemoryIssueRepository implements IssueRepository {
     _hydrated = true;
     _deletedCount = await _store.readDeletedIssuesCount();
     final persisted = await _store.readIssues();
-    if (persisted != null) {
-      _issues
-        ..clear()
-        ..addAll(persisted);
-      for (final item in _issues) {
-        _statusHistory.putIfAbsent(item.id, () => InMemoryIssueFixtures.buildDefaultHistoryFor(item));
-      }
+    if (persisted == null) return;
+    _issues..clear()..addAll(persisted);
+    for (final item in _issues) {
+      _statusHistory.putIfAbsent(item.id, () => InMemoryIssueFixtures.buildDefaultHistoryFor(item));
     }
   }
 
@@ -65,12 +68,8 @@ class InMemoryIssueRepository implements IssueRepository {
   List<IssueModel> getIssues({String query = ''}) {
     final q = query.toLowerCase().trim();
     if (q.isEmpty) return List.unmodifiable(_issues);
-    return List.unmodifiable(
-      _issues.where((item) =>
-          item.title.toLowerCase().contains(q) ||
-          item.location.toLowerCase().contains(q) ||
-          item.status.toLowerCase().contains(q)),
-    );
+    return List.unmodifiable(_issues.where((i) =>
+        i.title.toLowerCase().contains(q) || i.location.toLowerCase().contains(q) || i.status.toLowerCase().contains(q)));
   }
 
   @override
@@ -161,27 +160,20 @@ class InMemoryIssueRepository implements IssueRepository {
     final cleanDesc = description?.trim() ?? '';
     final photos = <String>[
       ...imageUrls.map((e) => e.trim()).where((e) => e.isNotEmpty),
-      if (imageUrl != null && imageUrl.trim().isNotEmpty && !imageUrls.contains(imageUrl.trim()))
-        imageUrl.trim(),
+      if (imageUrl != null && imageUrl.trim().isNotEmpty && !imageUrls.contains(imageUrl.trim())) imageUrl.trim(),
     ].take(IssueModel.maxPhotos).toList(growable: false);
     final created = IssueModel(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       title: trimmedTitle,
       location: (locationLabel ?? '').trim().isNotEmpty ? locationLabel!.trim() : 'Campus IFPI',
-      status: 'Pendente',
-      statusCode: 'PENDING',
-      campusId: campusId,
-      sectorId: sectorId,
-      authorId: authorId,
-      authorName: authorName,
+      status: 'Pendente', statusCode: 'PENDING', campusId: campusId, sectorId: sectorId,
+      authorId: authorId, authorName: authorName,
       description: cleanDesc.isNotEmpty ? cleanDesc : null,
-      imageUrl: photos.firstOrNull,
-      imageUrls: photos,
-      upvotes: 0,
-      downvotes: 0,
-      createdAt: DateTime.now().toUtc(),
+      imageUrl: photos.firstOrNull, imageUrls: photos,
+      upvotes: 0, downvotes: 0, createdAt: DateTime.now().toUtc(),
     );
     addIssue(created);
+    onIssueCreated?.call(created);
     return created;
   }
 
@@ -200,13 +192,13 @@ class InMemoryIssueRepository implements IssueRepository {
     if (trimmedTitle != null && trimmedTitle.length < 3) {
       throw AppException.validation(details: const ['O título deve ter pelo menos 3 caracteres.']);
     }
-    final current = _issues[i];
-    final updated = current.copyWith(
-      title: trimmedTitle ?? current.title,
-      description: description != null ? description.trim() : current.description,
-      campusId: campusId ?? current.campusId,
-      sectorId: sectorId ?? current.sectorId,
-      location: (locationLabel ?? '').trim().isNotEmpty ? locationLabel!.trim() : current.location,
+    final cur = _issues[i];
+    final updated = cur.copyWith(
+      title: trimmedTitle ?? cur.title,
+      description: description != null ? description.trim() : cur.description,
+      campusId: campusId ?? cur.campusId,
+      sectorId: sectorId ?? cur.sectorId,
+      location: (locationLabel ?? '').trim().isNotEmpty ? locationLabel!.trim() : cur.location,
     );
     _issues[i] = updated;
     _persist();
@@ -215,19 +207,19 @@ class InMemoryIssueRepository implements IssueRepository {
 
   @override
   Future<void> deleteIssue(String id) async {
-    final before = _issues.length;
-    _issues.removeWhere((e) => e.id == id);
-    if (_issues.length == before) throw AppException.notFound();
+    final idx = _issues.indexWhere((e) => e.id == id);
+    if (idx == -1) throw AppException.notFound();
+    final removed = _issues.removeAt(idx);
     _comments.remove(id);
     _statusHistory.remove(id);
     _deletedCount++;
     unawaited(_store.saveDeletedIssuesCount(_deletedCount));
     _persist();
+    onIssueDeleted?.call(removed);
   }
 
   @override
-  Future<List<CampusModel>> fetchCampuses() async =>
-      InMemoryIssueFixtures.defaultCampuses;
+  Future<List<CampusModel>> fetchCampuses() async => InMemoryIssueFixtures.defaultCampuses;
 
   @override
   Future<List<SectorModel>> fetchSectors(String campusId) async {
@@ -240,9 +232,8 @@ class InMemoryIssueRepository implements IssueRepository {
       _sectorStore.create(campusId: campusId, name: name);
 
   @override
-  Future<String?> pickIssuePhoto({required bool fromCamera}) => _photoService.pickIssuePhotoDataUri(
-        fromCamera ? PhotoPickSource.camera : PhotoPickSource.gallery,
-      );
+  Future<String?> pickIssuePhoto({required bool fromCamera}) =>
+      _photoService.pickIssuePhotoDataUri(fromCamera ? PhotoPickSource.camera : PhotoPickSource.gallery);
 
   @override
   Future<List<String>> pickMultipleIssuePhotos({int maxCount = IssueModel.maxPhotos}) =>
@@ -258,8 +249,10 @@ class InMemoryIssueRepository implements IssueRepository {
     if (currentUserProvider?.call()?.isSectorManager ?? false) return;
     final i = _issues.indexWhere((e) => e.id == id);
     if (i != -1) {
-      _issues[i] = applyLocalVoteToggle(_issues[i], upvote: upvote);
+      final updated = applyLocalVoteToggle(_issues[i], upvote: upvote);
+      _issues[i] = updated;
       _persist();
+      if (upvote && updated.userUpvoted) onIssueUpvoted?.call(updated);
     }
   }
 

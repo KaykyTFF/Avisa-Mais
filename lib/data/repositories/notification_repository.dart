@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import '../models/notification_model.dart';
+import '../models/user_model.dart';
+import '../services/local_data_store_service.dart';
 
 /// Contrato do repositório de notificações do usuário autenticado.
 abstract interface class NotificationRepository {
@@ -13,12 +17,22 @@ abstract interface class NotificationRepository {
   Future<int> markAllAsRead();
 }
 
-/// Implementação local em memória para testes isolados e modo offline.
+/// Implementação local em memória + persistência opcional de [NotificationRepository].
 class InMemoryNotificationRepository implements NotificationRepository {
   final List<NotificationModel> _items;
+  final LocalDataStoreService _store;
+  final UserModel? Function()? _currentUserProvider;
+  bool _hydrated = false;
 
-  InMemoryNotificationRepository({List<NotificationModel>? seedItems})
-      : _items = List<NotificationModel>.of(seedItems ?? _defaultNotifications());
+  InMemoryNotificationRepository({
+    List<NotificationModel>? seedItems,
+    bool seedDefaults = true,
+    LocalDataStoreService? localStore,
+    this._currentUserProvider,
+  })  : _store = localStore ?? InMemoryLocalDataStoreService(),
+        _items = List<NotificationModel>.of(
+          seedItems ?? (seedDefaults ? _defaultNotifications() : const []),
+        );
 
   static List<NotificationModel> _defaultNotifications() {
     final now = DateTime.now().toUtc();
@@ -54,14 +68,42 @@ class InMemoryNotificationRepository implements NotificationRepository {
     ];
   }
 
+  Future<void> _hydrate() async {
+    if (_hydrated) return;
+    _hydrated = true;
+    final persisted = await _store.readNotifications();
+    if (persisted != null) {
+      _items
+        ..clear()
+        ..addAll(persisted);
+    }
+  }
+
+  void _persist() => unawaited(_store.saveNotifications(_items));
+
+  bool _belongsToActiveUser(NotificationModel item) {
+    final uid = _currentUserProvider?.call()?.id;
+    if (uid == null || item.recipientId == null) return true;
+    return item.recipientId == uid;
+  }
+
+  Future<void> pushNotification(NotificationModel notification) async {
+    await _hydrate();
+    _items.insert(0, notification);
+    if (_items.length > 200) _items.removeRange(200, _items.length);
+    await _store.saveNotifications(_items);
+  }
+
   @override
   Future<NotificationPageModel> fetchNotifications({
     bool unreadOnly = false,
     int page = 1,
     int limit = 50,
   }) async {
-    final unread = _items.where((n) => !n.isRead).length;
-    final filtered = unreadOnly ? _items.where((n) => !n.isRead).toList() : _items;
+    await _hydrate();
+    final scoped = _items.where(_belongsToActiveUser).toList(growable: false);
+    final unread = scoped.where((n) => !n.isRead).length;
+    final filtered = unreadOnly ? scoped.where((n) => !n.isRead).toList(growable: false) : scoped;
     return NotificationPageModel(
       unreadCount: unread,
       items: List.unmodifiable(filtered),
@@ -71,26 +113,30 @@ class InMemoryNotificationRepository implements NotificationRepository {
 
   @override
   Future<NotificationModel> markAsRead(String notificationId) async {
-    final idx = _items.indexWhere((n) => n.id == notificationId);
+    await _hydrate();
+    final idx = _items.indexWhere((n) => n.id == notificationId && _belongsToActiveUser(n));
     if (idx == -1) throw const FormatException('Notification not found.');
     final updated = _items[idx].copyWith(
       isRead: true,
       readAt: _items[idx].readAt ?? DateTime.now().toUtc(),
     );
     _items[idx] = updated;
+    _persist();
     return updated;
   }
 
   @override
   Future<int> markAllAsRead() async {
+    await _hydrate();
     final now = DateTime.now().toUtc();
     var count = 0;
     for (var i = 0; i < _items.length; i++) {
-      if (!_items[i].isRead) {
+      if (!_items[i].isRead && _belongsToActiveUser(_items[i])) {
         _items[i] = _items[i].copyWith(isRead: true, readAt: now);
         count++;
       }
     }
+    if (count > 0) _persist();
     return count;
   }
 }

@@ -19,6 +19,7 @@ class InMemoryCommentRepository implements CommentRepository {
   final Map<String, List<CommentModel>> _comments = {};
   final LocalDataStoreService _store;
   final UserModel? Function()? _currentUserProvider;
+  final void Function(String issueId, CommentModel comment)? _onCommentCreated;
   final String _defaultAuthorId;
   final String _defaultUserName;
   final String _defaultUserRole;
@@ -29,6 +30,7 @@ class InMemoryCommentRepository implements CommentRepository {
     bool seedDefaults = true,
     LocalDataStoreService? localStore,
     this._currentUserProvider,
+    this._onCommentCreated,
     this._defaultAuthorId = 'usr_01',
     this._defaultUserName = 'Aluno IFPI',
     this._defaultUserRole = 'Aluno - Campus Paulistana',
@@ -94,6 +96,7 @@ class InMemoryCommentRepository implements CommentRepository {
     );
     _comments.putIfAbsent(issueId, () => []).add(created);
     await _store.saveComments(_comments);
+    _onCommentCreated?.call(issueId, created);
     return created;
   }
 

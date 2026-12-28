@@ -153,7 +153,7 @@ void main() {
       await deps.issueViewModel.submitUpvote('iss_manut');
       expect(deps.issueViewModel.getIssue('iss_manut')?.upvotes, equals(3));
 
-      // 5. Own sector issue: can mark as resolved
+      // 5. Own sector issue: can comment (shows verified badge) and mark as resolved
       await tester.pumpWidget(
         const MaterialApp(
           key: Key('own_sector_detail'),
@@ -161,6 +161,16 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      final sectorComment = await deps.issueChatViewModel.sendComment(
+        'iss_info',
+        'Equipe de Informática verificando o projetor.',
+      );
+      await tester.pumpAndSettle();
+      expect(sectorComment, isNotNull);
+      expect(
+        find.byKey(Key('comment_verified_badge_${sectorComment!.id}')),
+        findsOneWidget,
+      );
       final markDoneBtn = find.byKey(const Key('mark_issue_done_button'));
       await tester.ensureVisible(markDoneBtn);
       await tester.pumpAndSettle();

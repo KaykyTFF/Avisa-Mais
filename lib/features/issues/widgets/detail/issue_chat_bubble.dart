@@ -117,6 +117,8 @@ class IssueChatBubble extends StatelessWidget {
     final resolvedAvatar = (avatarUrl?.trim().isNotEmpty ?? false)
         ? avatarUrl!.trim()
         : comment.userAvatarUrl?.trim();
+    final roleUpper = comment.authorRole?.toUpperCase();
+    final isVerifiedSector = comment.isOfficial || roleUpper == 'STAFF' || roleUpper == 'ADMIN';
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
@@ -136,21 +138,25 @@ class IssueChatBubble extends StatelessWidget {
                         displayName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textDark,
-                        ),
+                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppColors.textDark),
                       ),
                     ),
+                    if (isVerifiedSector) ...[
+                      const SizedBox(width: 4),
+                      Tooltip(
+                        message: 'Setor verificado',
+                        child: Icon(
+                          Icons.verified_rounded,
+                          key: Key('comment_verified_badge_${comment.id}'),
+                          size: 15,
+                          color: AppColors.primaryYellow,
+                        ),
+                      ),
+                    ],
                     const SizedBox(width: 5),
                     Text(
                       '· ${formatTimestamp(comment.createdAt)}',
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.textLight,
-                      ),
+                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: AppColors.textLight),
                     ),
                   ],
                 ),
