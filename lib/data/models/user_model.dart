@@ -123,10 +123,15 @@ class UserModel {
     this.issueStats,
   });
 
+  bool get isAdmin => role.trim().toUpperCase() == 'ADMIN';
+
   bool get isSectorManager {
     final normalized = role.trim().toUpperCase();
     return normalized == 'STAFF' || normalized == 'ADMIN';
   }
+
+  /// Indica se o usuário possui papel de moderador (`STAFF` ou `ADMIN`).
+  bool get canModerate => isSectorManager;
 
   /// Nome limpo do setor exibido no cabeçalho do responsável (ex.: "Informática").
   String get sectorDisplayName {

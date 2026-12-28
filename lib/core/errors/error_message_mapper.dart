@@ -92,6 +92,20 @@ abstract final class ErrorMessageMapper {
         'A imagem selecionada excede o limite máximo permitido de 5 MB.',
       'ACTIVE_ISSUES_LIMIT_REACHED' =>
         'Você atingiu o limite de 3 ocorrências ativas. Aguarde a resolução de alguma antes de publicar outra.',
+      'CANNOT_REPORT_SELF' => 'Você não pode denunciar a própria conta.',
+      'CANNOT_REPORT_OWN_CONTENT' =>
+        'Você não pode denunciar conteúdo publicado por você.',
+      'DESCRIPTION_REQUIRED' =>
+        'Informe uma descrição com pelo menos 5 caracteres para o motivo Outro.',
+      'TARGET_NOT_FOUND' =>
+        'O conteúdo ou usuário denunciado não foi encontrado ou já foi removido.',
+      'REPORT_ALREADY_OPEN' =>
+        'Já existe uma denúncia sua em aberto para este conteúdo.',
+      'REPORT_ALREADY_CLOSED' => 'Esta denúncia já foi finalizada.',
+      'INVALID_MODERATION_ACTION' =>
+        'A ação de moderação selecionada não é compatível com o status ou tipo do alvo.',
+      'CANNOT_MODERATE_PRIVILEGED_USER' =>
+        'Contas de equipe ou administradores não podem ser suspensas por moderação.',
       'RESOURCE_CONFLICT' || 'CONFLICT' =>
         'Já existe um registro com os dados informados.',
       'TOO_MANY_REQUESTS' =>

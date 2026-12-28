@@ -54,6 +54,14 @@ abstract final class ApiEndpoints {
   // Notifications
   static const String notifications = '$apiPrefix/notifications';
   static const String notificationsReadAll = '$apiPrefix/notifications/read-all';
+  static const String notificationPreferences = '$apiPrefix/notifications/preferences';
   static String notificationRead(String notificationId) =>
       '$apiPrefix/notifications/$notificationId/read';
+
+  // Reports & Content Moderation
+  static const String reports = '$apiPrefix/reports';
+  static const String myReports = '$apiPrefix/reports/mine';
+  static String reportById(String reportId) => '$apiPrefix/reports/$reportId';
+  static String moderateReport(String reportId) =>
+      '$apiPrefix/reports/$reportId/moderate';
 }
