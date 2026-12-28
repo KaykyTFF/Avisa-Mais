@@ -6,6 +6,8 @@ class UserIssueStatsModel {
 
   final int publishedCount;
   final int activeCount;
+  final int resolvedCount;
+  final int deletedCount;
   final int maxActive;
   final int upvotesCount;
   final int downvotesCount;
@@ -13,6 +15,8 @@ class UserIssueStatsModel {
   const UserIssueStatsModel({
     this.publishedCount = 0,
     this.activeCount = 0,
+    this.resolvedCount = 0,
+    this.deletedCount = 0,
     this.maxActive = defaultMaxActiveIssues,
     this.upvotesCount = 0,
     this.downvotesCount = 0,
@@ -25,9 +29,15 @@ class UserIssueStatsModel {
     final maxVal = json['maxActiveIssues'] is num
         ? (json['maxActiveIssues'] as num).toInt()
         : defaultMaxActiveIssues;
+    final published = (json['publishedIssuesCount'] as num?)?.toInt() ?? 0;
+    final active = (json['activeIssuesCount'] as num?)?.toInt() ?? 0;
+    final resolved = (json['resolvedIssuesCount'] as num?)?.toInt() ??
+        (published - active).clamp(0, published);
     return UserIssueStatsModel(
-      publishedCount: (json['publishedIssuesCount'] as num?)?.toInt() ?? 0,
-      activeCount: (json['activeIssuesCount'] as num?)?.toInt() ?? 0,
+      publishedCount: published,
+      activeCount: active,
+      resolvedCount: resolved,
+      deletedCount: (json['deletedIssuesCount'] as num?)?.toInt() ?? 0,
       maxActive: maxVal > 0 ? maxVal : defaultMaxActiveIssues,
       upvotesCount: (json['receivedUpvotesCount'] as num?)?.toInt() ?? 0,
       downvotesCount: (json['receivedDownvotesCount'] as num?)?.toInt() ?? 0,
@@ -39,8 +49,12 @@ class UserIssueStatsModel {
   static UserIssueStatsModel computeForUser({
     required UserModel? user,
     required List<IssueModel> issues,
+    int deletedIssuesCount = 0,
     bool preferLiveIssues = false,
   }) {
+    final serverDeleted = user?.issueStats?.deletedCount ?? 0;
+    final effectiveDeleted =
+        deletedIssuesCount > serverDeleted ? deletedIssuesCount : serverDeleted;
     if (!preferLiveIssues && user?.issueStats != null) {
       return user!.issueStats!;
     }
@@ -52,18 +66,25 @@ class UserIssueStatsModel {
             ? const <IssueModel>[]
             : issues.where((i) => i.authorId == uid).toList(growable: false));
     var active = 0;
+    var resolved = 0;
     var upvotes = 0;
     var downvotes = 0;
     for (final item in scoped) {
-      final resolved = item.statusCode == 'RESOLVED' ||
+      final isRes = item.statusCode == 'RESOLVED' ||
           item.status.toLowerCase().startsWith('resolv');
-      if (!resolved) active++;
+      if (isRes) {
+        resolved++;
+      } else {
+        active++;
+      }
       upvotes += item.upvotes;
       downvotes += item.downvotes;
     }
     return UserIssueStatsModel(
       publishedCount: scoped.length,
       activeCount: active,
+      resolvedCount: resolved,
+      deletedCount: effectiveDeleted,
       maxActive: defaultMaxActiveIssues,
       upvotesCount: upvotes,
       downvotesCount: downvotes,

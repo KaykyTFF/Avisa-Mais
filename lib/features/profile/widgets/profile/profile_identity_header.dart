@@ -8,6 +8,7 @@ class ProfileIdentityHeader extends StatelessWidget {
   final String campus;
   final String matricula;
   final String sectorBadge;
+  final bool isVerifiedSector;
   final bool canEdit;
   final VoidCallback onEditName;
 
@@ -18,6 +19,7 @@ class ProfileIdentityHeader extends StatelessWidget {
     required this.campus,
     required this.matricula,
     this.sectorBadge = '',
+    this.isVerifiedSector = false,
     required this.canEdit,
     required this.onEditName,
   });
@@ -43,6 +45,18 @@ class ProfileIdentityHeader extends StatelessWidget {
                 ),
               ),
             ),
+            if (isVerifiedSector) ...[
+              const SizedBox(width: 6),
+              const Tooltip(
+                message: 'Setor verificado',
+                child: Icon(
+                  Icons.verified_rounded,
+                  key: Key('sector_verified_badge'),
+                  size: 22,
+                  color: AppColors.primaryYellow,
+                ),
+              ),
+            ],
             if (canEdit) ...[
               const SizedBox(width: 8),
               Tooltip(

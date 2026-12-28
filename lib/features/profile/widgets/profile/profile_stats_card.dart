@@ -7,10 +7,16 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/user_model.dart';
 
 class ProfileAvatar extends StatelessWidget {
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final String? avatarUrl;
+  final bool canEdit;
 
-  const ProfileAvatar({super.key, required this.onTap, this.avatarUrl});
+  const ProfileAvatar({
+    super.key,
+    this.onTap,
+    this.avatarUrl,
+    this.canEdit = true,
+  });
 
   Uint8List? _decodeDataUri(String raw) {
     if (!raw.startsWith('data:image/')) return null;
@@ -23,92 +29,64 @@ class ProfileAvatar extends StatelessWidget {
     }
   }
 
-  Widget _buildDefaultIcon() {
-    return const Center(
-      child: Icon(Icons.person_rounded, size: 68, color: AppColors.textMuted),
-    );
-  }
+  Widget _buildDefaultIcon() => const Center(
+        child: Icon(Icons.person_rounded, size: 68, color: AppColors.textMuted),
+      );
 
   Widget _buildAvatarContent() {
     final raw = avatarUrl?.trim() ?? '';
     if (raw.isEmpty) return _buildDefaultIcon();
-
     final memoryBytes = _decodeDataUri(raw);
     if (memoryBytes != null) {
-      return Image.memory(
-        memoryBytes,
-        width: 120,
-        height: 120,
-        fit: BoxFit.cover,
-        gaplessPlayback: true,
-        errorBuilder: (_, _, _) => _buildDefaultIcon(),
-      );
+      return Image.memory(memoryBytes, width: 120, height: 120, fit: BoxFit.cover, gaplessPlayback: true, errorBuilder: (_, _, _) => _buildDefaultIcon());
     }
-
-    return Image.network(
-      raw,
-      width: 120,
-      height: 120,
-      fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => _buildDefaultIcon(),
-    );
+    return Image.network(raw, width: 120, height: 120, fit: BoxFit.cover, errorBuilder: (_, _, _) => _buildDefaultIcon());
   }
 
   @override
   Widget build(BuildContext context) {
     final hasPhoto = avatarUrl != null && avatarUrl!.trim().isNotEmpty;
-
+    final avatar = Stack(
+      alignment: Alignment.center,
+      children: [
+        Container(
+          width: 120,
+          height: 120,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppColors.inputBackground,
+            border: Border.all(color: Colors.white, width: 4.5),
+          ),
+          child: ClipOval(child: ColoredBox(color: AppColors.inputBackground, child: _buildAvatarContent())),
+        ),
+        if (canEdit)
+          Positioned(
+            right: 2,
+            bottom: 2,
+            child: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: AppColors.primaryYellow,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2.2),
+              ),
+              child: Icon(hasPhoto ? Icons.edit_rounded : Icons.add_a_photo_rounded, color: Colors.white, size: 18),
+            ),
+          ),
+      ],
+    );
+    if (!canEdit || onTap == null) return avatar;
     return Semantics(
       button: true,
       label: hasPhoto ? 'Alterar foto de perfil' : 'Adicionar foto de perfil',
-      child: GestureDetector(
-        key: const Key('profile_avatar_button'),
-        onTap: onTap,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Container(
-              width: 120,
-              height: 120,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.inputBackground,
-                border: Border.all(color: Colors.white, width: 4.5),
-              ),
-              child: ClipOval(
-                child: ColoredBox(
-                  color: AppColors.inputBackground,
-                  child: _buildAvatarContent(),
-                ),
-              ),
-            ),
-            Positioned(
-              right: 2,
-              bottom: 2,
-              child: Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: AppColors.primaryYellow,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2.2),
-                ),
-                child: Icon(
-                  hasPhoto ? Icons.edit_rounded : Icons.add_a_photo_rounded,
-                  color: Colors.white,
-                  size: 18,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+      child: GestureDetector(key: const Key('profile_avatar_button'), onTap: onTap, child: avatar),
     );
   }
 }
 
-/// Métricas do perfil no mesmo padrão visual do Histórico de Ocorrências:
-/// Publicadas, Avisos livres (até 3 ativas) / Ativas (setor), Apoios e Críticas.
+/// Métricas do perfil: para setores exibe Publicadas, Resolvidos, Pendentes e Excluídos;
+/// para demais usuários exibe Publicadas, Avisos livres, Apoios e Críticas.
 class ProfileStatsCard extends StatelessWidget {
   final UserIssueStatsModel stats;
   final bool isSectorManager;
@@ -143,17 +121,25 @@ class ProfileStatsCard extends StatelessWidget {
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: _ProfileMetricTile(
-                key: const Key('profile_slots_metric'),
-                label: isSectorManager ? 'Ativas' : 'Avisos livres',
-                value: isSectorManager
-                    ? '${stats.activeCount}'
-                    : '${stats.availableSlots}/${stats.maxActive}',
-                icon: Icons.campaign_rounded,
-                color: limitReached ? AppColors.error : AppColors.textDark,
-                iconColor: slotsColor,
-                bgColor: slotsBg,
-              ),
+              child: isSectorManager
+                  ? _ProfileMetricTile(
+                      key: const Key('profile_resolved_metric'),
+                      label: 'Resolvidos',
+                      value: '${stats.resolvedCount}',
+                      icon: Icons.check_circle_outline_rounded,
+                      color: AppColors.textDark,
+                      iconColor: AppColors.primaryYellow,
+                      bgColor: AppColors.primaryYellowSoft,
+                    )
+                  : _ProfileMetricTile(
+                      key: const Key('profile_slots_metric'),
+                      label: 'Avisos livres',
+                      value: '${stats.availableSlots}/${stats.maxActive}',
+                      icon: Icons.campaign_rounded,
+                      color: limitReached ? AppColors.error : AppColors.textDark,
+                      iconColor: slotsColor,
+                      bgColor: slotsBg,
+                    ),
             ),
           ],
         ),
@@ -161,27 +147,47 @@ class ProfileStatsCard extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: _ProfileMetricTile(
-                key: const Key('profile_upvotes_metric'),
-                label: 'Apoios (Up)',
-                value: '${stats.upvotesCount}',
-                icon: Icons.arrow_upward_rounded,
-                color: AppColors.textDark,
-                iconColor: AppColors.primaryYellow,
-                bgColor: AppColors.primaryYellowSoft,
-              ),
+              child: isSectorManager
+                  ? _ProfileMetricTile(
+                      key: const Key('profile_pending_metric'),
+                      label: 'Pendentes',
+                      value: '${stats.activeCount}',
+                      icon: Icons.schedule_rounded,
+                      color: AppColors.textDark,
+                      iconColor: AppColors.primaryYellow,
+                      bgColor: AppColors.primaryYellowSoft,
+                    )
+                  : _ProfileMetricTile(
+                      key: const Key('profile_upvotes_metric'),
+                      label: 'Apoios (Up)',
+                      value: '${stats.upvotesCount}',
+                      icon: Icons.arrow_upward_rounded,
+                      color: AppColors.textDark,
+                      iconColor: AppColors.primaryYellow,
+                      bgColor: AppColors.primaryYellowSoft,
+                    ),
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: _ProfileMetricTile(
-                key: const Key('profile_downvotes_metric'),
-                label: 'Críticas (Down)',
-                value: '${stats.downvotesCount}',
-                icon: Icons.arrow_downward_rounded,
-                color: AppColors.textDark,
-                iconColor: AppColors.textDark,
-                bgColor: AppColors.inputBackground,
-              ),
+              child: isSectorManager
+                  ? _ProfileMetricTile(
+                      key: const Key('profile_deleted_metric'),
+                      label: 'Excluídos',
+                      value: '${stats.deletedCount}',
+                      icon: Icons.delete_outline_rounded,
+                      color: AppColors.textDark,
+                      iconColor: AppColors.textDark,
+                      bgColor: AppColors.inputBackground,
+                    )
+                  : _ProfileMetricTile(
+                      key: const Key('profile_downvotes_metric'),
+                      label: 'Críticas (Down)',
+                      value: '${stats.downvotesCount}',
+                      icon: Icons.arrow_downward_rounded,
+                      color: AppColors.textDark,
+                      iconColor: AppColors.textDark,
+                      bgColor: AppColors.inputBackground,
+                    ),
             ),
           ],
         ),
@@ -192,9 +198,7 @@ class ProfileStatsCard extends StatelessWidget {
             color: limitReached ? AppColors.errorBg : AppColors.surfaceSubtle,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: limitReached
-                  ? AppColors.error.withValues(alpha: 0.35)
-                  : AppColors.borderLight,
+              color: limitReached ? AppColors.error.withValues(alpha: 0.35) : AppColors.borderLight,
             ),
           ),
           child: Row(
@@ -208,7 +212,7 @@ class ProfileStatsCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   isSectorManager
-                      ? 'Acompanhe em tempo real todas as ocorrências publicadas e ativas do campus.'
+                      ? 'Acompanhe em tempo real o total de ocorrências publicadas, resolvidas, pendentes e excluídas.'
                       : (limitReached
                           ? 'Limite de ${stats.maxActive} ocorrências ativas atingido. Aguarde a resolução de uma para publicar outra.'
                           : 'Você pode manter até ${stats.maxActive} ocorrências ativas; ao resolver, a vaga volta.'),

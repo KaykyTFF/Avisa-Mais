@@ -190,9 +190,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ListenableBuilder(
             listenable: _authViewModel,
             builder: (context, _) {
+              final isSectorManager = _authViewModel.currentUser?.isSectorManager ?? false;
               final rawCampus = _authViewModel.currentUser?.campus.trim() ?? '';
-              final campus =
-                  rawCampus.isNotEmpty ? rawCampus : 'Não selecionado';
+              final campus = rawCampus.isNotEmpty ? rawCampus : 'Não selecionado';
 
               return Column(
                 children: [
@@ -239,8 +239,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                         'Atualizar suas credenciais acadêmicas',
                                     onTap: _handleChangePassword,
                                   ),
-                                  if (_authViewModel.currentUser?.isSectorManager ??
-                                      false) ...[
+                                  if (isSectorManager) ...[
                                     const Divider(height: 1, indent: 60),
                                     SettingsTileItem(
                                       icon: Icons.meeting_room_outlined,
@@ -276,6 +275,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               SettingsAccountActions(
                                 isLoggedIn: _authViewModel.isLoggedIn,
                                 isBusy: _authViewModel.isLoading,
+                                canManageAccountLifecycle: !isSectorManager,
                                 onLogout: _handleLogout,
                                 onSuspendAccount: _handleSuspendAccount,
                                 onDeleteAccount: _handleDeleteAccount,
@@ -297,14 +297,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
               bottom: 0,
               child: AppBottomNavBar(
                 currentTab: AppNavTab.settings,
-                onHomeTap: () => Navigator.of(context)
-                    .pushNamedAndRemoveUntil(AppRoutes.home, (route) => false),
-                onHistoryTap: () => Navigator.of(context)
-                    .pushReplacementNamed(AppRoutes.history),
-                onPlusTap: () =>
-                    Navigator.of(context).pushNamed(AppRoutes.createIssue),
-                onProfileTap: () => Navigator.of(context)
-                    .pushReplacementNamed(AppRoutes.profile),
+                isSectorMode: _authViewModel.currentUser?.isSectorManager ?? false,
+                onHomeTap: () => Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.home, (route) => false),
+                onHistoryTap: () => Navigator.of(context).pushReplacementNamed(AppRoutes.history),
+                onPlusTap: () => (_authViewModel.currentUser?.isSectorManager ?? false)
+                    ? _openManageSectors()
+                    : Navigator.of(context).pushNamed(AppRoutes.createIssue),
+                onProfileTap: () => Navigator.of(context).pushReplacementNamed(AppRoutes.profile),
                 onSettingsTap: () {},
               ),
             ),

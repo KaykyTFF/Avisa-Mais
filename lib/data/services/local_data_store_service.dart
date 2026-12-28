@@ -18,6 +18,8 @@ abstract interface class LocalDataStoreService {
   Future<void> saveCustomSectors(Map<String, List<SectorModel>> sectors);
   Future<Set<String>> readBannedUserIds();
   Future<void> saveBannedUserIds(Set<String> ids);
+  Future<int> readDeletedIssuesCount();
+  Future<void> saveDeletedIssuesCount(int count);
 }
 
 class DeviceLocalDataStoreService implements LocalDataStoreService {
@@ -25,6 +27,7 @@ class DeviceLocalDataStoreService implements LocalDataStoreService {
   static const String _commentsKey = 'avisa_mais_local_comments_v2';
   static const String _sectorsKey = 'avisa_mais_local_sectors_v1';
   static const String _bannedKey = 'avisa_mais_local_banned_users_v1';
+  static const String _deletedCountKey = 'avisa_mais_local_deleted_count_v1';
 
   final FlutterSecureStorage _storage;
 
@@ -133,6 +136,12 @@ class DeviceLocalDataStoreService implements LocalDataStoreService {
   Future<void> saveBannedUserIds(Set<String> ids) =>
       _write(_bannedKey, jsonEncode(ids.toList(growable: false)));
 
+  @override
+  Future<int> readDeletedIssuesCount() async => int.tryParse(await _read(_deletedCountKey) ?? '') ?? 0;
+
+  @override
+  Future<void> saveDeletedIssuesCount(int count) => _write(_deletedCountKey, '$count');
+
   Future<String?> _read(String key) async {
     try {
       final value = await _storage.read(key: key);
@@ -157,6 +166,7 @@ class InMemoryLocalDataStoreService implements LocalDataStoreService {
   Map<String, List<CommentModel>>? _comments;
   Map<String, List<SectorModel>>? _sectors;
   Set<String> _banned = <String>{};
+  int _deletedIssuesCount = 0;
 
   @override
   Future<List<IssueModel>?> readIssues() async => _issues;
@@ -192,5 +202,13 @@ class InMemoryLocalDataStoreService implements LocalDataStoreService {
   @override
   Future<void> saveBannedUserIds(Set<String> ids) async {
     _banned = Set<String>.of(ids);
+  }
+
+  @override
+  Future<int> readDeletedIssuesCount() async => _deletedIssuesCount;
+
+  @override
+  Future<void> saveDeletedIssuesCount(int count) async {
+    _deletedIssuesCount = count;
   }
 }

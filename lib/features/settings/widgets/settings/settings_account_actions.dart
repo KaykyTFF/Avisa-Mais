@@ -8,6 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 class SettingsAccountActions extends StatelessWidget {
   final bool isLoggedIn;
   final bool isBusy;
+  final bool canManageAccountLifecycle;
   final VoidCallback onLogout;
   final VoidCallback onSuspendAccount;
   final VoidCallback onDeleteAccount;
@@ -16,6 +17,7 @@ class SettingsAccountActions extends StatelessWidget {
     super.key,
     required this.isLoggedIn,
     required this.isBusy,
+    this.canManageAccountLifecycle = true,
     required this.onLogout,
     required this.onSuspendAccount,
     required this.onDeleteAccount,
@@ -33,7 +35,7 @@ class SettingsAccountActions extends StatelessWidget {
           backgroundColor: AppColors.textDark,
           onPressed: isBusy ? null : onLogout,
         ),
-        if (isLoggedIn) ...[
+        if (isLoggedIn && canManageAccountLifecycle) ...[
           const SizedBox(height: 10),
           _OutlinedActionButton(
             key: const Key('settings_suspend_account_button'),

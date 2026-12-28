@@ -25,6 +25,7 @@ class InMemoryIssueRepository implements IssueRepository {
   final IssuePhotoService _photoService;
   final UserModel? Function()? currentUserProvider;
   bool _hydrated = false;
+  int _deletedCount = 0;
 
   InMemoryIssueRepository({
     bool seedDefaults = true,
@@ -46,6 +47,7 @@ class InMemoryIssueRepository implements IssueRepository {
   Future<void> _hydrate() async {
     if (_hydrated) return;
     _hydrated = true;
+    _deletedCount = await _store.readDeletedIssuesCount();
     final persisted = await _store.readIssues();
     if (persisted != null) {
       _issues
@@ -122,10 +124,9 @@ class InMemoryIssueRepository implements IssueRepository {
   @override
   void replaceIssue(IssueModel issue) {
     final i = _issues.indexWhere((e) => e.id == issue.id);
-    if (i >= 0) {
-      _issues[i] = issue;
-      _persist();
-    }
+    if (i < 0) return;
+    _issues[i] = issue;
+    _persist();
   }
 
   @override
@@ -219,6 +220,8 @@ class InMemoryIssueRepository implements IssueRepository {
     if (_issues.length == before) throw AppException.notFound();
     _comments.remove(id);
     _statusHistory.remove(id);
+    _deletedCount++;
+    unawaited(_store.saveDeletedIssuesCount(_deletedCount));
     _persist();
   }
 
@@ -261,14 +264,14 @@ class InMemoryIssueRepository implements IssueRepository {
   }
 
   @override
-  List<CommentModel> getComments(String issueId) =>
-      List.unmodifiable(_comments[issueId] ?? const <CommentModel>[]);
+  List<CommentModel> getComments(String issueId) => List.unmodifiable(_comments[issueId] ?? const <CommentModel>[]);
 
   @override
-  void addComment(String issueId, CommentModel comment) {
-    _comments.putIfAbsent(issueId, () => []).add(comment);
-  }
+  void addComment(String issueId, CommentModel comment) => _comments.putIfAbsent(issueId, () => []).add(comment);
 
   @override
   int get totalCount => _issues.length;
+
+  @override
+  int get deletedCount => _deletedCount;
 }

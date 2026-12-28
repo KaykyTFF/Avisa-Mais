@@ -60,6 +60,7 @@ class IssueViewModel extends SafeChangeNotifier {
   AppException? get error => _actionError ?? _state.error;
   String? get errorMessage => error?.userMessage;
   int get totalCount => _repository.totalCount;
+  int get deletedCount => _repository.deletedCount;
 
   List<CampusModel> get campuses => _catalog.campuses;
   List<SectorModel> get sectors => _catalog.sectors;

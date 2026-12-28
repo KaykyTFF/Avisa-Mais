@@ -54,10 +54,7 @@ class InMemoryAuthRepository implements AuthRepository {
     String? matricula,
     String? campusId,
   }) async {
-    final matchedCampus = _defaultCampuses
-        .where((c) => c.id == campusId)
-        .map((c) => c.name)
-        .firstOrNull;
+    final matchedCampus = _defaultCampuses.where((c) => c.id == campusId).map((c) => c.name).firstOrNull;
     return UserModel(
       id: 'usr_local_${DateTime.now().millisecondsSinceEpoch}',
       name: name.trim(),
@@ -132,10 +129,18 @@ class InMemoryAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> suspendAccount() => logout();
+  Future<void> suspendAccount() async {
+    if (_currentUser?.role.toUpperCase() == 'STAFF') {
+      throw const AppException(statusCode: 403, code: 'SECTOR_ACCOUNT_PROTECTED', message: 'Contas de setores não podem ser suspensas.');
+    }
+    await logout();
+  }
 
   @override
   Future<void> deleteAccount() async {
+    if (_currentUser?.role.toUpperCase() == 'STAFF') {
+      throw const AppException(statusCode: 403, code: 'SECTOR_ACCOUNT_PROTECTED', message: 'Contas de setores não podem ser excluídas.');
+    }
     final uid = _currentUser?.id;
     if (uid != null) await _photoService.clearLocalAvatar(uid);
     await logout();
@@ -148,9 +153,7 @@ class InMemoryAuthRepository implements AuthRepository {
       throw const AppException(statusCode: 403, code: 'FORBIDDEN', message: 'Acesso negado.');
     }
     if (actor.id == userId) {
-      throw AppException.validation(
-        details: const ['Você não pode denunciar a própria conta.'],
-      );
+      throw AppException.validation(details: const ['Você não pode denunciar a própria conta.']);
     }
     final banned = await _localStore.readBannedUserIds();
     banned.add(userId);
@@ -211,24 +214,23 @@ class InMemoryAuthRepository implements AuthRepository {
   }) async {
     final user = _currentUser;
     if (user == null) throw AppException.unauthorized();
+    if (user.role.toUpperCase() == 'STAFF' && (name != null || avatarUrl != null)) {
+      throw const AppException(
+        statusCode: 403,
+        code: 'SECTOR_PROFILE_READONLY',
+        message: 'Perfis de setor não podem alterar o nome nem a foto de perfil.',
+      );
+    }
     if (avatarUrl != null && avatarUrl.trim().isNotEmpty) {
       await _photoService.saveLocalAvatar(user.id, avatarUrl.trim());
     }
-    _currentUser = user.copyWith(
-      name: name,
-      matricula: matricula,
-      campus: campus,
-      campusId: campusId,
-      avatarUrl: avatarUrl,
-    );
+    _currentUser = user.copyWith(name: name, matricula: matricula, campus: campus, campusId: campusId, avatarUrl: avatarUrl);
     return _currentUser!;
   }
 
   @override
   Future<String?> selectProfilePhotoDataUri({required bool fromCamera}) =>
-      _photoService.pickPhotoDataUri(
-        fromCamera ? PhotoPickSource.camera : PhotoPickSource.gallery,
-      );
+      _photoService.pickPhotoDataUri(fromCamera ? PhotoPickSource.camera : PhotoPickSource.gallery);
 
   @override
   Future<UserModel?> pickProfilePhoto({required bool fromCamera}) async {
@@ -251,27 +253,17 @@ class InMemoryAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> changePassword({
-    required String currentPassword,
-    required String newPassword,
-  }) async {
+  Future<void> changePassword({required String currentPassword, required String newPassword}) async {
     if (currentPassword == newPassword) {
-      throw AppException.validation(
-        details: const ['A nova senha deve ser diferente da senha atual.'],
-      );
+      throw AppException.validation(details: const ['A nova senha deve ser diferente da senha atual.']);
     }
   }
 
   @override
-  Future<String> requestPasswordReset(String email) async =>
-      'Código de recuperação enviado.';
+  Future<String> requestPasswordReset(String email) async => 'Código de recuperação enviado.';
 
   @override
-  Future<String> confirmPasswordReset({
-    required String email,
-    required String code,
-    required String newPassword,
-  }) async =>
+  Future<String> confirmPasswordReset({required String email, required String code, required String newPassword}) async =>
       'Senha redefinida com sucesso.';
 
   @override

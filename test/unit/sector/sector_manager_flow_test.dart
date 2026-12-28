@@ -7,6 +7,8 @@ import 'package:a_plus/data/services/secure_storage_service.dart';
 import 'package:a_plus/features/auth/views/login_screen.dart';
 import 'package:a_plus/features/issues/views/create_issue_screen.dart';
 import 'package:a_plus/features/issues/views/issue_detail_screen.dart';
+import 'package:a_plus/features/profile/views/profile_screen.dart';
+import 'package:a_plus/features/settings/views/settings_screen.dart';
 import 'package:a_plus/routes/app_routes.dart';
 import 'package:a_plus/routes/home_screen.dart';
 import 'package:flutter/material.dart';
@@ -187,6 +189,68 @@ void main() {
       await tester.tap(find.widgetWithText(TextButton, 'Excluir'));
       await tester.pumpAndSettle();
       expect(deps.issueViewModel.getIssue('iss_info'), isNull);
+
+      // 8. Sector profile shows Publicadas (1), Resolvidos (0), Pendentes (1), Excluídos (1)
+      await tester.pumpWidget(
+        const MaterialApp(
+          key: Key('sector_profile_app'),
+          home: ProfileScreen(isEmbedded: true),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Publicadas'), findsOneWidget);
+      expect(find.text('Resolvidos'), findsOneWidget);
+      expect(find.text('Pendentes'), findsOneWidget);
+      expect(find.text('Excluídos'), findsOneWidget);
+      expect(find.byKey(const Key('profile_deleted_metric')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('profile_deleted_metric')),
+          matching: find.text('1'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('profile_pending_metric')),
+          matching: find.text('1'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('profile_resolved_metric')),
+          matching: find.text('0'),
+        ),
+        findsOneWidget,
+      );
+
+      // Verified badge appears next to sector name; editing name & photo are disabled
+      expect(find.byKey(const Key('sector_verified_badge')), findsOneWidget);
+      expect(find.byKey(const Key('edit_profile_name_button')), findsNothing);
+      expect(find.byKey(const Key('profile_avatar_button')), findsNothing);
+      expect(find.byIcon(Icons.add_a_photo_rounded), findsNothing);
+      expect(
+        await deps.authViewModel.updateProfile(name: 'Outro Nome'),
+        isFalse,
+      );
+      expect(deps.authViewModel.error?.code, equals('SECTOR_PROFILE_READONLY'));
+
+      // 9. Settings hides suspend & delete account for sectors and blocks both actions
+      await tester.pumpWidget(
+        const MaterialApp(
+          key: Key('sector_settings_app'),
+          home: SettingsScreen(isEmbedded: true),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('settings_logout_button')), findsOneWidget);
+      expect(find.byKey(const Key('settings_suspend_account_button')), findsNothing);
+      expect(find.byKey(const Key('settings_delete_account_button')), findsNothing);
+      expect(await deps.authViewModel.suspendAccount(), isFalse);
+      expect(deps.authViewModel.error?.code, equals('SECTOR_ACCOUNT_PROTECTED'));
+      expect(await deps.authViewModel.deleteAccount(), isFalse);
+      expect(deps.authViewModel.error?.code, equals('SECTOR_ACCOUNT_PROTECTED'));
 
       // Banned student can no longer log in
       await deps.authViewModel.logout();

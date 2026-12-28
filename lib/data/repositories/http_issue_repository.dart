@@ -18,6 +18,7 @@ class HttpIssueRepository implements IssueRepository {
   final IssuePhotoService _photoService;
   final List<IssueModel> _issues = [];
   final Map<String, List<CommentModel>> _comments = {};
+  int _deletedCount = 0;
 
   HttpIssueRepository({
     required ApiClientService apiClient,
@@ -187,6 +188,7 @@ class HttpIssueRepository implements IssueRepository {
         await _http.deleteVoid(ApiEndpoints.issueById(id), authenticated: true);
         _issues.removeWhere((e) => e.id == id);
         _comments.remove(id);
+        _deletedCount++;
       });
 
   @override
@@ -243,6 +245,9 @@ class HttpIssueRepository implements IssueRepository {
 
   @override
   int get totalCount => _issues.length;
+
+  @override
+  int get deletedCount => _deletedCount;
 
   IssueModel _hydrateLocalPhoto(IssueModel issue) {
     final localPhotos = _photoService.readLocalPhotos(issue.id);

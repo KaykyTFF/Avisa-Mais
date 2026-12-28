@@ -56,4 +56,5 @@ abstract interface class IssueRepository {
   List<CommentModel> getComments(String issueId);
   void addComment(String issueId, CommentModel comment);
   int get totalCount;
+  int get deletedCount;
 }

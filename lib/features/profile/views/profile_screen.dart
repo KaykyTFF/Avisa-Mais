@@ -56,8 +56,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _editName(String currentName) {
-    if (!_authViewModel.isLoggedIn) {
-      _showStatusSnack('Faça login na sua conta para editar seu perfil.');
+    if (!_authViewModel.isLoggedIn ||
+        (_authViewModel.currentUser?.isSectorManager ?? false)) {
+      if (!_authViewModel.isLoggedIn) {
+        _showStatusSnack('Faça login na sua conta para editar seu perfil.');
+      }
       return;
     }
     showEditProfileNameDialog(
@@ -108,8 +111,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _openPhotoOptions(bool hasPhoto) {
-    if (!_authViewModel.isLoggedIn) {
-      _showStatusSnack('Faça login na sua conta para alterar a foto de perfil.');
+    if (!_authViewModel.isLoggedIn ||
+        (_authViewModel.currentUser?.isSectorManager ?? false)) {
+      if (!_authViewModel.isLoggedIn) {
+        _showStatusSnack('Faça login na sua conta para alterar a foto de perfil.');
+      }
       return;
     }
     final currentAvatar = _authViewModel.currentUser?.avatarUrl;
@@ -166,12 +172,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
               : (widget.initialEmail.isNotEmpty
                   ? widget.initialEmail
                   : 'Modo visitante — entre na sua conta para sincronizar');
+          final isSectorManager = user?.isSectorManager ?? false;
+          final canEditProfile = _authViewModel.isLoggedIn && !isSectorManager;
           final hasPhoto = user?.avatarUrl != null && user!.avatarUrl!.trim().isNotEmpty;
           final stats = UserIssueStatsModel.computeForUser(
             user: user,
             issues: _issueViewModel.allIssues,
+            deletedIssuesCount: _issueViewModel.deletedCount,
             preferLiveIssues: _issueViewModel.state.isSuccess ||
-                _issueViewModel.allIssues.isNotEmpty,
+                _issueViewModel.allIssues.isNotEmpty ||
+                _issueViewModel.deletedCount > 0,
           );
 
           return Stack(
@@ -221,17 +231,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                             userEmail: userEmail,
                                             campus: user?.campus.trim() ?? '',
                                             matricula: user?.matricula.trim() ?? '',
-                                            sectorBadge: (user?.isSectorManager ?? false)
+                                            sectorBadge: isSectorManager
                                                 ? 'Responsável • ${user!.sectorDisplayName}'
                                                 : '',
-                                            canEdit: _authViewModel.isLoggedIn,
+                                            isVerifiedSector: isSectorManager,
+                                            canEdit: canEditProfile,
                                             onEditName: () => _editName(userName),
                                           ),
                                           const SizedBox(height: 20),
                                           ProfileStatsCard(
                                             stats: stats,
-                                            isSectorManager:
-                                                user?.isSectorManager ?? false,
+                                            isSectorManager: isSectorManager,
                                           ),
                                         ],
                                       ),
@@ -240,7 +250,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       top: 0,
                                       child: ProfileAvatar(
                                         avatarUrl: user?.avatarUrl,
-                                        onTap: () => _openPhotoOptions(hasPhoto),
+                                        canEdit: canEditProfile,
+                                        onTap: canEditProfile
+                                            ? () => _openPhotoOptions(hasPhoto)
+                                            : null,
                                       ),
                                     ),
                                   ],
@@ -261,6 +274,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   bottom: 0,
                   child: AppBottomNavBar(
                     currentTab: AppNavTab.profile,
+                    isSectorMode: user?.isSectorManager ?? false,
                     onHomeTap: () => Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.home, (_) => false, arguments: userName),
                     onHistoryTap: () => Navigator.of(context).pushNamed(AppRoutes.history),
                     onPlusTap: () => Navigator.of(context).pushNamed(AppRoutes.createIssue),
