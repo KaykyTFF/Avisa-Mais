@@ -71,6 +71,7 @@ class _IssuesFeedViewState extends State<IssuesFeedView> {
   }
 
   Future<void> _handleVote(String issueId, {required bool isUpvote}) async {
+    if (widget.isSectorManager) return;
     final ok = isUpvote
         ? await widget.viewModel.submitUpvote(issueId)
         : await widget.viewModel.submitDownvote(issueId);
@@ -207,6 +208,7 @@ class _IssuesFeedViewState extends State<IssuesFeedView> {
                         return IssueCard(
                           issue: issue,
                           isVoting: viewModel.isVoting(issue.id),
+                          canVote: !widget.isSectorManager,
                           onTap: () => widget.onOpenIssue(issue.id),
                           onUpvote: () => _handleVote(issue.id, isUpvote: true),
                           onDownvote: () =>

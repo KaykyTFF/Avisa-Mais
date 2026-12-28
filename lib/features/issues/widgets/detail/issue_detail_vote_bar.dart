@@ -10,6 +10,7 @@ class IssueDetailVoteBar extends StatelessWidget {
   final VoidCallback onUpvote;
   final VoidCallback onDownvote;
   final bool isVoting;
+  final bool canVote;
 
   const IssueDetailVoteBar({
     super.key,
@@ -18,6 +19,7 @@ class IssueDetailVoteBar extends StatelessWidget {
     required this.onUpvote,
     required this.onDownvote,
     this.isVoting = false,
+    this.canVote = true,
   });
 
   @override
@@ -25,23 +27,23 @@ class IssueDetailVoteBar extends StatelessWidget {
     return Row(
       children: [
         _DetailVotePill(
-          tooltip: 'Upvote',
+          tooltip: canVote ? 'Upvote' : 'Setores não podem votar',
           icon: Icons.arrow_upward_rounded,
           count: issue.upvotes,
-          isActive: issue.userUpvoted,
+          isActive: canVote && issue.userUpvoted,
           activeBg: AppColors.voteUpBgActive,
           activeForeground: AppColors.voteUp,
-          onTap: isVoting ? null : onUpvote,
+          onTap: (!canVote || isVoting) ? null : onUpvote,
         ),
         const SizedBox(width: AppSpacing.xs),
         _DetailVotePill(
-          tooltip: 'Downvote',
+          tooltip: canVote ? 'Downvote' : 'Setores não podem votar',
           icon: Icons.arrow_downward_rounded,
           count: issue.downvotes,
-          isActive: issue.userDownvoted,
+          isActive: canVote && issue.userDownvoted,
           activeBg: AppColors.voteDownBgActive,
           activeForeground: AppColors.voteDown,
-          onTap: isVoting ? null : onDownvote,
+          onTap: (!canVote || isVoting) ? null : onDownvote,
         ),
         const SizedBox(width: AppSpacing.xs),
         Container(

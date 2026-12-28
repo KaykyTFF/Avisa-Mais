@@ -8,12 +8,14 @@ import '../../../data/models/issue_model.dart';
 import '../../../routes/app_routes.dart';
 import '../../../widgets/app_bottom_nav_bar.dart';
 import '../../../widgets/app_hero_header.dart';
+import '../../../widgets/manage_sectors_dialog.dart';
 import '../widgets/detail/change_status_dialog.dart';
 import '../widgets/detail/edit_issue_dialog.dart';
 import '../widgets/detail/issue_comments_section.dart';
 import '../widgets/detail/issue_detail_header.dart';
 import '../widgets/detail/issue_detail_vote_bar.dart';
 import '../widgets/detail/issue_status_timeline.dart';
+import '../widgets/detail/report_user_dialog.dart';
 
 class IssueDetailScreen extends StatefulWidget {
   final String issueId;
@@ -56,10 +58,7 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _loadAll();
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _loadAll(); });
   }
 
   @override
@@ -67,10 +66,7 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.issueId != widget.issueId) {
       _replyingTo = null;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        _loadAll();
-      });
+      WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _loadAll(); });
     }
   }
 
@@ -97,27 +93,41 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
       if (_issueViewModel.error != null) ErrorFeedback.showSnackBar(context, _issueViewModel.error!);
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Ocorrência excluída com sucesso.')),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Ocorrência excluída com sucesso.')));
     _navigateBack(result: true);
   }
 
-  void _navigateBack({Object? result}) {
-    if (widget.isEmbedded && widget.onBack != null) {
-      widget.onBack!();
-    } else {
-      Navigator.of(context).pop(result);
-    }
-  }
+  void _navigateBack({Object? result}) =>
+      (widget.isEmbedded && widget.onBack != null) ? widget.onBack!() : Navigator.of(context).pop(result);
 
   Future<void> _handleVote(String issueId, {required bool isUpvote}) async {
-    final ok = isUpvote
-        ? await _issueViewModel.submitUpvote(issueId)
-        : await _issueViewModel.submitDownvote(issueId);
+    if (_authViewModel.currentUser?.isSectorManager ?? false) return;
+    final ok = isUpvote ? await _issueViewModel.submitUpvote(issueId) : await _issueViewModel.submitDownvote(issueId);
     if (!mounted || ok) return;
     if (_issueViewModel.error != null) ErrorFeedback.showSnackBar(context, _issueViewModel.error!);
   }
+
+  Future<void> _reportUser({required String userId, required String userName}) => openReportUserDialog(
+        context,
+        targetUserId: userId,
+        targetUserName: userName,
+        onReport: (id, reason) => _authViewModel.reportUser(userId: id, reason: reason),
+        getLastError: () => _authViewModel.error,
+      );
+
+  void _openManageSectors() => showManageSectorsDialog(
+        context,
+        listenable: _issueViewModel,
+        getCampuses: () => _issueViewModel.campuses,
+        getSectors: () => _issueViewModel.sectors,
+        getSelectedCampusId: () => _issueViewModel.selectedCampusId,
+        isLoading: () => _issueViewModel.isLoadingCatalog,
+        onLoadAll: (id) => _issueViewModel.loadCampusesAndSectors(preferredCampusId: id),
+        onSelectCampus: _issueViewModel.loadSectorsForCampus,
+        onCreateSector: (cId, name) => _issueViewModel.createSector(campusId: cId, name: name),
+        getLastError: () => _issueViewModel.error,
+        preferredCampusId: _authViewModel.currentUser?.campusId,
+      );
 
   void _startReply(CommentModel comment) {
     setState(() => _replyingTo = comment);
@@ -128,17 +138,10 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
     final text = _commentController.text.trim();
     if (text.isEmpty) return;
     if (!_authViewModel.isLoggedIn) {
-      ErrorFeedback.showMessage(
-        context,
-        title: 'Login necessário',
-        message: 'Faça login para publicar comentários nesta ocorrência.',
-        isError: true,
-      );
+      ErrorFeedback.showMessage(context, title: 'Login necessário', message: 'Faça login para publicar comentários nesta ocorrência.', isError: true);
       return;
     }
-    final payload = _replyingTo != null
-        ? CommentModel.formatReplyContent(replyToName: _replyingTo!.userName, body: text)
-        : text;
+    final payload = _replyingTo != null ? CommentModel.formatReplyContent(replyToName: _replyingTo!.userName, body: text) : text;
     final created = await _chatViewModel.sendComment(widget.issueId, payload);
     if (!mounted) return;
     if (created == null) {
@@ -157,13 +160,9 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
     if (!ok && _chatViewModel.error != null) ErrorFeedback.showSnackBar(context, _chatViewModel.error!);
   }
 
-  void _openNotifications() {
-    if (widget.onNotificationsTap != null) {
-      widget.onNotificationsTap!();
-    } else {
-      Navigator.of(context).pushNamed(AppRoutes.notifications);
-    }
-  }
+  void _openNotifications() => widget.onNotificationsTap != null
+      ? widget.onNotificationsTap!()
+      : Navigator.of(context).pushNamed(AppRoutes.notifications);
 
   @override
   Widget build(BuildContext context) {
@@ -178,29 +177,21 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
             listenable: _stateListenable,
             builder: (context, _) {
               final issue = _issueViewModel.getIssue(widget.issueId) ??
-                  IssueModel(
-                    id: widget.issueId,
-                    title: 'Ocorrência',
-                    location: 'IFPI',
-                    status: 'Pendente',
-                    upvotes: 0,
-                    downvotes: 0,
-                  );
+                  IssueModel(id: widget.issueId, title: 'Ocorrência', location: 'IFPI', status: 'Pendente', upvotes: 0, downvotes: 0);
               final comments = _chatViewModel.commentsFor(widget.issueId);
               final statusHistory = _issueViewModel.getStatusHistory(widget.issueId);
               final currentUser = _authViewModel.currentUser;
+              final isSectorManager = currentUser?.isSectorManager ?? false;
               final canManage = canUserManageIssue(issue, isLoggedIn: _authViewModel.isLoggedIn, user: currentUser);
-              final canChangeStatus = canUserChangeIssueStatus(isLoggedIn: _authViewModel.isLoggedIn, user: currentUser);
+              final canChangeStatus = canUserChangeIssueStatus(isLoggedIn: _authViewModel.isLoggedIn, user: currentUser, issue: issue);
+              final canReportIssueAuthor = isSectorManager && (issue.authorId?.isNotEmpty ?? false) && issue.authorId != currentUser?.id;
 
               return Column(
                 children: [
                   if (widget.showHeroHeader)
                     AppHeroHeader(
                       key: const Key('issue_detail_hero_header'),
-                      trailing: AppHeroNotificationButton(
-                        unreadCount: widget.unreadNotificationsCount,
-                        onTap: _openNotifications,
-                      ),
+                      trailing: AppHeroNotificationButton(unreadCount: widget.unreadNotificationsCount, onTap: _openNotifications),
                     ),
                   Expanded(
                     child: RefreshIndicator(
@@ -208,19 +199,20 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                       onRefresh: _loadAll,
                       child: SingleChildScrollView(
                         controller: _scrollController,
-                        physics: const AlwaysScrollableScrollPhysics(
-                          parent: BouncingScrollPhysics(),
-                        ),
+                        physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
                         padding: const EdgeInsets.only(bottom: 110),
                         child: IssueDetailContentCard(
                           titleRow: AppPageTitleRow(
                             title: 'Ocorrência',
                             onBack: _navigateBack,
-                            trailing: canManage
+                            trailing: (canManage || canReportIssueAuthor)
                                 ? IssueDetailOptionsMenu(
                                     isBusy: _issueViewModel.isSubmitting || _issueViewModel.isDeleting,
-                                    onEdit: () => openEditIssueDialog(context, issue: issue, viewModel: _issueViewModel),
-                                    onDelete: () => _confirmDeleteIssue(issue),
+                                    onEdit: canManage ? () => openEditIssueDialog(context, issue: issue, viewModel: _issueViewModel) : null,
+                                    onDelete: canManage ? () => _confirmDeleteIssue(issue) : null,
+                                    onReportAuthor: canReportIssueAuthor
+                                        ? () => _reportUser(userId: issue.authorId!, userName: issue.authorName ?? 'Usuário')
+                                        : null,
                                   )
                                 : null,
                           ),
@@ -233,6 +225,7 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                             IssueDetailVoteBar(
                               issue: issue,
                               commentsCount: comments.length,
+                              canVote: !isSectorManager,
                               isVoting: _issueViewModel.isVoting(issue.id),
                               onUpvote: () => _handleVote(issue.id, isUpvote: true),
                               onDownvote: () => _handleVote(issue.id, isUpvote: false),
@@ -241,12 +234,12 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                               padding: EdgeInsets.symmetric(vertical: 16),
                               child: Divider(height: 1, color: AppColors.borderLight),
                             ),
-                            if (statusHistory.isNotEmpty || canChangeStatus) ...[
+                            if (statusHistory.isNotEmpty || canChangeStatus || isSectorManager) ...[
                               IssueStatusTimeline(
                                 entries: statusHistory,
                                 canChangeStatus: canChangeStatus,
-                                isResolved: issue.statusCode == 'RESOLVED' ||
-                                    issue.status.toLowerCase().startsWith('resolv'),
+                                isOtherSectorReadOnly: isSectorManager && !canChangeStatus,
+                                isResolved: issue.statusCode == 'RESOLVED' || issue.status.toLowerCase().startsWith('resolv'),
                                 isUpdatingStatus: _statusViewModel.isUpdating,
                                 onMarkAsDone: () => markIssueAsDoneWithFeedback(
                                   context,
@@ -254,11 +247,7 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                                   viewModel: _statusViewModel,
                                   sectorName: currentUser?.sectorDisplayName ?? 'Setor',
                                 ),
-                                onChangeStatus: () => openChangeIssueStatusDialog(
-                                  context,
-                                  issue: issue,
-                                  viewModel: _statusViewModel,
-                                ),
+                                onChangeStatus: () => openChangeIssueStatusDialog(context, issue: issue, viewModel: _statusViewModel),
                               ),
                               const SizedBox(height: 18),
                             ],
@@ -273,6 +262,11 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
                               onSendComment: _sendComment,
                               onRefresh: () => _chatViewModel.loadComments(widget.issueId),
                               onDeleteComment: _confirmDeleteComment,
+                              onReportAuthor: isSectorManager
+                                  ? (c) {
+                                      if (c.authorId != null) _reportUser(userId: c.authorId!, userName: c.userName);
+                                    }
+                                  : null,
                               currentUserId: currentUser?.id,
                               currentUserRole: currentUser?.role,
                               currentUserAvatarUrl: currentUser?.avatarUrl,
@@ -298,9 +292,12 @@ class _IssueDetailScreenState extends State<IssueDetailScreen> {
               bottom: 0,
               child: AppBottomNavBar(
                 currentTab: AppNavTab.none,
+                isSectorMode: _authViewModel.currentUser?.isSectorManager ?? false,
                 onHomeTap: () => Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.home, (_) => false),
                 onHistoryTap: () => Navigator.of(context).pushNamed(AppRoutes.history),
-                onPlusTap: () => Navigator.of(context).pushNamed(AppRoutes.createIssue),
+                onPlusTap: () => (_authViewModel.currentUser?.isSectorManager ?? false)
+                    ? _openManageSectors()
+                    : Navigator.of(context).pushNamed(AppRoutes.createIssue),
                 onProfileTap: () => Navigator.of(context).pushNamed(AppRoutes.profile),
                 onSettingsTap: () => Navigator.of(context).pushNamed(AppRoutes.settings),
               ),

@@ -14,6 +14,7 @@ enum AppNavTab {
 
 class AppBottomNavBar extends StatelessWidget {
   final AppNavTab currentTab;
+  final bool isSectorMode;
   final VoidCallback onHomeTap;
   final VoidCallback? onHistoryTap;
   final VoidCallback onPlusTap;
@@ -23,6 +24,7 @@ class AppBottomNavBar extends StatelessWidget {
   const AppBottomNavBar({
     super.key,
     required this.currentTab,
+    this.isSectorMode = false,
     required this.onHomeTap,
     this.onHistoryTap,
     required this.onPlusTap,
@@ -126,30 +128,38 @@ class AppBottomNavBar extends StatelessWidget {
             ),
           ),
 
-          // Botão Central Flutuante Padronizado (+)
+          // Botão Central Flutuante Padronizado (+ / Criar Setor)
           Positioned(
             top: 0,
-            child: GestureDetector(
-              onTap: onPlusTap,
-              child: Container(
-                width: 62,
-                height: 62,
-                decoration: BoxDecoration(
-                  color: AppColors.primaryYellow,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.18),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
+            child: Tooltip(
+              message: isSectorMode ? 'Criar sala ou setor' : 'Criar ocorrência',
+              child: GestureDetector(
+                key: isSectorMode
+                    ? const Key('nav_create_sector_button')
+                    : const Key('nav_create_issue_button'),
+                onTap: onPlusTap,
+                child: Container(
+                  width: 62,
+                  height: 62,
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryYellow,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.18),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Center(
+                    child: Icon(
+                      isSectorMode
+                          ? Icons.add_business_rounded
+                          : Icons.add_rounded,
+                      color: Colors.white,
+                      size: isSectorMode ? 28 : 36,
                     ),
-                  ],
-                ),
-                child: const Center(
-                  child: Icon(
-                    Icons.add_rounded,
-                    color: Colors.white,
-                    size: 36,
                   ),
                 ),
               ),

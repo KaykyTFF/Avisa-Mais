@@ -125,6 +125,11 @@ class _FakeAuthRepository implements AuthRepository {
   Future<void> deleteAccount() => logout();
 
   @override
+  Future<void> reportUser({required String userId, String reason = ''}) async {
+    if (errorToThrow != null) throw errorToThrow!;
+  }
+
+  @override
   Future<void> clearLocalSession() async {
     _loggedIn = false;
     _user = null;

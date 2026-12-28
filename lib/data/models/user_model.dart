@@ -119,6 +119,37 @@ class UserModel {
     return cleaned.isNotEmpty ? cleaned : 'Setor IFPI';
   }
 
+  /// Verifica se este responsável de setor gerencia o setor da [issue].
+  bool managesIssueSector(IssueModel issue) {
+    final normalizedRole = role.trim().toUpperCase();
+    if (normalizedRole == 'ADMIN') return true;
+    if (normalizedRole != 'STAFF') return false;
+    final hasAssignedSector =
+        (sectorId?.trim().isNotEmpty ?? false) || (sector?.trim().isNotEmpty ?? false);
+    if (!hasAssignedSector) return true;
+    if (sectorId != null &&
+        issue.sectorId != null &&
+        sectorId!.trim() == issue.sectorId!.trim()) {
+      return true;
+    }
+    final ownKey = _foldText(sectorDisplayName);
+    if (ownKey.isEmpty) return false;
+    final targetText = _foldText('${issue.sectorName ?? ''} ${issue.location}');
+    return targetText.contains(ownKey);
+  }
+
+  static String _foldText(String raw) {
+    return raw
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[áàâã]'), 'a')
+        .replaceAll(RegExp(r'[éèê]'), 'e')
+        .replaceAll(RegExp(r'[íìî]'), 'i')
+        .replaceAll(RegExp(r'[óòôõ]'), 'o')
+        .replaceAll(RegExp(r'[úùû]'), 'u')
+        .replaceAll('ç', 'c');
+  }
+
   UserModel copyWith({
     String? id,
     String? name,

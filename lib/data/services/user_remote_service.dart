@@ -134,6 +134,14 @@ class UserRemoteService {
     );
   }
 
+  Future<void> reportUser({required String userId, String reason = ''}) async {
+    await _http.postJson(
+      ApiEndpoints.reportUser(userId),
+      body: <String, dynamic>{'reason': reason.trim()},
+      authenticated: true,
+    );
+  }
+
   Future<List<CampusModel>> fetchCampuses() async {
     final response = await _http.getJson(
       ApiEndpoints.campuses,

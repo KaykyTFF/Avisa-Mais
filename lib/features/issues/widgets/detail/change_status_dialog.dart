@@ -7,11 +7,19 @@ import '../../../../data/models/issue_status_change_model.dart';
 import '../../../../data/models/user_model.dart';
 import '../../viewmodels/issue_status_viewmodel.dart';
 
-/// Verifica se o usuário possui perfil RBAC (`STAFF` ou `ADMIN`) para alterar status.
-bool canUserChangeIssueStatus({required bool isLoggedIn, UserModel? user}) {
+/// Verifica se o usuário possui perfil RBAC (`STAFF` do mesmo setor ou `ADMIN`)
+/// para alterar/concluir o status da ocorrência.
+bool canUserChangeIssueStatus({
+  required bool isLoggedIn,
+  UserModel? user,
+  IssueModel? issue,
+}) {
   if (!isLoggedIn || user == null) return false;
   final role = user.role.trim().toUpperCase();
-  return role == 'STAFF' || role == 'ADMIN';
+  if (role == 'ADMIN') return true;
+  if (role != 'STAFF') return false;
+  if (issue == null) return true;
+  return user.managesIssueSector(issue);
 }
 
 /// Abre o modal de alteração de status e exibe confirmação ao concluir.

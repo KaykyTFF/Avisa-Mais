@@ -6,6 +6,7 @@ import '../../../../data/models/issue_history_model.dart';
 class IssueStatusTimeline extends StatelessWidget {
   final List<IssueStatusHistoryModel> entries;
   final bool canChangeStatus;
+  final bool isOtherSectorReadOnly;
   final bool isResolved;
   final bool isUpdatingStatus;
   final VoidCallback? onChangeStatus;
@@ -15,6 +16,7 @@ class IssueStatusTimeline extends StatelessWidget {
     super.key,
     required this.entries,
     this.canChangeStatus = false,
+    this.isOtherSectorReadOnly = false,
     this.isResolved = false,
     this.isUpdatingStatus = false,
     this.onChangeStatus,
@@ -23,7 +25,9 @@ class IssueStatusTimeline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (entries.isEmpty && !canChangeStatus) return const SizedBox.shrink();
+    if (entries.isEmpty && !canChangeStatus && !isOtherSectorReadOnly) {
+      return const SizedBox.shrink();
+    }
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -69,6 +73,18 @@ class IssueStatusTimeline extends StatelessWidget {
                 ),
             ],
           ),
+          if (isOtherSectorReadOnly && !canChangeStatus) ...[
+            const SizedBox(height: 8),
+            const Text(
+              'Ocorrência de outro setor — somente visualização.',
+              key: Key('other_sector_readonly_note'),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textMuted,
+              ),
+            ),
+          ],
           if (canChangeStatus && !isResolved && onMarkAsDone != null) ...[
             const SizedBox(height: 10),
             ElevatedButton.icon(

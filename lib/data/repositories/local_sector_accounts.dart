@@ -5,7 +5,7 @@ import '../models/user_model.dart';
 abstract final class LocalSectorAccounts {
   static const String defaultPassword = String.fromEnvironment(
     'LOCAL_SECTOR_PASSWORD',
-    defaultValue: '123456',
+    defaultValue: '1234',
   );
 
   static const List<UserModel> accounts = [
@@ -14,21 +14,32 @@ abstract final class LocalSectorAccounts {
       name: 'Informática',
       email: 'informatica@ifpi.edu.br',
       matricula: '',
-      campus: 'Campus Teresina Central',
+      campus: 'Campus Paulistana',
       campusId: 'c1',
       sector: 'Informática',
       sectorId: 'c1_s1',
       role: 'STAFF',
     ),
     UserModel(
-      id: 'staff_manut',
-      name: 'Manutenção',
-      email: 'manutencao@ifpi.edu.br',
+      id: 'staff_adm',
+      name: 'Administrativo',
+      email: 'administrativo@ifpi.edu.br',
       matricula: '',
-      campus: 'Campus Teresina Central',
+      campus: 'Campus Paulistana',
       campusId: 'c1',
-      sector: 'Manutenção',
+      sector: 'Administrativo',
       sectorId: 'c1_s2',
+      role: 'STAFF',
+    ),
+    UserModel(
+      id: 'staff_agro',
+      name: 'Agropecuária',
+      email: 'agropecuaria@ifpi.edu.br',
+      matricula: '',
+      campus: 'Campus Paulistana',
+      campusId: 'c1',
+      sector: 'Agropecuária',
+      sectorId: 'c1_s3',
       role: 'STAFF',
     ),
     UserModel(
@@ -36,32 +47,43 @@ abstract final class LocalSectorAccounts {
       name: 'Biblioteca',
       email: 'biblioteca@ifpi.edu.br',
       matricula: '',
-      campus: 'Campus Teresina Central',
+      campus: 'Campus Paulistana',
       campusId: 'c1',
       sector: 'Biblioteca',
-      sectorId: 'c1_s3',
-      role: 'STAFF',
-    ),
-    UserModel(
-      id: 'staff_coord',
-      name: 'Coordenação',
-      email: 'coordenacao@ifpi.edu.br',
-      matricula: '',
-      campus: 'Campus Teresina Central',
-      campusId: 'c1',
-      sector: 'Coordenação',
       sectorId: 'c1_s4',
       role: 'STAFF',
     ),
     UserModel(
-      id: 'staff_ref',
-      name: 'Refeitório',
-      email: 'refeitorio@ifpi.edu.br',
+      id: 'staff_quim',
+      name: 'Química',
+      email: 'quimica@ifpi.edu.br',
       matricula: '',
-      campus: 'Campus Teresina Central',
+      campus: 'Campus Paulistana',
       campusId: 'c1',
-      sector: 'Refeitório',
+      sector: 'Química',
       sectorId: 'c1_s5',
+      role: 'STAFF',
+    ),
+    UserModel(
+      id: 'staff_min',
+      name: 'Mineração',
+      email: 'mineracao@ifpi.edu.br',
+      matricula: '',
+      campus: 'Campus Paulistana',
+      campusId: 'c1',
+      sector: 'Mineração',
+      sectorId: 'c1_s6',
+      role: 'STAFF',
+    ),
+    UserModel(
+      id: 'staff_manut',
+      name: 'Manutenção',
+      email: 'manutencao@ifpi.edu.br',
+      matricula: '',
+      campus: 'Campus Paulistana',
+      campusId: 'c1',
+      sector: 'Manutenção',
+      sectorId: 'c1_s7',
       role: 'STAFF',
     ),
   ];
@@ -79,8 +101,7 @@ abstract final class LocalSectorAccounts {
           _fold(account.name) == normalizedId ||
           _fold(account.sector ?? '') == normalizedId ||
           _fold('setor ${account.sector ?? ''}') == normalizedId;
-      if (matches &&
-          (password == defaultPassword || password == 'SetorIFPI123!')) {
+      if (matches && password == defaultPassword) {
         return account;
       }
     }
@@ -90,7 +111,7 @@ abstract final class LocalSectorAccounts {
       code: 'INVALID_CREDENTIALS',
       message: 'Setor ou senha inválidos.',
       details: [
-        'Verifique o nome/e-mail do setor e a senha informada (ex.: Informática / 123456).',
+        'Verifique o nome/e-mail do setor e a senha informada (ex.: Informática / 1234).',
       ],
     );
   }

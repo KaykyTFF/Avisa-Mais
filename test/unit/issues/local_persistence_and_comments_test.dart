@@ -25,6 +25,15 @@ void main() {
     'InMemoryIssueRepository and InMemoryCommentRepository persist published issues, custom sectors and comments across reloads',
     () async {
       final sharedStore = InMemoryLocalDataStoreService();
+      const studentUser = UserModel(
+        id: 'student_01',
+        name: 'Aluno IFPI',
+        email: 'aluno@ifpi.edu.br',
+        matricula: '20261001',
+        campus: 'Campus Teresina Central',
+        campusId: 'c1',
+        role: 'STUDENT',
+      );
       const sectorUser = UserModel(
         id: 'staff_info',
         name: 'Informática',
@@ -33,22 +42,25 @@ void main() {
         campus: 'Campus Teresina Central',
         campusId: 'c1',
         sector: 'Informática',
+        sectorId: 'c1_s2',
         role: 'STAFF',
       );
 
+      UserModel activeUser = sectorUser;
       final issueRepo1 = InMemoryIssueRepository(
         localStore: sharedStore,
-        currentUserProvider: () => sectorUser,
+        currentUserProvider: () => activeUser,
       );
       final commentRepo1 = InMemoryCommentRepository(
         localStore: sharedStore,
-        currentUserProvider: () => sectorUser,
+        currentUserProvider: () => activeUser,
       );
 
       final createdSector = await issueRepo1.createSector(
         campusId: 'c1',
         name: 'Sala C-04',
       );
+      activeUser = studentUser;
       final createdIssue = await issueRepo1.createIssue(
         title: 'Switch sem internet na sala C-04',
         campusId: 'c1',
@@ -56,6 +68,7 @@ void main() {
         locationLabel: 'Sala C-04 - Campus Teresina Central',
         description: 'Sem conexão desde cedo.',
       );
+      activeUser = sectorUser;
       final createdComment = await commentRepo1.sendComment(
         createdIssue.id,
         'Equipe de Informática a caminho!',

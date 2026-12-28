@@ -97,7 +97,7 @@ void main() {
       await tester.tap(sectorFinder);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Setor Informática'));
+      await tester.tap(find.text('Informática'));
       await tester.pumpAndSettle();
 
       final confirmFinder = find.text('CONFIRMAR');
@@ -191,7 +191,7 @@ void main() {
       await tester.ensureVisible(sectorFinder);
       await tester.tap(sectorFinder);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Setor Informática'));
+      await tester.tap(find.text('Informática'));
       await tester.pumpAndSettle();
 
       final confirmFinder = find.text('CONFIRMAR');

@@ -37,6 +37,17 @@ class InMemoryIssueStatusRepository implements IssueStatusRepository {
     final current = _issueRepository.getIssueById(issueId);
     if (current == null) throw AppException.notFound();
 
+    final activeActor = currentUserProvider?.call();
+    if (activeActor != null &&
+        activeActor.isSectorManager &&
+        !activeActor.managesIssueSector(current)) {
+      throw const AppException(
+        statusCode: 403,
+        code: 'SECTOR_MISMATCH',
+        message: 'Você só pode marcar como resolvida ocorrências do seu próprio setor.',
+      );
+    }
+
     final normalizedTo = status.trim().toUpperCase();
     final currentCode = _resolveCode(current);
     final cleanNote = note.trim();
@@ -60,7 +71,6 @@ class InMemoryIssueStatusRepository implements IssueStatusRepository {
     final updated = current.copyWith(status: toLabel, statusCode: normalizedTo);
     _issueRepository.replaceIssue(updated);
 
-    final activeActor = currentUserProvider?.call();
     final entry = IssueStatusHistoryModel(
       id: 'hist_${issueId}_${DateTime.now().microsecondsSinceEpoch}',
       fromStatus: currentCode,

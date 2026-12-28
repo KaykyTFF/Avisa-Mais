@@ -12,8 +12,10 @@ import '../../../data/models/user_model.dart';
 import '../../../routes/app_routes.dart';
 import '../../../widgets/app_bottom_nav_bar.dart';
 import '../../../widgets/app_hero_header.dart';
+import '../../../widgets/manage_sectors_dialog.dart';
 import '../widgets/create/create_issue_form.dart';
 import '../widgets/create/issue_photo_editor_dialog.dart';
+import '../widgets/create/sector_create_blocked_card.dart';
 
 class CreateIssueScreen extends StatefulWidget {
   final bool isEmbedded;
@@ -155,7 +157,11 @@ class _CreateIssueScreenState extends State<CreateIssueScreen> {
       _photoDataUris.clear();
     });
     if (_authViewModel.isLoggedIn) unawaited(_authViewModel.refreshProfile());
-    _showCreatedSnackBar(created);
+    showIssueCreatedSnackBar(
+      context,
+      created: created,
+      onOpenIssue: widget.onOpenIssue,
+    );
 
     if (widget.onIssueCreated != null) {
       widget.onIssueCreated!(created);
@@ -166,37 +172,6 @@ class _CreateIssueScreenState extends State<CreateIssueScreen> {
     }
   }
 
-  void _showCreatedSnackBar(IssueModel created) {
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(
-        backgroundColor: AppColors.primaryYellowDark,
-        behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 92),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        content: const Row(
-          children: [
-            Icon(Icons.check_circle, color: Colors.white),
-            SizedBox(width: 12),
-            Expanded(child: Text('Ocorrência criada com sucesso!')),
-          ],
-        ),
-        action: SnackBarAction(
-          label: 'VER',
-          textColor: Colors.white,
-          onPressed: () {
-            if (widget.onOpenIssue != null) {
-              widget.onOpenIssue!(created.id);
-            } else {
-              Navigator.of(context).pushNamed(AppRoutes.issueDetail, arguments: created.id);
-            }
-          },
-        ),
-      ),
-    );
-  }
-
   void _handleBack() => (widget.isEmbedded && widget.onBackToHome != null)
       ? widget.onBackToHome!()
       : Navigator.of(context).pop();
@@ -204,6 +179,20 @@ class _CreateIssueScreenState extends State<CreateIssueScreen> {
   void _openNotifications() => widget.onNotificationsTap != null
       ? widget.onNotificationsTap!()
       : Navigator.of(context).pushNamed(AppRoutes.notifications);
+
+  void _openManageSectors() => showManageSectorsDialog(
+        context,
+        listenable: _issueViewModel,
+        getCampuses: () => _issueViewModel.campuses,
+        getSectors: () => _issueViewModel.sectors,
+        getSelectedCampusId: () => _issueViewModel.selectedCampusId,
+        isLoading: () => _issueViewModel.isLoadingCatalog,
+        onLoadAll: (id) => _issueViewModel.loadCampusesAndSectors(preferredCampusId: id),
+        onSelectCampus: _issueViewModel.loadSectorsForCampus,
+        onCreateSector: (cId, name) => _issueViewModel.createSector(campusId: cId, name: name),
+        getLastError: () => _issueViewModel.error,
+        preferredCampusId: _authViewModel.currentUser?.campusId,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -227,13 +216,12 @@ class _CreateIssueScreenState extends State<CreateIssueScreen> {
                 child: ListenableBuilder(
                   listenable: Listenable.merge([_issueViewModel, _authViewModel]),
                   builder: (context, _) {
+                    final isSectorManager = _authViewModel.currentUser?.isSectorManager ?? false;
                     final stats = UserIssueStatsModel.computeForUser(
                       user: _authViewModel.currentUser,
                       issues: _issueViewModel.allIssues,
                     );
-                    final limitReached = _authViewModel.isLoggedIn &&
-                        !(_authViewModel.currentUser?.isSectorManager ?? false) &&
-                        stats.hasReachedActiveLimit;
+                    final limitReached = _authViewModel.isLoggedIn && !isSectorManager && stats.hasReachedActiveLimit;
                     return SingleChildScrollView(
                       physics: const BouncingScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(20, 14, 20, 100),
@@ -243,7 +231,10 @@ class _CreateIssueScreenState extends State<CreateIssueScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              AppPageTitleRow(title: 'Criar ocorrência', onBack: _handleBack),
+                              AppPageTitleRow(
+                                title: isSectorManager ? 'Salas e Setores' : 'Criar ocorrência',
+                                onBack: _handleBack,
+                              ),
                               if (limitReached)
                                 Padding(
                                   padding: const EdgeInsets.only(top: 8),
@@ -262,38 +253,41 @@ class _CreateIssueScreenState extends State<CreateIssueScreen> {
                                   ),
                                 ),
                               const SizedBox(height: 12),
-                              Container(
-                                decoration: BoxDecoration(
-                                  color: AppColors.cardBackground,
-                                  borderRadius: BorderRadius.circular(24),
-                                  border: Border.all(color: AppColors.borderLight),
-                                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.045), blurRadius: 16, offset: const Offset(0, 5))],
-                                ),
-                                padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
-                                child: CreateIssueForm(
-                                  formKey: _formKey,
-                                  titleController: _titleController,
-                                  descriptionController: _descriptionController,
-                                  photoDataUris: _photoDataUris,
-                                  campuses: _issueViewModel.campuses,
-                                  sectors: _issueViewModel.sectors,
-                                  selectedCampusId: _issueViewModel.selectedCampusId,
-                                  selectedSector: _selectedSector,
-                                  isLoadingCatalog: _issueViewModel.isLoadingCatalog,
-                                  isSubmitting: _issueViewModel.isSubmitting,
-                                  onPickCamera: () => _handlePickPhoto(fromCamera: true),
-                                  onPickGallery: () => _handlePickPhoto(fromCamera: false),
-                                  onAdjustPhoto: _handleAdjustPhoto,
-                                  onRemovePhoto: _handleRemovePhoto,
-                                  onSetCoverPhoto: _handleSetCoverPhoto,
-                                  onCampusSelected: _handleCampusSelected,
-                                  onSectorSelected: (sector) => setState(() => _selectedSector = sector),
-                                  onRetryCatalog: () => _issueViewModel.loadCampusesAndSectors(
-                                    preferredCampusId: _authViewModel.currentUser?.campusId,
+                              if (isSectorManager)
+                                SectorCreateBlockedCard(onOpenManageSectors: _openManageSectors)
+                              else
+                                Container(
+                                  decoration: BoxDecoration(
+                                    color: AppColors.cardBackground,
+                                    borderRadius: BorderRadius.circular(24),
+                                    border: Border.all(color: AppColors.borderLight),
+                                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.045), blurRadius: 16, offset: const Offset(0, 5))],
                                   ),
-                                  onSubmit: _handleSubmit,
+                                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
+                                  child: CreateIssueForm(
+                                    formKey: _formKey,
+                                    titleController: _titleController,
+                                    descriptionController: _descriptionController,
+                                    photoDataUris: _photoDataUris,
+                                    campuses: _issueViewModel.campuses,
+                                    sectors: _issueViewModel.sectors,
+                                    selectedCampusId: _issueViewModel.selectedCampusId,
+                                    selectedSector: _selectedSector,
+                                    isLoadingCatalog: _issueViewModel.isLoadingCatalog,
+                                    isSubmitting: _issueViewModel.isSubmitting,
+                                    onPickCamera: () => _handlePickPhoto(fromCamera: true),
+                                    onPickGallery: () => _handlePickPhoto(fromCamera: false),
+                                    onAdjustPhoto: _handleAdjustPhoto,
+                                    onRemovePhoto: _handleRemovePhoto,
+                                    onSetCoverPhoto: _handleSetCoverPhoto,
+                                    onCampusSelected: _handleCampusSelected,
+                                    onSectorSelected: (sector) => setState(() => _selectedSector = sector),
+                                    onRetryCatalog: () => _issueViewModel.loadCampusesAndSectors(
+                                      preferredCampusId: _authViewModel.currentUser?.campusId,
+                                    ),
+                                    onSubmit: _handleSubmit,
+                                  ),
                                 ),
-                              ),
                             ],
                           ),
                         ),

@@ -15,6 +15,7 @@ class IssueCommentsSection extends StatelessWidget {
   final CommentModel? replyingTo;
   final String? issueAuthorName;
   final ValueChanged<CommentModel>? onDeleteComment;
+  final ValueChanged<CommentModel>? onReportAuthor;
   final String? currentUserId;
   final String? currentUserRole;
   final String? currentUserAvatarUrl;
@@ -36,6 +37,7 @@ class IssueCommentsSection extends StatelessWidget {
     this.replyingTo,
     this.issueAuthorName,
     this.onDeleteComment,
+    this.onReportAuthor,
     this.currentUserId,
     this.currentUserRole,
     this.currentUserAvatarUrl,
@@ -51,6 +53,15 @@ class IssueCommentsSection extends StatelessWidget {
     final role = currentUserRole?.toUpperCase();
     if (role == 'STAFF' || role == 'ADMIN') return true;
     return currentUserId != null && comment.authorId == currentUserId;
+  }
+
+  bool _canReportAuthor(CommentModel comment) {
+    if (!isLoggedIn || onReportAuthor == null) return false;
+    final role = currentUserRole?.toUpperCase();
+    if (role != 'STAFF' && role != 'ADMIN') return false;
+    final authorId = comment.authorId?.trim();
+    if (authorId == null || authorId.isEmpty || authorId == currentUserId) return false;
+    return !comment.isOfficial;
   }
 
   @override
@@ -89,14 +100,12 @@ class IssueCommentsSection extends StatelessWidget {
                       ? (currentUserAvatarUrl ?? comments[i].userAvatarUrl)
                       : comments[i].userAvatarUrl,
                   canDelete: _canDelete(comments[i]),
+                  canReportAuthor: _canReportAuthor(comments[i]),
                   isDeleting: deletingCommentId == comments[i].id,
                   defaultReplyTo: issueAuthorName,
-                  onReply: onReplyComment != null
-                      ? () => onReplyComment!(comments[i])
-                      : null,
-                  onDelete: onDeleteComment != null
-                      ? () => onDeleteComment!(comments[i])
-                      : null,
+                  onReply: onReplyComment != null ? () => onReplyComment!(comments[i]) : null,
+                  onDelete: onDeleteComment != null ? () => onDeleteComment!(comments[i]) : null,
+                  onReportAuthor: onReportAuthor != null ? () => onReportAuthor!(comments[i]) : null,
                 ),
               ],
             ],

@@ -71,6 +71,12 @@ class AuthViewModel extends SafeChangeNotifier {
         return null;
       });
 
+  Future<bool> reportUser({required String userId, String reason = ''}) =>
+      _runGuarded(() async {
+        await _repository.reportUser(userId: userId, reason: reason);
+        return currentUser;
+      });
+
   Future<void> enterAsGuest() async {
     await _repository.clearLocalSession();
     _emit(const ViewState<UserModel?>.initial(data: null));

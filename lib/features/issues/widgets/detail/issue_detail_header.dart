@@ -10,17 +10,20 @@ class IssueDetailOptionsMenu extends StatelessWidget {
   final bool isBusy;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
+  final VoidCallback? onReportAuthor;
 
   const IssueDetailOptionsMenu({
     super.key,
     this.isBusy = false,
     this.onEdit,
     this.onDelete,
+    this.onReportAuthor,
   });
 
   @override
   Widget build(BuildContext context) {
     return PopupMenuButton<String>(
+      key: const Key('issue_detail_options_menu'),
       tooltip: 'Opções da ocorrência',
       enabled: !isBusy,
       icon: const Icon(
@@ -31,45 +34,71 @@ class IssueDetailOptionsMenu extends StatelessWidget {
       onSelected: (value) {
         if (value == 'edit') onEdit?.call();
         if (value == 'delete') onDelete?.call();
+        if (value == 'report') onReportAuthor?.call();
       },
-      itemBuilder: (_) => const [
-        PopupMenuItem<String>(
-          value: 'edit',
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.edit_outlined, size: 18),
-              SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  'Editar ocorrência',
-                  overflow: TextOverflow.ellipsis,
+      itemBuilder: (_) => [
+        if (onEdit != null)
+          const PopupMenuItem<String>(
+            value: 'edit',
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.edit_outlined, size: 18),
+                SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    'Editar ocorrência',
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-        PopupMenuItem<String>(
-          value: 'delete',
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.delete_outline_rounded,
-                size: 18,
-                color: Colors.redAccent,
-              ),
-              SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  'Excluir ocorrência',
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: Colors.redAccent),
+        if (onDelete != null)
+          const PopupMenuItem<String>(
+            value: 'delete',
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.delete_outline_rounded,
+                  size: 18,
+                  color: Colors.redAccent,
                 ),
-              ),
-            ],
+                SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    'Excluir ocorrência',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: Colors.redAccent),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
+        if (onReportAuthor != null)
+          const PopupMenuItem<String>(
+            key: Key('menu_report_issue_author'),
+            value: 'report',
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.flag_outlined,
+                  size: 18,
+                  color: AppColors.error,
+                ),
+                SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    'Denunciar perfil do autor',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: AppColors.error),
+                  ),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }

@@ -9,12 +9,13 @@ abstract final class InMemoryIssueFixtures {
       CampusModel.defaultIfpiCampuses;
 
   static const List<String> defaultSectorNames = [
-    'Setor Administrativo',
-    'Setor Informática',
-    'Setor Eletrotécnica',
-    'Setor Agropecuária',
+    'Informática',
+    'Administrativo',
+    'Agropecuária',
     'Biblioteca',
-    'Manutenção e Infraestrutura',
+    'Química',
+    'Mineração',
+    'Manutenção',
   ];
 
   static const List<IssueModel> defaultIssues = [

@@ -31,7 +31,7 @@ class InMemoryCommentRepository implements CommentRepository {
     this._currentUserProvider,
     this._defaultAuthorId = 'usr_01',
     this._defaultUserName = 'Aluno IFPI',
-    this._defaultUserRole = 'Aluno - Campus Teresina Central',
+    this._defaultUserRole = 'Aluno - Campus Paulistana',
     this._defaultIsOfficial = false,
   }) : _store = localStore ?? InMemoryLocalDataStoreService() {
     if (seedDefaults) {

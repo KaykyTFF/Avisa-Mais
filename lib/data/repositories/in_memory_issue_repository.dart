@@ -144,6 +144,9 @@ class InMemoryIssueRepository implements IssueRepository {
       throw AppException.validation(details: const ['O título deve ter pelo menos 3 caracteres.']);
     }
     final author = currentUserProvider?.call();
+    if (author?.role.toUpperCase() == 'STAFF') {
+      throw const AppException(statusCode: 403, code: 'SECTOR_CANNOT_CREATE_ISSUE', message: 'Responsáveis de setor não podem criar ocorrências.');
+    }
     final authorId = author?.id ?? 'usr_01';
     final authorName = (author?.name.trim().isNotEmpty ?? false) ? author!.name.trim() : 'Aluno IFPI';
     if (!(author?.isSectorManager ?? false)) {
@@ -151,11 +154,7 @@ class InMemoryIssueRepository implements IssueRepository {
           .where((i) => i.authorId == authorId && i.statusCode != 'RESOLVED' && !i.status.toLowerCase().startsWith('resolv'))
           .length;
       if (activeCount >= UserModel.maxActiveIssues) {
-        throw const AppException(
-          statusCode: 409,
-          code: 'ACTIVE_ISSUES_LIMIT_REACHED',
-          message: 'Active issues limit reached.',
-        );
+        throw const AppException(statusCode: 409, code: 'ACTIVE_ISSUES_LIMIT_REACHED', message: 'Active issues limit reached.');
       }
     }
     final cleanDesc = description?.trim() ?? '';
@@ -253,6 +252,7 @@ class InMemoryIssueRepository implements IssueRepository {
   void toggleDownvote(String id) => _applyVote(id, upvote: false);
 
   void _applyVote(String id, {required bool upvote}) {
+    if (currentUserProvider?.call()?.isSectorManager ?? false) return;
     final i = _issues.indexWhere((e) => e.id == id);
     if (i != -1) {
       _issues[i] = applyLocalVoteToggle(_issues[i], upvote: upvote);

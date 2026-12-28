@@ -48,7 +48,7 @@ Future<bool> showDeleteIssueDialog(BuildContext context) async {
     builder: (ctx) => AlertDialog(
       title: const Text('Excluir ocorrência'),
       content: const Text(
-        'Tem certeza que deseja excluir esta ocorrência? Ela deixará de aparecer no feed e no histórico ativo.',
+        'Tem certeza que deseja excluir esta ocorrência (ex.: repetida ou já resolvida)? Ela deixará de aparecer no feed e no histórico.',
       ),
       actions: [
         TextButton(

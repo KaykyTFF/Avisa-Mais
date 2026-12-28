@@ -27,6 +27,7 @@ abstract interface class AuthRepository {
   Future<void> logout();
   Future<void> suspendAccount();
   Future<void> deleteAccount();
+  Future<void> reportUser({required String userId, String reason = ''});
   Future<void> clearLocalSession();
   Future<UserModel?> restoreSession();
   Future<UserModel> fetchCurrentUser();

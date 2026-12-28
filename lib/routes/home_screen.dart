@@ -120,7 +120,9 @@ class _HomeScreenState extends State<HomeScreen> {
           showHeroHeader: false,
           onBackToHome: () => _selectTab(AppNavTab.home),
           onOpenIssue: (id) => setState(() => _selectedIssueId = id),
-          onOpenCreateIssue: () => _selectTab(AppNavTab.create),
+          onOpenCreateIssue: (_authViewModel.currentUser?.isSectorManager ?? false)
+              ? _openManageSectors
+              : () => _selectTab(AppNavTab.create),
           onNotificationsTap: () => _selectTab(AppNavTab.notifications),
           unreadNotificationsCount: unreadCount,
         ),
@@ -249,9 +251,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     currentTab: _selectedIssueId != null
                         ? AppNavTab.none
                         : _currentTab,
+                    isSectorMode: isSectorManager,
                     onHomeTap: () => _selectTab(AppNavTab.home),
                     onHistoryTap: () => _selectTab(AppNavTab.history),
-                    onPlusTap: () => _selectTab(AppNavTab.create),
+                    onPlusTap: isSectorManager
+                        ? _openManageSectors
+                        : () => _selectTab(AppNavTab.create),
                     onProfileTap: () => _selectTab(AppNavTab.profile),
                     onSettingsTap: () => _selectTab(AppNavTab.settings),
                   ),

@@ -139,6 +139,10 @@ class HttpAuthRepository implements AuthRepository {
       });
 
   @override
+  Future<void> reportUser({required String userId, String reason = ''}) =>
+      _guard(() => _userRemote.reportUser(userId: userId, reason: reason));
+
+  @override
   Future<void> clearLocalSession() async {
     try {
       await _storage.clearTokens();

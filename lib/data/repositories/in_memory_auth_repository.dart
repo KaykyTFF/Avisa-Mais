@@ -2,6 +2,7 @@ import '../../core/errors/app_exception.dart';
 import '../models/auth_tokens_model.dart';
 import '../models/campus_model.dart';
 import '../models/user_model.dart';
+import '../services/local_data_store_service.dart';
 import '../services/profile_photo_service.dart';
 import '../services/secure_storage_service.dart';
 import 'auth_repository.dart';
@@ -11,6 +12,7 @@ import 'local_sector_accounts.dart';
 class InMemoryAuthRepository implements AuthRepository {
   final SecureStorageService _storage;
   final ProfilePhotoService _photoService;
+  final LocalDataStoreService _localStore;
 
   UserModel? _currentUser;
   bool _isLoggedIn;
@@ -18,9 +20,11 @@ class InMemoryAuthRepository implements AuthRepository {
   InMemoryAuthRepository({
     required SecureStorageService secureStorage,
     ProfilePhotoService? photoService,
+    LocalDataStoreService? localStore,
     bool startAuthenticated = true,
   })  : _storage = secureStorage,
         _photoService = photoService ?? InMemoryProfilePhotoService(),
+        _localStore = localStore ?? InMemoryLocalDataStoreService(),
         _isLoggedIn = startAuthenticated,
         _currentUser = startAuthenticated ? _defaultUser : null;
 
@@ -29,7 +33,8 @@ class InMemoryAuthRepository implements AuthRepository {
     name: 'Kayky Rocha',
     email: 'kayky.rocha@aluno.ifpi.edu.br',
     matricula: '20241014040055',
-    campus: 'Campus Teresina Central',
+    campus: 'Campus Paulistana',
+    campusId: 'c1',
   );
 
   static const List<CampusModel> _defaultCampuses =
@@ -76,17 +81,20 @@ class InMemoryAuthRepository implements AuthRepository {
   Future<UserModel> login(String email, String password) async {
     final normalizedEmail = email.trim();
     if (normalizedEmail.isEmpty || password.trim().isEmpty) {
-      throw AppException.validation(
-        details: const ['Informe e-mail e senha para entrar.'],
-      );
+      throw AppException.validation(details: const ['Informe e-mail e senha para entrar.']);
     }
-
     try {
+      final candidate = (_currentUser ?? _defaultUser).copyWith(email: normalizedEmail, emailVerified: true);
+      final banned = await _localStore.readBannedUserIds();
+      if (banned.contains(candidate.id)) {
+        throw const AppException(
+          statusCode: 403,
+          code: 'ACCOUNT_REMOVED',
+          message: 'Esta conta foi removida do aplicativo após denúncia.',
+        );
+      }
       await _storage.saveTokens(_createLocalTokens('local'));
-      _currentUser = (_currentUser ?? _defaultUser).copyWith(
-        email: normalizedEmail,
-        emailVerified: true,
-      );
+      _currentUser = candidate;
       _isLoggedIn = true;
       return _currentUser!;
     } catch (error) {
@@ -131,6 +139,23 @@ class InMemoryAuthRepository implements AuthRepository {
     final uid = _currentUser?.id;
     if (uid != null) await _photoService.clearLocalAvatar(uid);
     await logout();
+  }
+
+  @override
+  Future<void> reportUser({required String userId, String reason = ''}) async {
+    final actor = _currentUser;
+    if (actor == null || !actor.isSectorManager) {
+      throw const AppException(statusCode: 403, code: 'FORBIDDEN', message: 'Acesso negado.');
+    }
+    if (actor.id == userId) {
+      throw AppException.validation(
+        details: const ['Você não pode denunciar a própria conta.'],
+      );
+    }
+    final banned = await _localStore.readBannedUserIds();
+    banned.add(userId);
+    await _localStore.saveBannedUserIds(banned);
+    await _photoService.clearLocalAvatar(userId);
   }
 
   @override

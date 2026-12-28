@@ -65,22 +65,26 @@ class IssueChatBubble extends StatelessWidget {
   final CommentModel comment;
   final bool isMine;
   final bool canDelete;
+  final bool canReportAuthor;
   final bool isDeleting;
   final String? avatarUrl;
   final String? defaultReplyTo;
   final VoidCallback? onReply;
   final VoidCallback? onDelete;
+  final VoidCallback? onReportAuthor;
 
   const IssueChatBubble({
     super.key,
     required this.comment,
     required this.isMine,
     required this.canDelete,
+    this.canReportAuthor = false,
     required this.isDeleting,
     this.avatarUrl,
     this.defaultReplyTo,
     this.onReply,
     this.onDelete,
+    this.onReportAuthor,
   });
 
   static String formatTimestamp(DateTime raw) {
@@ -192,7 +196,9 @@ class IssueChatBubble extends StatelessWidget {
                     height: 1.45,
                   ),
                 ),
-                if (onReply != null || (canDelete && onDelete != null)) ...[
+                if (onReply != null ||
+                    (canReportAuthor && onReportAuthor != null) ||
+                    (canDelete && onDelete != null)) ...[
                   const SizedBox(height: 6),
                   Row(
                     children: [
@@ -212,8 +218,22 @@ class IssueChatBubble extends StatelessWidget {
                             ),
                           ),
                         ),
+                      const Spacer(),
+                      if (canReportAuthor && onReportAuthor != null)
+                        Tooltip(
+                          message: 'Denunciar perfil',
+                          child: InkWell(
+                            key: Key('report_comment_author_${comment.id}'),
+                            onTap: onReportAuthor,
+                            borderRadius: BorderRadius.circular(10),
+                            child: const Padding(
+                              padding: EdgeInsets.all(3),
+                              child: Icon(Icons.flag_outlined, size: 16, color: AppColors.error),
+                            ),
+                          ),
+                        ),
                       if (canDelete && onDelete != null) ...[
-                        const Spacer(),
+                        const SizedBox(width: 4),
                         isDeleting
                             ? const SizedBox(
                                 width: 14,
@@ -254,11 +274,7 @@ class _CommentAvatar extends StatelessWidget {
   Widget _fallback() => Center(
         child: Text(
           initial,
-          style: TextStyle(
-            color: isMine ? AppColors.textWarmBrown : AppColors.textDark,
-            fontSize: 13,
-            fontWeight: FontWeight.w800,
-          ),
+          style: TextStyle(color: isMine ? AppColors.textWarmBrown : AppColors.textDark, fontSize: 13, fontWeight: FontWeight.w800),
         ),
       );
 
@@ -268,15 +284,7 @@ class _CommentAvatar extends StatelessWidget {
       if (comma > 0 && comma < raw.length - 1) {
         try {
           final Uint8List bytes = base64Decode(raw.substring(comma + 1));
-          return Image.memory(
-            bytes,
-            key: const Key('comment_avatar_image'),
-            width: 34,
-            height: 34,
-            fit: BoxFit.cover,
-            gaplessPlayback: true,
-            errorBuilder: (_, _, _) => _fallback(),
-          );
+          return Image.memory(bytes, key: const Key('comment_avatar_image'), width: 34, height: 34, fit: BoxFit.cover, gaplessPlayback: true, errorBuilder: (_, _, _) => _fallback());
         } catch (_) {
           return _fallback();
         }

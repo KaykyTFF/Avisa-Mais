@@ -2,10 +2,60 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/models/campus_model.dart';
+import '../../../../data/models/issue_model.dart';
 import '../../../../data/models/sector_model.dart';
+import '../../../../routes/app_routes.dart';
 import '../../../../widgets/app_primary_button.dart';
 import 'issue_photo_picker.dart';
 import 'issue_sector_picker.dart';
+
+/// Exibe confirmação temporária (3s) acima da barra inferior após publicar.
+void showIssueCreatedSnackBar(
+  BuildContext context, {
+  required IssueModel created,
+  ValueChanged<String>? onOpenIssue,
+}) {
+  final messenger = ScaffoldMessenger.of(context);
+  final navigator = Navigator.of(context);
+  messenger.hideCurrentSnackBar();
+  messenger.showSnackBar(
+    SnackBar(
+      backgroundColor: AppColors.textDark,
+      behavior: SnackBarBehavior.floating,
+      duration: const Duration(seconds: 3),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 92),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      content: Row(
+        children: [
+          const Icon(Icons.check_circle, color: AppColors.primaryYellow),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: Text(
+              'Ocorrência criada com sucesso!',
+              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              messenger.hideCurrentSnackBar();
+              if (onOpenIssue != null) {
+                onOpenIssue(created.id);
+              } else {
+                navigator.pushNamed(AppRoutes.issueDetail, arguments: created.id);
+              }
+            },
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.primaryYellow,
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+            ),
+            child: const Text('VER', style: TextStyle(fontWeight: FontWeight.w800)),
+          ),
+        ],
+      ),
+    ),
+  );
+}
 
 class CreateIssueForm extends StatelessWidget {
   final GlobalKey<FormState> formKey;

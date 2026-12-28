@@ -16,12 +16,15 @@ abstract interface class LocalDataStoreService {
   Future<void> saveComments(Map<String, List<CommentModel>> comments);
   Future<Map<String, List<SectorModel>>?> readCustomSectors();
   Future<void> saveCustomSectors(Map<String, List<SectorModel>> sectors);
+  Future<Set<String>> readBannedUserIds();
+  Future<void> saveBannedUserIds(Set<String> ids);
 }
 
 class DeviceLocalDataStoreService implements LocalDataStoreService {
   static const String _issuesKey = 'avisa_mais_local_issues_v2';
   static const String _commentsKey = 'avisa_mais_local_comments_v2';
   static const String _sectorsKey = 'avisa_mais_local_sectors_v1';
+  static const String _bannedKey = 'avisa_mais_local_banned_users_v1';
 
   final FlutterSecureStorage _storage;
 
@@ -112,6 +115,24 @@ class DeviceLocalDataStoreService implements LocalDataStoreService {
     return _write(_sectorsKey, jsonEncode(payload));
   }
 
+  @override
+  Future<Set<String>> readBannedUserIds() async {
+    final raw = await _read(_bannedKey);
+    if (raw == null) return <String>{};
+    try {
+      final decoded = jsonDecode(raw);
+      return decoded is List<dynamic>
+          ? decoded.whereType<String>().toSet()
+          : <String>{};
+    } catch (_) {
+      return <String>{};
+    }
+  }
+
+  @override
+  Future<void> saveBannedUserIds(Set<String> ids) =>
+      _write(_bannedKey, jsonEncode(ids.toList(growable: false)));
+
   Future<String?> _read(String key) async {
     try {
       final value = await _storage.read(key: key);
@@ -135,6 +156,7 @@ class InMemoryLocalDataStoreService implements LocalDataStoreService {
   List<IssueModel>? _issues;
   Map<String, List<CommentModel>>? _comments;
   Map<String, List<SectorModel>>? _sectors;
+  Set<String> _banned = <String>{};
 
   @override
   Future<List<IssueModel>?> readIssues() async => _issues;
@@ -162,5 +184,13 @@ class InMemoryLocalDataStoreService implements LocalDataStoreService {
     _sectors = {
       for (final e in sectors.entries) e.key: List<SectorModel>.of(e.value),
     };
+  }
+
+  @override
+  Future<Set<String>> readBannedUserIds() async => Set<String>.of(_banned);
+
+  @override
+  Future<void> saveBannedUserIds(Set<String> ids) async {
+    _banned = Set<String>.of(ids);
   }
 }

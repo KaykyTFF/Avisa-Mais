@@ -11,6 +11,7 @@ class IssueCard extends StatelessWidget {
   final VoidCallback onDownvote;
   final VoidCallback? onTap;
   final bool isVoting;
+  final bool canVote;
 
   const IssueCard({
     super.key,
@@ -19,6 +20,7 @@ class IssueCard extends StatelessWidget {
     required this.onDownvote,
     this.onTap,
     this.isVoting = false,
+    this.canVote = true,
   });
 
   String _formatLocation(String raw) {
@@ -96,20 +98,20 @@ class IssueCard extends StatelessWidget {
                               _VotePill(
                                 icon: Icons.arrow_upward_rounded,
                                 count: issue.upvotes,
-                                isActive: issue.userUpvoted,
+                                isActive: canVote && issue.userUpvoted,
                                 activeBg: AppColors.voteUpBgActive,
                                 activeForeground: AppColors.voteUpFg,
                                 semanticLabel: 'Apoiar ocorrência',
-                                onTap: isVoting ? null : onUpvote,
+                                onTap: (!canVote || isVoting) ? null : onUpvote,
                               ),
                               _VotePill(
                                 icon: Icons.arrow_downward_rounded,
                                 count: issue.downvotes,
-                                isActive: issue.userDownvoted,
+                                isActive: canVote && issue.userDownvoted,
                                 activeBg: AppColors.voteDownBgActive,
                                 activeForeground: AppColors.voteDownFg,
                                 semanticLabel: 'Discordar da ocorrência',
-                                onTap: isVoting ? null : onDownvote,
+                                onTap: (!canVote || isVoting) ? null : onDownvote,
                               ),
                             ],
                           ),

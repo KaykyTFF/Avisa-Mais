@@ -91,6 +91,7 @@ class AppDependencies {
             : InMemoryAuthRepository(
                 secureStorage: resolvedStorage,
                 photoService: profilePhotoService,
+                localStore: resolvedLocalStore,
               ));
 
     final resolvedIssueRepo = issueRepository ??
