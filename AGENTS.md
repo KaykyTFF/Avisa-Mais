@@ -16,7 +16,7 @@
 - **Arquitetura implementada:** estrutura **Feature-First + MVVM** (`lib/features/`, `lib/core/`, `lib/data/`, `lib/routes/`, `lib/widgets/`), Composition Root (`AppDependencies`), `ViewState<T>`, `SafeChangeNotifier`, `AppException`/`ErrorMessageMapper`/`ErrorFeedback`, `AppLogger`, `AppEnv` e `AppRouter`.
 - **Guardrails implementados e testados:** regras estáticas em `analysis_options.yaml` e verificações arquiteturais em `test/architecture/guardrails_test.dart` (limites universais de 300/250 linhas, isolamento entre features, proibição de `lib/screens/` e `lib/viewmodels/`, DI explícita, armazenamento seguro e logging).
 - **Funcionalidades implementadas e integradas via HTTP à `avisa-mais-api`:** autenticação e sessão (`/api/v1/auth/*` com OTP de 6 dígitos, rotação automática de refresh token em `ApiClientService` e armazenamento seguro via `SecureStorageService`), perfil e senha (`/api/v1/users/me` + `/api/v1/campuses`), ocorrências completas (`/api/v1/issues` — feed, criação com catálogo dinâmico, detalhes, edição, soft delete e histórico agregado `/api/v1/issues/history` + linha do tempo), alteração de status RBAC (`PATCH /api/v1/issues/{id}/status` com reabertura justificada para `STAFF`/`ADMIN`), votação idempotente otimista com rollback (`PUT`/`DELETE /api/v1/issues/{id}/vote`), chat real de comentários (`GET`/`POST`/`DELETE /api/v1/issues/{id}/comments` com atualização periódica) e upload multipart real no MinIO/S3 (`POST /api/v1/uploads/issues` e `/api/v1/uploads/avatars`).
-- **Recursos pendentes:** paginação sob demanda/scroll infinito na UI, notificações push reais e módulo de denúncias.
+- **Recursos pendentes:** paginação sob demanda/scroll infinito na UI e notificações push reais.
 
 ---
 
@@ -331,8 +331,9 @@ Considera-se **linha efetiva** toda linha que, após `trim()`, **não** esteja v
    - **(Requisito arquitetural futuro):** quando notificações reais forem adicionadas, encapsule permissões/tokens push em um `Service` dedicado em `lib/data/services/` e nunca trate falhas de permissão como erro fatal do app.
 7. **Imagens e uploads** *(Integrado via HTTP multipart ao MinIO/S3 com `MediaUploadService`, `ApiClientService.postMultipart`, `IssuePhotoService` e `ProfilePhotoService` usando `POST /api/v1/uploads/issues` e `POST /api/v1/uploads/avatars`)*:
    - Fotos de ocorrências e de perfil são validadas no cliente (PNG/JPG/WEBP, limite 5 MB), enviadas via multipart autenticado para o backend (que revalida *magic bytes*, dimensões e remove EXIF) e persistidas pelas URLs públicas retornadas pelo servidor.
-8. **Denúncias (moderação de conteúdo)** *(**Não implementado** no código atual; sem telas, modelos ou endpoints definidos)*:
-   - **(Requisito arquitetural futuro):** não invente contratos ou endpoints para denúncias; quando a funcionalidade for especificada na `avisa-mais-api`, siga integralmente o Playbook da Seção 13 (model, endpoint em `ApiEndpoints`, repository, ViewModel, UI modular e testes).
+8. **Denúncias e moderação de conteúdo** *(Integrado via HTTP em `lib/features/reports/`, `ReportModel`, `HttpReportRepository`, `InMemoryReportRepository`, `ReportsViewModel`, `ModerationScreen`, `MyReportsScreen` e `showCreateReportDialog` com `/api/v1/reports`, `/api/v1/reports/mine` e `/api/v1/reports/{id}/moderate`)*:
+   - Usuários autenticados podem denunciar ocorrências (exceto as próprias) e acompanhar suas denúncias em *Minhas Denúncias* (`/my-reports`).
+   - O *Painel de Moderação* (`/moderation`, acessível pelo ícone de escudo no topo da Home com contador de pendentes e por *Configurações*) é exibido exclusivamente para `STAFF`/`ADMIN` (`UserModel.canModerate`) e protegido por guarda visual na tela além da validação autoritativa RBAC no backend.
 
 ---
 
