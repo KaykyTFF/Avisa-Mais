@@ -5,11 +5,13 @@ import '../../data/repositories/http_comment_repository.dart';
 import '../../data/repositories/http_issue_repository.dart';
 import '../../data/repositories/http_issue_status_repository.dart';
 import '../../data/repositories/http_notification_repository.dart';
+import '../../data/repositories/http_report_repository.dart';
 import '../../data/repositories/http_vote_repository.dart';
 import '../../data/repositories/issue_repository.dart';
 import '../../data/repositories/issue_status_repository.dart';
 import '../../data/repositories/local_notification_hub.dart';
 import '../../data/repositories/notification_repository.dart';
+import '../../data/repositories/report_repository.dart';
 import '../../data/repositories/vote_repository.dart';
 import '../../data/services/api_client_service.dart';
 import '../../data/services/issue_photo_service.dart';
@@ -22,6 +24,7 @@ import '../../features/issues/viewmodels/issue_chat_viewmodel.dart';
 import '../../features/issues/viewmodels/issue_status_viewmodel.dart';
 import '../../features/issues/viewmodels/issue_viewmodel.dart';
 import '../../features/notifications/viewmodels/notifications_viewmodel.dart';
+import '../../features/reports/viewmodels/reports_viewmodel.dart';
 import '../config/app_env.dart';
 
 /// Composition Root centralizado do aplicativo Avisa Mais (A+ IFPI).
@@ -37,12 +40,14 @@ class AppDependencies {
   final VoteRepository? voteRepository;
   final CommentRepository commentRepository;
   final NotificationRepository notificationRepository;
+  final ReportRepository reportRepository;
   final AuthViewModel authViewModel;
   final IssueViewModel issueViewModel;
   final IssueStatusViewModel issueStatusViewModel;
   final HistoryViewModel historyViewModel;
   final IssueChatViewModel issueChatViewModel;
   final NotificationsViewModel notificationsViewModel;
+  final ReportsViewModel reportsViewModel;
 
   AppDependencies._({
     required this.secureStorage,
@@ -53,12 +58,14 @@ class AppDependencies {
     required this.voteRepository,
     required this.commentRepository,
     required this.notificationRepository,
+    required this.reportRepository,
     required this.authViewModel,
     required this.issueViewModel,
     required this.issueStatusViewModel,
     required this.historyViewModel,
     required this.issueChatViewModel,
     required this.notificationsViewModel,
+    required this.reportsViewModel,
   });
 
   /// Cria um grafo isolado de dependências (ideal para bootstrap e testes).
@@ -71,6 +78,7 @@ class AppDependencies {
     VoteRepository? voteRepository,
     CommentRepository? commentRepository,
     NotificationRepository? notificationRepository,
+    ReportRepository? reportRepository,
     ProfilePhotoService? profilePhotoService,
     IssuePhotoService? issuePhotoService,
     LocalDataStoreService? localDataStore,
@@ -150,22 +158,40 @@ class AppDependencies {
                 currentUserProvider: () => resolvedAuthRepo.currentUser,
               ));
 
+    final resolvedReportRepo = reportRepository ??
+        (useRemoteApi
+            ? HttpReportRepository(apiClient: resolvedApiClient)
+            : InMemoryReportRepository(
+                currentUserProvider: () => resolvedAuthRepo.currentUser,
+              ));
+
     final authVm = AuthViewModel(repository: resolvedAuthRepo);
     final issueVm = IssueViewModel(repository: resolvedIssueRepo, voteRepository: resolvedVoteRepo);
     final historyVm = HistoryViewModel(repository: resolvedIssueRepo);
     final notificationsVm = NotificationsViewModel(repository: resolvedNotificationRepo);
+    final reportsVm = ReportsViewModel(
+      repository: resolvedReportRepo,
+      onReportModerated: (moderated) {
+        if (moderated.actionTaken == 'REMOVE_CONTENT' && moderated.targetType == 'ISSUE') {
+          issueVm.refresh();
+          historyVm.loadHistory();
+        }
+      },
+    );
     localNotificationHub?.onNotificationsUpdated = () {
       if (authVm.isLoggedIn) notificationsVm.loadNotifications(silent: true);
     };
     var lastNotifUserId = authVm.currentUser?.id;
     authVm.addListener(() {
-      final nextId = authVm.isLoggedIn ? authVm.currentUser?.id : null;
-      if (nextId == lastNotifUserId) return;
-      lastNotifUserId = nextId;
-      if (nextId == null) {
+      final user = authVm.isLoggedIn ? authVm.currentUser : null;
+      if (user?.id == lastNotifUserId) return;
+      lastNotifUserId = user?.id;
+      if (user == null) {
         notificationsVm.clear();
+        reportsVm.clear();
       } else {
         notificationsVm.loadNotifications(silent: true);
+        if (user.canModerate) reportsVm.loadModerationQueue(silent: true);
       }
     });
 
@@ -178,6 +204,7 @@ class AppDependencies {
       voteRepository: resolvedVoteRepo,
       commentRepository: resolvedCommentRepo,
       notificationRepository: resolvedNotificationRepo,
+      reportRepository: resolvedReportRepo,
       authViewModel: authVm,
       issueViewModel: issueVm,
       issueStatusViewModel: IssueStatusViewModel(
@@ -191,6 +218,7 @@ class AppDependencies {
       historyViewModel: historyVm,
       issueChatViewModel: IssueChatViewModel(repository: resolvedCommentRepo),
       notificationsViewModel: notificationsVm,
+      reportsViewModel: reportsVm,
     );
   }
 
@@ -227,6 +255,7 @@ class AppDependencies {
     _instance?.historyViewModel.dispose();
     _instance?.issueChatViewModel.dispose();
     _instance?.notificationsViewModel.dispose();
+    _instance?.reportsViewModel.dispose();
     _instance?.apiClient.dispose();
     _instance = null;
   }
