@@ -17,6 +17,7 @@ import '../../data/services/api_client_service.dart';
 import '../../data/services/issue_photo_service.dart';
 import '../../data/services/local_data_store_service.dart';
 import '../../data/services/profile_photo_service.dart';
+import '../../data/services/push_notification_service.dart';
 import '../../data/services/secure_storage_service.dart';
 import '../../features/auth/viewmodels/auth_viewmodel.dart';
 import '../../features/issues/viewmodels/history_viewmodel.dart';
@@ -26,6 +27,7 @@ import '../../features/issues/viewmodels/issue_viewmodel.dart';
 import '../../features/notifications/viewmodels/notifications_viewmodel.dart';
 import '../../features/reports/viewmodels/reports_viewmodel.dart';
 import '../config/app_env.dart';
+import 'session_sync_coordinator.dart';
 
 /// Composition Root centralizado do aplicativo Avisa Mais (A+ IFPI).
 ///
@@ -41,6 +43,7 @@ class AppDependencies {
   final CommentRepository commentRepository;
   final NotificationRepository notificationRepository;
   final ReportRepository reportRepository;
+  final PushNotificationService pushNotificationService;
   final AuthViewModel authViewModel;
   final IssueViewModel issueViewModel;
   final IssueStatusViewModel issueStatusViewModel;
@@ -59,6 +62,7 @@ class AppDependencies {
     required this.commentRepository,
     required this.notificationRepository,
     required this.reportRepository,
+    required this.pushNotificationService,
     required this.authViewModel,
     required this.issueViewModel,
     required this.issueStatusViewModel,
@@ -82,6 +86,7 @@ class AppDependencies {
     ProfilePhotoService? profilePhotoService,
     IssuePhotoService? issuePhotoService,
     LocalDataStoreService? localDataStore,
+    PushTokenProvider? pushTokenProvider,
     bool useRemoteApi = true,
     bool seedDefaultDemoData = true,
   }) {
@@ -165,7 +170,14 @@ class AppDependencies {
                 currentUserProvider: () => resolvedAuthRepo.currentUser,
               ));
 
-    final authVm = AuthViewModel(repository: resolvedAuthRepo);
+    final pushService = PushNotificationService(
+      repository: resolvedNotificationRepo,
+      tokenProvider: pushTokenProvider,
+    );
+    final authVm = AuthViewModel(
+      repository: resolvedAuthRepo,
+      onBeforeSessionClear: pushService.unregisterCurrentDevice,
+    );
     final issueVm = IssueViewModel(repository: resolvedIssueRepo, voteRepository: resolvedVoteRepo);
     final historyVm = HistoryViewModel(repository: resolvedIssueRepo);
     final notificationsVm = NotificationsViewModel(repository: resolvedNotificationRepo);
@@ -181,19 +193,12 @@ class AppDependencies {
     localNotificationHub?.onNotificationsUpdated = () {
       if (authVm.isLoggedIn) notificationsVm.loadNotifications(silent: true);
     };
-    var lastNotifUserId = authVm.currentUser?.id;
-    authVm.addListener(() {
-      final user = authVm.isLoggedIn ? authVm.currentUser : null;
-      if (user?.id == lastNotifUserId) return;
-      lastNotifUserId = user?.id;
-      if (user == null) {
-        notificationsVm.clear();
-        reportsVm.clear();
-      } else {
-        notificationsVm.loadNotifications(silent: true);
-        if (user.canModerate) reportsVm.loadModerationQueue(silent: true);
-      }
-    });
+    attachSessionSyncCoordinator(
+      authViewModel: authVm,
+      notificationsViewModel: notificationsVm,
+      reportsViewModel: reportsVm,
+      pushNotificationService: pushService,
+    );
 
     return AppDependencies._(
       secureStorage: resolvedStorage,
@@ -205,6 +210,7 @@ class AppDependencies {
       commentRepository: resolvedCommentRepo,
       notificationRepository: resolvedNotificationRepo,
       reportRepository: resolvedReportRepo,
+      pushNotificationService: pushService,
       authViewModel: authVm,
       issueViewModel: issueVm,
       issueStatusViewModel: IssueStatusViewModel(

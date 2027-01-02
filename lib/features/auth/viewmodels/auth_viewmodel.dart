@@ -9,11 +9,14 @@ import '../../../data/repositories/auth_repository.dart';
 /// e estados padronizados (`initial`, `loading`, `success`, `error`).
 class AuthViewModel extends SafeChangeNotifier {
   final AuthRepository _repository;
+  final Future<void> Function()? _onBeforeSessionClear;
   ViewState<UserModel?> _state;
   List<CampusModel> _campuses = const [];
 
-  AuthViewModel({required AuthRepository repository})
-      : _repository = repository,
+  AuthViewModel({
+    required AuthRepository repository,
+    this._onBeforeSessionClear,
+  })  : _repository = repository,
         _state = ViewState<UserModel?>.initial(data: repository.currentUser);
 
   ViewState<UserModel?> get state => _state;
@@ -57,16 +60,19 @@ class AuthViewModel extends SafeChangeNotifier {
       _runGuarded(() => _repository.loginAsSector(identifier, password));
 
   Future<bool> logout() => _runGuarded(() async {
+        await _onBeforeSessionClear?.call();
         await _repository.logout();
         return null;
       });
 
   Future<bool> suspendAccount() => _runGuarded(() async {
+        await _onBeforeSessionClear?.call();
         await _repository.suspendAccount();
         return null;
       });
 
   Future<bool> deleteAccount() => _runGuarded(() async {
+        await _onBeforeSessionClear?.call();
         await _repository.deleteAccount();
         return null;
       });

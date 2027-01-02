@@ -55,6 +55,11 @@ abstract final class ApiEndpoints {
   static const String notifications = '$apiPrefix/notifications';
   static const String notificationsReadAll = '$apiPrefix/notifications/read-all';
   static const String notificationPreferences = '$apiPrefix/notifications/preferences';
+  static const String notificationDevices = '$apiPrefix/notifications/devices';
+  static const String notificationDevicesUnregister =
+      '$apiPrefix/notifications/devices/unregister';
+  static String notificationDeviceById(String deviceId) =>
+      '$apiPrefix/notifications/devices/$deviceId';
   static String notificationRead(String notificationId) =>
       '$apiPrefix/notifications/$notificationId/read';
 

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 class _FakeApiClient implements ApiClientService {
   String? lastPath;
   Map<String, String>? lastQuery;
+  Map<String, dynamic>? lastBody;
   bool? lastAuthenticated;
   Map<String, dynamic> getResponse = const {};
   Map<String, dynamic> patchResponse = const {};
@@ -44,6 +45,7 @@ class _FakeApiClient implements ApiClientService {
     bool authenticated = false,
   }) async {
     lastPath = path;
+    lastBody = body;
     lastAuthenticated = authenticated;
     if (errorToThrow != null) throw errorToThrow!;
     return postResponse;
@@ -147,6 +149,48 @@ void main() {
       expect(api.lastPath, equals('/api/v1/notifications/read-all'));
       expect(api.lastAuthenticated, isTrue);
       expect(count, equals(4));
+    });
+
+    test('registerPushDevice calls POST /api/v1/notifications/devices', () async {
+      final api = _FakeApiClient()
+        ..postResponse = {
+          'id': 'dev-1',
+          'platform': 'ANDROID',
+          'deviceName': 'Pixel 8',
+          'tokenPreview': 'fcm_to...7890',
+          'isActive': true,
+          'lastSeenAt': '2027-01-02T12:00:00Z',
+          'createdAt': '2027-01-02T12:00:00Z',
+        };
+      final repo = HttpNotificationRepository(apiClient: api);
+
+      final device = await repo.registerPushDevice(
+        token: 'fcm_token_valid_1234567890',
+        platform: 'ANDROID',
+        deviceName: 'Pixel 8',
+      );
+
+      expect(api.lastPath, equals('/api/v1/notifications/devices'));
+      expect(api.lastAuthenticated, isTrue);
+      expect(api.lastBody, equals({
+        'token': 'fcm_token_valid_1234567890',
+        'platform': 'ANDROID',
+        'deviceName': 'Pixel 8',
+      }));
+      expect(device.id, equals('dev-1'));
+      expect(device.tokenPreview, equals('fcm_to...7890'));
+    });
+
+    test('unregisterPushDevice calls POST /api/v1/notifications/devices/unregister', () async {
+      final api = _FakeApiClient()..postResponse = {'removed': true};
+      final repo = HttpNotificationRepository(apiClient: api);
+
+      final removed = await repo.unregisterPushDevice('fcm_token_valid_1234567890');
+
+      expect(api.lastPath, equals('/api/v1/notifications/devices/unregister'));
+      expect(api.lastAuthenticated, isTrue);
+      expect(api.lastBody, equals({'token': 'fcm_token_valid_1234567890'}));
+      expect(removed, isTrue);
     });
 
     test('wraps transport errors in AppException', () async {

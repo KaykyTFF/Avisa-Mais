@@ -1,6 +1,7 @@
 import '../../core/errors/app_exception.dart';
 import '../../core/network/api_endpoints.dart';
 import '../models/notification_model.dart';
+import '../models/push_device_model.dart';
 import '../services/api_client_service.dart';
 import 'notification_repository.dart';
 
@@ -54,6 +55,42 @@ class HttpNotificationRepository implements NotificationRepository {
         authenticated: true,
       );
       return res['markedCount'] is int ? res['markedCount'] as int : 0;
+    } catch (error) {
+      throw AppException.fromError(error);
+    }
+  }
+
+  @override
+  Future<PushDeviceModel> registerPushDevice({
+    required String token,
+    required String platform,
+    String deviceName = '',
+  }) async {
+    try {
+      final res = await _http.postJson(
+        ApiEndpoints.notificationDevices,
+        body: <String, dynamic>{
+          'token': token,
+          'platform': platform,
+          if (deviceName.trim().isNotEmpty) 'deviceName': deviceName.trim(),
+        },
+        authenticated: true,
+      );
+      return PushDeviceModel.fromJson(res);
+    } catch (error) {
+      throw AppException.fromError(error);
+    }
+  }
+
+  @override
+  Future<bool> unregisterPushDevice(String token) async {
+    try {
+      final res = await _http.postJson(
+        ApiEndpoints.notificationDevicesUnregister,
+        body: <String, dynamic>{'token': token},
+        authenticated: true,
+      );
+      return res['removed'] is bool ? res['removed'] as bool : false;
     } catch (error) {
       throw AppException.fromError(error);
     }

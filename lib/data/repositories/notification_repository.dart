@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../models/notification_model.dart';
+import '../models/push_device_model.dart';
 import '../models/user_model.dart';
 import '../services/local_data_store_service.dart';
 
@@ -15,11 +16,20 @@ abstract interface class NotificationRepository {
   Future<NotificationModel> markAsRead(String notificationId);
 
   Future<int> markAllAsRead();
+
+  Future<PushDeviceModel> registerPushDevice({
+    required String token,
+    required String platform,
+    String deviceName = '',
+  });
+
+  Future<bool> unregisterPushDevice(String token);
 }
 
 /// Implementação local em memória + persistência opcional de [NotificationRepository].
 class InMemoryNotificationRepository implements NotificationRepository {
   final List<NotificationModel> _items;
+  final Map<String, PushDeviceModel> _devices = <String, PushDeviceModel>{};
   final LocalDataStoreService _store;
   final UserModel? Function()? _currentUserProvider;
   bool _hydrated = false;
@@ -138,5 +148,34 @@ class InMemoryNotificationRepository implements NotificationRepository {
     }
     if (count > 0) _persist();
     return count;
+  }
+
+  @override
+  Future<PushDeviceModel> registerPushDevice({
+    required String token,
+    required String platform,
+    String deviceName = '',
+  }) async {
+    final now = DateTime.now().toUtc();
+    final preview = token.length <= 12
+        ? '***'
+        : '${token.substring(0, 6)}...${token.substring(token.length - 4)}';
+    final existing = _devices[token];
+    final device = PushDeviceModel(
+      id: existing?.id ?? 'dev_${_devices.length + 1}',
+      platform: platform,
+      deviceName: deviceName,
+      tokenPreview: preview,
+      isActive: true,
+      lastSeenAt: now,
+      createdAt: existing?.createdAt ?? now,
+    );
+    _devices[token] = device;
+    return device;
+  }
+
+  @override
+  Future<bool> unregisterPushDevice(String token) async {
+    return _devices.remove(token) != null;
   }
 }
